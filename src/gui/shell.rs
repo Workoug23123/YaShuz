@@ -788,7 +788,8 @@ fn tick_sleep_timer() {
     });
     if let Some(l) = label {
         with_ctx(|c| {
-            let app = c.ui().global::<App>();
+            let ui = c.ui();
+            let app = ui.global::<App>();
             if app.get_sleep_timer_label().as_str() != l {
                 app.set_sleep_timer_label(l.into());
             }

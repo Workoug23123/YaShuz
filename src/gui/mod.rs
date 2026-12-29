@@ -209,6 +209,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_app_name(env!("APP_NAME").into());
     app.set_repository(env!("CARGO_PKG_REPOSITORY").into());
     app.set_theme_mode(cfg.theme.clone().into());
+    ui.global::<Theme>().set_preset(preset);
     app.set_lang(cfg.lang.clone().into());
     ui.global::<T>().set_lang(cfg.lang.clone().into());
     ui.global::<T>().on_tr(|s: SharedString| SharedString::from(crate::i18n::tr(s.as_str())));
