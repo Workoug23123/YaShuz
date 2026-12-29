@@ -165,10 +165,13 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     }
     yamusic_core::api::set_lang(&cfg.lang);
     crate::i18n::set_lang(&cfg.lang);
-    let dark = match cfg.theme.as_str() {
-        "dark" => true,
-        "light" => false,
-        _ => !sys::system_light_theme(),
+    let (dark, preset) = match cfg.theme.as_str() {
+        "dark" => (true, 0),
+        "amoled" => (true, 1),
+        "nord" => (true, 2),
+        "midnight" => (true, 3),
+        "light" => (false, 0),
+        _ => (!sys::system_light_theme(), 0),
     };
     let assets = load_assets();
     if assets.is_none() {

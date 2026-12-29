@@ -115,29 +115,42 @@ impl Decoded {
         Ok(d)
     }
 
-    /// Человекочитаемый формат реального декодированного потока: «FLAC 24/96», «FLAC 16/44.1», «MP3 320 · 44.1k».
+    /// Понятный бейдж и подробный тултип реального декодированного потока.
+    /// Формат возвращаемой строки: `"<бейдж>|<подробно>"`, например:
+    /// `"FLAC · Без потерь|FLAC без потерь · 24 бит · 96 кГц"` или `"MP3 · 320 кбит/с|MP3 · 320 кбит/с · 44.1 кГц"`.
     pub fn describe(&self, base_format: &str) -> String {
         let rate = self.spec.rate;
         let khz = if rate == 0 {
             String::new()
         } else if rate % 1000 == 0 {
-            format!("{}k", rate / 1000)
+            format!("{} кГц", rate / 1000)
         } else {
-            format!("{:.1}k", rate as f32 / 1000.0)
+            format!("{:.1} кГц", rate as f32 / 1000.0)
         };
         if self.is_flac {
-            match (self.bits_per_sample, khz.is_empty()) {
-                (Some(bits), false) => format!("FLAC {bits}/{}", khz.trim_end_matches('k')),
-                (Some(bits), true) => format!("FLAC {bits}-bit"),
-                (None, false) => format!("FLAC {khz}"),
-                (None, true) => "FLAC".into(),
-            }
-        } else if base_format.is_empty() {
-            khz
-        } else if khz.is_empty() {
-            base_format.to_string()
+            let badge = "FLAC · Без потерь";
+            let tip = match (self.bits_per_sample, khz.is_empty()) {
+                (Some(bits), false) => format!("FLAC без потерь · {bits} бит · {khz}"),
+                (Some(bits), true) => format!("FLAC без потерь · {bits} бит"),
+                (None, false) => format!("FLAC без потерь · {khz}"),
+                (None, true) => "FLAC без потерь".into(),
+            };
+            format!("{badge}|{tip}")
         } else {
-            format!("{base_format} · {khz}")
+            let mut parts = base_format.split_whitespace();
+            let codec = parts.next().unwrap_or("");
+            let kbps = parts.next().unwrap_or("");
+            let badge = match (codec.is_empty(), kbps.is_empty()) {
+                (false, false) => format!("{codec} · {kbps} кбит/с"),
+                (false, true) => codec.to_string(),
+                _ => khz.clone(),
+            };
+            let tip = if !badge.is_empty() && !khz.is_empty() && badge != khz {
+                format!("{badge} · {khz}")
+            } else {
+                badge.clone()
+            };
+            format!("{badge}|{tip}")
         }
     }
 

@@ -159,8 +159,10 @@ impl Ctx {
         app.set_likes_revision(s.likes_revision);
         app.set_loading(s.loading);
         app.set_position(s.position);
-        app.set_track_format(s.format.as_str().into());
-        app.set_track_lossless(s.format.starts_with("FLAC"));
+        let (fmt_badge, fmt_tip) = s.format.split_once('|').unwrap_or((s.format.as_str(), s.format.as_str()));
+        app.set_track_format(fmt_badge.into());
+        app.set_track_format_tip(fmt_tip.into());
+        app.set_track_lossless(fmt_badge.starts_with("FLAC"));
         app.set_duration(s.duration);
         app.set_volume(s.volume);
         app.set_shuffle(s.shuffle);

@@ -705,6 +705,103 @@ fn install_tray(ui: &AppWindow, player: &Player) {
 
 
 /// Привязать события окна, трей, системный медиаплеер и периодические таймеры.
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SleepMode {
+    Off,
+    Minutes(u64),
+    EndOfTrack,
+}
+
+struct SleepTimer {
+    mode: SleepMode,
+    deadline: Option<std::time::Instant>,
+    track_id: Option<String>,
+}
+
+thread_local! {
+    static SLEEP: RefCell<SleepTimer> = const { RefCell::new(SleepTimer { mode: SleepMode::Off, deadline: None, track_id: None }) };
+}
+
+pub(super) fn cycle_sleep_timer(player: &Player) -> String {
+    SLEEP.with(|cell| {
+        let mut st = cell.borrow_mut();
+        st.mode = match st.mode {
+            SleepMode::Off => SleepMode::Minutes(15),
+            SleepMode::Minutes(15) => SleepMode::Minutes(30),
+            SleepMode::Minutes(30) => SleepMode::Minutes(60),
+            SleepMode::Minutes(_) => SleepMode::EndOfTrack,
+            SleepMode::EndOfTrack => SleepMode::Off,
+        };
+        match st.mode {
+            SleepMode::Off => {
+                st.deadline = None;
+                st.track_id = None;
+                String::new()
+            }
+            SleepMode::Minutes(m) => {
+                st.deadline = Some(std::time::Instant::now() + Duration::from_secs(m * 60));
+                st.track_id = None;
+                format!("{m} мин")
+            }
+            SleepMode::EndOfTrack => {
+                st.deadline = None;
+                st.track_id = player.state().track.map(|t| t.id);
+                "В конце текущего трека".into()
+            }
+        }
+    })
+}
+
+fn tick_sleep_timer() {
+    let mut fired = false;
+    let mut label = None;
+    let cur_track = CTX.with(|c| c.borrow().as_ref().and_then(|c| c.player.state().track.map(|t| t.id)));
+    SLEEP.with(|cell| {
+        let mut st = cell.borrow_mut();
+        match st.mode {
+            SleepMode::Off => {}
+            SleepMode::Minutes(_) => {
+                if let Some(dl) = st.deadline {
+                    let now = std::time::Instant::now();
+                    if now >= dl {
+                        st.mode = SleepMode::Off;
+                        st.deadline = None;
+                        fired = true;
+                        label = Some(String::new());
+                    } else {
+                        let rem = dl.duration_since(now).as_secs();
+                        let mins = (rem + 59) / 60;
+                        label = Some(format!("Осталось {mins} мин"));
+                    }
+                }
+            }
+            SleepMode::EndOfTrack => {
+                if st.track_id.is_some() && cur_track != st.track_id {
+                    st.mode = SleepMode::Off;
+                    st.track_id = None;
+                    fired = true;
+                    label = Some(String::new());
+                }
+            }
+        }
+    });
+    if let Some(l) = label {
+        with_ctx(|c| {
+            let app = c.ui().global::<App>();
+            if app.get_sleep_timer_label().as_str() != l {
+                app.set_sleep_timer_label(l.into());
+            }
+            if fired {
+                if c.player.state().playing {
+                    c.player.send(Cmd::PlayPause);
+                }
+                c.toast("Таймер сна: воспроизведение остановлено");
+            }
+        });
+    }
+}
+
 pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) -> Vec<Timer> {
     let app = ui.global::<App>();
     let weak = ui.as_weak();
@@ -987,6 +1084,7 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
     let tick = Timer::default();
     tick.start(TimerMode::Repeated, Duration::from_millis(250), || {
         with_ctx(|c| c.sync_player());
+        tick_sleep_timer();
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         platform::tray::refresh();
     });

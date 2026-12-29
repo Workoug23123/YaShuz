@@ -196,8 +196,7 @@ fn activity(t: &Track, start: i64, end: Option<i64>, playing: bool, listening: b
         "details": fit(&t.title, TEXT_MAX, "Без названия"),
         "state": fit(&t.artists, TEXT_MAX, "Моя волна"),
         "buttons": [
-            { "label": "Скачать", "url": SITE_URL },
-            { "label": "Исходный код", "url": PROJECT_URL },
+            { "label": "Открыть трек", "url": &url },
         ],
     });
     if playing {
@@ -217,7 +216,7 @@ fn activity(t: &Track, start: i64, end: Option<i64>, playing: bool, listening: b
         "large_text": album,
         "large_url": url,
         "small_image": "logo",
-        "small_text": fit(env!("APP_NAME"), TEXT_MAX, "YaShuz"),
+        "small_text": fit(if cfg!(target_os = "macos") { "YaShuz · macOS" } else { env!("APP_NAME") }, TEXT_MAX, "YaShuz"),
     });
     a
 }

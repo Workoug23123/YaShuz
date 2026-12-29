@@ -265,10 +265,13 @@ impl Ctx {
             return;
         }
         if let Some(mode) = id.strip_prefix("theme:") {
-            let dark = match mode {
-                "dark" => true,
-                "light" => false,
-                _ => !sys::system_light_theme(),
+            let (dark, preset) = match mode {
+                "dark" => (true, 0),
+                "amoled" => (true, 1),
+                "nord" => (true, 2),
+                "midnight" => (true, 3),
+                "light" => (false, 0),
+                _ => (!sys::system_light_theme(), 0),
             };
             app.set_theme_mode(mode.into());
             {
@@ -277,6 +280,7 @@ impl Ctx {
                 st.cfg.theme = mode.to_string();
                 st.cfg.save();
             }
+            ui.global::<Theme>().set_preset(preset);
             ui.global::<Theme>().set_dark(self.page_dark(app.get_page()));
             super::shell::sync_titlebar(&ui);
             return;
@@ -303,6 +307,15 @@ impl Ctx {
         let ui = self.ui();
         let app = ui.global::<App>();
         match id {
+            "sleep-timer" => {
+                let label = super::shell::cycle_sleep_timer(&self.player);
+                app.set_sleep_timer_label(label.clone().into());
+                if label.is_empty() {
+                    self.toast("Таймер сна выключен");
+                } else {
+                    self.toast(format!("Таймер сна: {label}"));
+                }
+            }
             "clear" => {
                 self.images.clear();
                 sys::release_memory();

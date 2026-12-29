@@ -212,16 +212,19 @@ export component AccountMenu inherits Rectangle {
             x: 12px;
             y: 339px - 4px - self.height;
             width: 296px;
-            height: 3 * 48px;
+            height: 6 * 44px;
             border-radius: 20px;
             background: bg-sub;
             drop-shadow-blur: 16px;
             drop-shadow-offset-y: 2px;
             drop-shadow-color: #00000033;
             TouchArea { }
-            PickRow { y: 0; width: parent.width; ink: ink; icon: Icons.id-appearance; text: T.t("Всегда светлый"); selected: App.theme-mode == "light"; clicked => { root.act("theme:light"); } }
-            PickRow { y: 48px; width: parent.width; ink: ink; icon: Icons.id-dark; text: T.t("Всегда тёмный"); selected: App.theme-mode == "dark"; clicked => { root.act("theme:dark"); } }
-            PickRow { y: 96px; width: parent.width; ink: ink; icon: Icons.id-system; text: T.t("Как в системе"); selected: App.theme-mode != "light" && App.theme-mode != "dark"; clicked => { root.act("theme:system"); } }
+            PickRow { y: 0; height: 44px; width: parent.width; ink: ink; icon: Icons.id-appearance; text: T.t("Светлая"); selected: App.theme-mode == "light"; clicked => { root.act("theme:light"); } }
+            PickRow { y: 44px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-dark; text: T.t("Тёмная"); selected: App.theme-mode == "dark"; clicked => { root.act("theme:dark"); } }
+            PickRow { y: 88px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-dark; text: "AMOLED"; selected: App.theme-mode == "amoled"; clicked => { root.act("theme:amoled"); } }
+            PickRow { y: 132px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-dark; text: "Nord"; selected: App.theme-mode == "nord"; clicked => { root.act("theme:nord"); } }
+            PickRow { y: 176px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-dark; text: "Midnight"; selected: App.theme-mode == "midnight"; clicked => { root.act("theme:midnight"); } }
+            PickRow { y: 220px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-system; text: T.t("Как в системе"); selected: App.theme-mode != "light" && App.theme-mode != "dark" && App.theme-mode != "amoled" && App.theme-mode != "nord" && App.theme-mode != "midnight"; clicked => { root.act("theme:system"); } }
         }
     }
 }
@@ -406,6 +409,11 @@ export component SettingsPage inherits Rectangle {
             width: 482px;
             spacing: 36px;
             alignment: start;
+            SettingItem {
+                title: T.t("Таймер сна");
+                desc: App.sleep-timer-label != "" ? App.sleep-timer-label : T.t("Выключен · нажмите, чтобы задать (15 / 30 / 60 мин)");
+                clicked => { App.setting("sleep-timer"); }
+            }
             SettingItem { title: T.t("Очистить память"); clicked => { App.setting("clear"); } }
             SettingItem { title: T.t("Горячие клавиши"); clicked => { App.shortcuts-open = true; } }
             VerticalLayout {

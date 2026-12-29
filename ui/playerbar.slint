@@ -226,6 +226,17 @@ export component PlayerBar inherits Rectangle {
                     mouse-cursor: MouseCursor.pointer;
                     clicked => { App.eq-open = !App.eq-open; }
                 }
+                property <bool> fmt-hot: fmt-ta.has-hover && App.track-format-tip != "";
+                changed fmt-hot => {
+                    if self.fmt-hot {
+                        App.tip = App.track-format-tip;
+                        App.tip-x = self.absolute-position.x + self.width / 2;
+                        App.tip-y = self.absolute-position.y - 6px;
+                        App.tip-above = true;
+                    } else if App.tip == App.track-format-tip {
+                        App.tip = "";
+                    }
+                }
             }
             BarButton { x: parent.width - 193px; y: 24px; icon: Icons.lyrics; tip: T.t("Текст песни"); enabled: on && App.has-lyrics; clicked => { App.open-fullscreen(2); } }
             BarButton { x: parent.width - 145px; y: 24px; icon: Icons.queue; tip: T.t("Очередь"); enabled: on; clicked => { App.open-fullscreen(1); } }
