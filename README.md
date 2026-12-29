@@ -48,6 +48,8 @@ cd YaShuz
 - Токен: macOS Keychain (служба `YaShuz`)
 - Скачанные треки по умолчанию: `~/Music/Яндекс Музыка`
 
-## Лицензия
+## Основа и лицензия
 
-[GNU GPL 3.0](LICENSE)
+Проект является форком [SpolzerMod/yamusic-rs](https://github.com/SpolzerMod/yamusic-rs), адаптированным и доработанным под macOS (Apple Metal, CoreAudio, Now Playing, Menu Bar, Keychain, сборка `.dmg`).
+
+Распространяется под лицензией [GNU GPL 3.0](LICENSE).
