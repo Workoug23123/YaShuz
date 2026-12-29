@@ -62,6 +62,8 @@ pub struct Decoded {
     buffer: SampleBuffer<f32>,
     at: usize,
     total: Option<Duration>,
+    bits_per_sample: Option<u32>,
+    is_flac: bool,
 }
 
 impl Decoded {
@@ -91,14 +93,52 @@ impl Decoded {
         let decoder = symphonia::default::get_codecs()
             .make(&track.codec_params, &DecoderOptions::default())
             .map_err(|e| format!("кодек: {e}"))?;
+        let bits_per_sample = track.codec_params.bits_per_sample;
+        let is_flac = track.codec_params.codec == symphonia::core::codecs::CODEC_TYPE_FLAC;
         let track = track.id;
         // Заготовка до первого пакета: у SampleBuffer каналов не может быть ноль.
         let spec = SignalSpec::new(44100, Channels::FRONT_LEFT | Channels::FRONT_RIGHT);
-        let mut d = Decoded { format, decoder, track, spec, buffer: SampleBuffer::new(0, spec), at: 0, total };
+        let mut d = Decoded {
+            format,
+            decoder,
+            track,
+            spec,
+            buffer: SampleBuffer::new(0, spec),
+            at: 0,
+            total,
+            bits_per_sample,
+            is_flac,
+        };
         if !d.decode_next() {
             return Err("в треке нет звука".into());
         }
         Ok(d)
+    }
+
+    /// Человекочитаемый формат реального декодированного потока: «FLAC 24/96», «FLAC 16/44.1», «MP3 320 · 44.1k».
+    pub fn describe(&self, base_format: &str) -> String {
+        let rate = self.spec.rate;
+        let khz = if rate == 0 {
+            String::new()
+        } else if rate % 1000 == 0 {
+            format!("{}k", rate / 1000)
+        } else {
+            format!("{:.1}k", rate as f32 / 1000.0)
+        };
+        if self.is_flac {
+            match (self.bits_per_sample, khz.is_empty()) {
+                (Some(bits), false) => format!("FLAC {bits}/{}", khz.trim_end_matches('k')),
+                (Some(bits), true) => format!("FLAC {bits}-bit"),
+                (None, false) => format!("FLAC {khz}"),
+                (None, true) => "FLAC".into(),
+            }
+        } else if base_format.is_empty() {
+            khz
+        } else if khz.is_empty() {
+            base_format.to_string()
+        } else {
+            format!("{base_format} · {khz}")
+        }
     }
 
     /// Следующий пакет своей дорожки в буфер. `false` — трек кончился или оборвался.

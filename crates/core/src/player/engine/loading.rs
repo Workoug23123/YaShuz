@@ -29,6 +29,7 @@ fn open_track(api: &Api, t: &Track, link: StreamUrl) -> Res<Audio> {
     let (again, id) = (api.clone(), t.id.clone());
     let buf = Buf::download(first, move |from| again.open_from(&again.stream_again(&id, &link)?, from))?;
     let dec = Decoded::open_stream(buf.reader(), expect_flac).map_err(|e| format!("не удалось декодировать: {e}"))?;
+    let format = dec.describe(&format);
     Ok((buf, dec, format))
 }
 
@@ -49,6 +50,7 @@ impl Engine {
             s.track = Some(t.clone());
             s.position = 0.0;
             s.duration = t.duration_ms as f32 / 1000.0;
+            s.format.clear();
             s.loading = true;
         }
         if self.prefetch.as_ref().is_some_and(|(key, _)| key.matches(&t.id)) {

@@ -11,7 +11,7 @@
 
 ## Установка
 
-1. Скачайте `YaShuz-1.2.2-arm64.dmg` со страницы [Releases](https://github.com/Workoug23123/YaShuz/releases/latest).
+1. Скачайте `YaShuz-1.3.0-arm64.dmg` со страницы [Releases](https://github.com/Workoug23123/YaShuz/releases/latest).
 2. Откройте образ и перетащите `YaShuz.app` в `/Applications`.
 3. При первом запуске (сборка подписана ad-hoc) снимите карантин macOS:
    ```bash
@@ -39,7 +39,7 @@ cd YaShuz
 ./tools/build_dmg.sh
 ```
 
-Собранный образ появится в `target/macos-dist/YaShuz-1.2.2-arm64.dmg`.
+Собранный образ появится в `target/macos-dist/YaShuz-1.3.0-arm64.dmg`.
 
 ## Где лежат файлы
 

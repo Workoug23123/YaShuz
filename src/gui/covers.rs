@@ -8,8 +8,8 @@ use slint::{Image, Model, ModelNotify, ModelTracker, Rgba8Pixel, SharedPixelBuff
 use yamusic_core::data::images::{Ask, Loader, RgbaImage};
 
 /// Бюджет кэша (не меньше полутора экранов обложек) и размер после ухода со страницы.
-const BUDGET: [usize; 2] = [16 << 20, 8 << 20];
-const TRIMMED: [usize; 2] = [10 << 20, 4 << 20];
+const BUDGET: [usize; 2] = [12 << 20, 6 << 20];
+const TRIMMED: [usize; 2] = [5 << 20, 2 << 20];
 
 type Waiter = Box<dyn FnOnce(&Image)>;
 

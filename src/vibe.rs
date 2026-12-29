@@ -917,7 +917,12 @@ fn run(rx: Receiver<Msg>, busy: Arc<AtomicBool>, emit: impl Fn(Event)) {
                     }
                     mounted = on;
                 }
-                Msg::Visible(on) => visible = on,
+                Msg::Visible(on) => {
+                    if !on {
+                        renderer = None;
+                    }
+                    visible = on;
+                }
                 Msg::Playing(on) => {
                     playing = on;
                     if on {

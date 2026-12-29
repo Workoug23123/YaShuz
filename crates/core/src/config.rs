@@ -125,7 +125,7 @@ impl Default for Config {
             system_frame: cfg!(target_os = "macos"),
             download_dir: String::new(),
             download_flac: false,
-            log_volume: false,
+            log_volume: cfg!(target_os = "macos"),
             hidden_blocks: Vec::new(),
             check_updates: true,
             update_notify_only: false,
