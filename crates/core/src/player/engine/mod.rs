@@ -85,6 +85,7 @@ pub(super) struct Engine {
     loaded: bool,
     paused: bool,
     volume: f32,
+    speed: f32,
     loudness: Loudness,
     prefetch: Option<(PrefetchKey, Audio)>,
     prefetching: Option<PrefetchKey>,
@@ -139,6 +140,7 @@ impl Engine {
             loaded: false,
             paused: true,
             volume: 0.6,
+            speed: 1.0,
             loudness: Loudness::Square,
             prefetch: None,
             prefetching: None,
@@ -653,6 +655,20 @@ impl Engine {
                     self.apply_volume();
                     self.ynison.volume_due = Some(Instant::now() + Duration::from_millis(250));
                 }
+            }
+            Cmd::Speed(v) => {
+                let v = v.clamp(0.5, 2.5);
+                if v.is_finite() && (v - self.speed).abs() > 0.001 {
+                    self.speed = v;
+                    self.sh().speed = v;
+                    if let Some(sink) = self.sink() {
+                        sink.set_speed(v);
+                    }
+                }
+            }
+            Cmd::ReopenOutput => {
+                let pos = self.pos();
+                self.reopen_output(pos, true);
             }
             Cmd::Loudness(l) => {
                 self.loudness = l;

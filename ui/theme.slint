@@ -13,7 +13,7 @@ export global Theme {
     out property <brush> background-color-primary-enabled-popover: !dark ? #f8f8fa : preset == 1 ? #0d0d0d : preset == 2 ? #3b4252 : preset == 3 ? #171e33 : #1a1a1a;
     out property <brush> background-color-primary-enabled-shimmer: dark ? @linear-gradient(90deg, #29292980 40%, #5e5e5e4c 50%, #29292980 60%) : @linear-gradient(90deg, #b0b0b080 40%, #e6e6e680 50%, #b0b0b080 60%);
     out property <brush> background-color-primary-enabled-tooltip: dark ? #0449c8 : #0449c8;
-    out property <brush> background-color-primary-enabled-vibe: preset == 1 ? @linear-gradient(180deg, #000000 0%, #060606 100%) : preset == 2 ? @linear-gradient(180deg, #242933 0%, #2e3440 100%) : preset == 3 ? @linear-gradient(180deg, #0a0d16 0%, #13192b 100%) : @linear-gradient(180deg, #000000 0%, #141414 100%);
+    out property <brush> background-color-primary-enabled-vibe: !dark ? @linear-gradient(180deg, #f5f5f7 0%, #eaeaf0 100%) : preset == 1 ? @linear-gradient(180deg, #000000 0%, #060606 100%) : preset == 2 ? @linear-gradient(180deg, #242933 0%, #2e3440 100%) : preset == 3 ? @linear-gradient(180deg, #0a0d16 0%, #13192b 100%) : @linear-gradient(180deg, #000000 0%, #141414 100%);
     out property <brush> background-color-secondary-enabled-blur: dark ? #3d3d3d : #d9d9d9;
     out property <brush> background-color-secondary-enabled-shimmer: dark ? @linear-gradient(90deg, #ffffff1a 40%, #ffffff33 50%, #ffffff1a 60%) : @linear-gradient(90deg, #ffffff1a 40%, #ffffff33 50%, #ffffff1a 60%);
     out property <brush> controls-color-accent-default-enabled: dark ? #d5594d : #d5594d;

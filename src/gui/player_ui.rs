@@ -214,7 +214,19 @@ impl Ctx {
         app.set_disliked(s.disliked);
         let changed = self.st.borrow().track_id.as_deref() != Some(t.id.as_str());
         if changed {
+            let notify = self.st.borrow().cfg.notify_track;
             self.st.borrow_mut().track_id = Some(t.id.clone());
+            if notify && s.playing {
+                let w = ui.window();
+                if !crate::platform::sys::is_shown(w) || w.is_minimized() {
+                    let sub = if t.album_title.is_empty() {
+                        t.artists.clone()
+                    } else {
+                        format!("{} — {}", t.artists, t.album_title)
+                    };
+                    crate::platform::sys::notify_track(&t.title, &sub);
+                }
+            }
             app.set_title(t.title.clone().into());
             app.set_artists(t.artists.clone().into());
             let names: Vec<SharedString> = if t.artist_list.iter().all(|a| a.id.is_empty()) {

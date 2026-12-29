@@ -1,6 +1,7 @@
 //! Системный слой десктопа: ОС, хранение токена, SMTC/MPRIS, трей, панель задач и Discord.
 
 pub mod discord;
+pub mod lastfm;
 #[cfg(target_os = "linux")]
 pub mod mpris;
 #[cfg(target_os = "macos")]
@@ -43,16 +44,22 @@ pub enum MediaEvent {
 /// Фасад системных интеграций десктопа.
 pub struct PlatformHandles {
     discord: Arc<discord::Discord>,
+    lastfm: Arc<lastfm::LastFm>,
 }
 
 impl PlatformHandles {
-    /// Запустить системные фоновые службы (Discord RPC).
-    pub fn spawn(player: &Player, discord_enabled: bool, discord_app_id: String) -> Self {
+    /// Запустить системные фоновые службы (Discord RPC, Last.fm).
+    pub fn spawn(player: &Player, discord_enabled: bool, discord_app_id: String, lastfm_cfg: lastfm::LastFmCfg) -> Self {
         let discord = discord::Discord::spawn(
             player.clone(),
             discord::DiscordCfg { enabled: discord_enabled, app_id: discord_app_id },
         );
-        Self { discord }
+        let lastfm = lastfm::LastFm::spawn(player.clone(), lastfm_cfg);
+        Self { discord, lastfm }
+    }
+
+    pub fn set_lastfm_enabled(&self, on: bool) {
+        self.lastfm.cfg.lock().unwrap().enabled = on;
     }
 
     /// Текущий статус подключения к Discord.

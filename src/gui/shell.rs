@@ -665,6 +665,7 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                         #[cfg(any(target_os = "linux", target_os = "macos"))]
                         {
                             sys::hide(ui.window());
+                            with_ctx(|c| c.images.trim());
                             sys::trim_memory();
                             platform::tray::refresh();
                         }
@@ -674,6 +675,12 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                 Event::PlayPause => ui.global::<App>().invoke_play_pause(),
                 Event::Prev => p.send(Cmd::Prev),
                 Event::Next => p.send(Cmd::Next),
+                #[cfg(target_os = "macos")]
+                Event::SleepTimer => {
+                    let label = cycle_sleep_timer(&p);
+                    ui.global::<App>().set_sleep_timer_label(label.clone().into());
+                    platform::tray::refresh();
+                }
                 Event::Updates => check_updates_now(&ui),
                 Event::Terms => sys::open_url("https://yandex.ru/legal/music_mobile_agreement/"),
                 Event::Recommendations => sys::open_url("https://music.yandex.ru/legal/recommendations/ru/#music"),
@@ -692,11 +699,29 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                     { !sys::is_shown(ui.window()) }
                 });
                 let s = p.state();
+                #[cfg(target_os = "macos")]
+                let now_playing = s.track.as_ref().map(|t| {
+                    let prefix = if s.playing { "▶ " } else { "⏸ " };
+                    let full = if t.artists.is_empty() { t.title.clone() } else { format!("{} — {}", t.artists, t.title) };
+                    let mut out = String::from(prefix);
+                    for (idx, ch) in full.chars().enumerate() {
+                        if idx >= 36 {
+                            out.push('…');
+                            break;
+                        }
+                        out.push(ch);
+                    }
+                    out
+                }).unwrap_or_default();
                 platform::tray::MenuState {
                     minimized,
                     playing: s.playing,
                     can_prev: s.track.is_some(),
                     can_next: s.track.is_some(),
+                    #[cfg(target_os = "macos")]
+                    now_playing,
+                    #[cfg(target_os = "macos")]
+                    sleep_timer: weak.upgrade().map(|ui| ui.global::<App>().get_sleep_timer_label().to_string()).unwrap_or_default(),
                 }
             }
         },
@@ -974,6 +999,7 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                 if let Some(ui) = weak.upgrade() {
                     if sys::created(ui.window()) {
                         sys::hide(ui.window());
+                        with_ctx(|c| c.images.trim());
                         sys::trim_memory();
                         #[cfg(any(target_os = "linux", target_os = "macos"))]
                         platform::tray::refresh();
@@ -1075,6 +1101,7 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
             // Windows под нагрузкой при открытии из трея — #194), а Slint дорисовывает только
             // изменившееся: окно оставалось пустым кусками. Ждём, пока окно сменит размер или станет видно.
             WindowEvent::Occluded(false) | WindowEvent::Focused(true) | WindowEvent::Resized(_) => {
+                #[cfg(not(target_os = "macos"))]
                 Timer::single_shot(Duration::from_millis(150), || with_ctx(|c| full_repaint(&c.ui())));
                 EventResult::Propagate
             }
@@ -1091,9 +1118,12 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
     });
     // Строки текста переключаются точнее, чем раз в 250 мс.
     let lyric_tick = Timer::default();
-    lyric_tick.start(TimerMode::Repeated, Duration::from_millis(50), || {
+    lyric_tick.start(TimerMode::Repeated, Duration::from_millis(80), || {
         with_ctx(|c| {
             let ui = c.ui();
+            if !sys::is_shown(ui.window()) {
+                return;
+            }
             let app = ui.global::<App>();
             if app.get_fullscreen() && app.get_fs_mode() == 2 && app.get_playing() {
                 c.update_lyric_current(c.player.state().position);

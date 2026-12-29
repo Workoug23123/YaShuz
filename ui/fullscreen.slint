@@ -214,6 +214,28 @@ component Poster inherits Rectangle {
         }
     }
 
+    if App.track-format != "": HorizontalLayout {
+        y: 394px;
+        height: 22px;
+        alignment: center;
+        Rectangle {
+            width: fs-fmt.preferred-width + 18px;
+            height: 22px;
+            border-radius: 11px;
+            border-width: 1px;
+            border-color: App.track-lossless ? #ffd60a80 : #ffffff2e;
+            background: App.track-lossless ? #ffd60a22 : #ffffff14;
+            fs-fmt := Label {
+                text: App.track-format-tip != "" ? App.track-format-tip : App.track-format;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-size: 11px;
+                font-weight: App.track-lossless ? 700 : 500;
+                color: App.track-lossless ? #ffd60a : #ffffffcc;
+            }
+        }
+    }
+
     HorizontalLayout {
         y: 424px;
         height: 24px;

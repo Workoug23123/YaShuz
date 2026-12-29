@@ -230,9 +230,9 @@ impl Ctx {
         }
     }
 
-    /// Современная волна тёмная в любой теме.
-    pub(super) fn page_dark(&self, page: Page) -> bool {
-        (page == Page::Wave && !self.ui().global::<App>().get_classic()) || self.st.borrow().dark
+    /// Единая тема на всех страницах без резких вспышек при переходе.
+    pub(super) fn page_dark(&self, _page: Page) -> bool {
+        self.st.borrow().dark
     }
 
     /// Где мы сейчас: страница и её ключ — для истории переходов.

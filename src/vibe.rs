@@ -28,8 +28,10 @@ pub const RES: usize = SIZE / 2;
 /// `desktopScale`: во сколько раз сцена меньше холста.
 const SCALE: f32 = 0.35;
 /// Частота тикера воркера.
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 const FPS: u64 = 60;
+#[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
+const FPS: u64 = 30;
 #[cfg(not(target_os = "macos"))]
 const FPS: u64 = 25;
 /// `.VibeWidgetAnimation_root_visible { opacity: .8 }`.
@@ -37,8 +39,10 @@ const OPACITY: f32 = 0.8;
 /// `transition: opacity 1s ease-in-out`.
 const FADE_MS: f32 = 1000.0;
 /// Шаг сетки шума в пикселях полного холста.
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 const GRID_PX: usize = 4;
+#[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
+const GRID_PX: usize = 6;
 #[cfg(not(target_os = "macos"))]
 const GRID_PX: usize = 8;
 /// Пиксели прозрачнее 3/255 не рисуются: на любом фоне они меняют цвет не больше чем на 2/255,

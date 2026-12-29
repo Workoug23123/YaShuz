@@ -592,3 +592,5 @@ fn set_clipboard(format: u32, data: &[u8]) {
         CloseClipboard();
     }
 }
+
+pub fn notify_track(_title: &str, _subtitle: &str) {}

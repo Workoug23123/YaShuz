@@ -375,6 +375,67 @@ pub(super) fn on_mouse_down() {
 }
 
 /// Событие клавиатуры окна. `true` — клавиша обработана, интерфейсу её не передавать.
+#[cfg(target_os = "macos")]
+fn macos_cmd(code: KeyCode, repeat: bool) -> bool {
+    if repeat {
+        return false;
+    }
+    let mods = MODS.get();
+    if !mods.super_key() || mods.control_key() || mods.alt_key() {
+        return false;
+    }
+    let mut handled = false;
+    with_ctx(|c| {
+        let ui = c.ui();
+        let app = ui.global::<App>();
+        if app.get_logged_out() {
+            return;
+        }
+        match code {
+            KeyCode::Comma => {
+                app.invoke_navigate(Page::Settings);
+                handled = true;
+            }
+            KeyCode::KeyF => {
+                app.invoke_navigate(Page::Search);
+                handled = true;
+            }
+            KeyCode::Digit1 => {
+                app.invoke_navigate(Page::Wave);
+                handled = true;
+            }
+            KeyCode::Digit2 => {
+                app.invoke_navigate(Page::Collection);
+                handled = true;
+            }
+            KeyCode::Digit3 => {
+                app.invoke_navigate(Page::Search);
+                handled = true;
+            }
+            KeyCode::Digit4 => {
+                app.invoke_navigate(Page::History);
+                handled = true;
+            }
+            KeyCode::KeyW => {
+                app.invoke_close();
+                handled = true;
+            }
+            KeyCode::KeyM => {
+                crate::platform::sys::minimize(ui.window());
+                handled = true;
+            }
+            KeyCode::BracketLeft => {
+                if app.get_can_back() {
+                    app.invoke_go_back();
+                }
+                handled = true;
+            }
+            _ => {}
+        }
+    });
+    handled
+}
+
 pub(super) fn on_key(code: KeyCode, pressed: bool, repeat: bool) -> bool {
     if !pressed {
         return TAKEN.with(|t| {
@@ -389,6 +450,10 @@ pub(super) fn on_key(code: KeyCode, pressed: bool, repeat: bool) -> bool {
         return true;
     }
     let mut done = capture(code);
+    #[cfg(target_os = "macos")]
+    if !done && macos_cmd(code, repeat) {
+        done = true;
+    }
     with_ctx(|c| {
         if done || c.ui().global::<App>().get_text_focused() {
             return;

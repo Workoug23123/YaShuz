@@ -426,3 +426,5 @@ mod freetype_colrv1 {
         }
     }
 }
+
+pub fn notify_track(_title: &str, _subtitle: &str) {}

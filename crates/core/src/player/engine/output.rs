@@ -60,6 +60,22 @@ fn open_output() -> Result<Output, rodio::StreamError> {
     }
     let host = rodio::cpal::default_host();
     let mut last = None;
+    let wanted = crate::audio::output::preferred_device();
+    if !wanted.is_empty() {
+        if let Ok(devs) = host.output_devices() {
+            for dev in devs {
+                if rodio::DeviceTrait::name(&dev).ok().as_deref() == Some(wanted.as_str()) {
+                    match Output::open(&dev) {
+                        Ok(out) => {
+                            log(format!("аудиовыход (выбранный): {wanted}"));
+                            return Ok(out);
+                        }
+                        Err(e) => last = Some(e),
+                    }
+                }
+            }
+        }
+    }
     if let Some(dev) = host.default_output_device() {
         match Output::open(&dev) {
             Ok(out) => return Ok(out),
@@ -255,7 +271,7 @@ impl Engine {
         self.reopen_output(pos, !again);
     }
 
-    fn reopen_output(&mut self, pos: f32, available: bool) {
+    pub(super) fn reopen_output(&mut self, pos: f32, available: bool) {
         self.audio = None;
         self.fading = None;
         #[cfg(windows)]
@@ -286,10 +302,11 @@ impl Engine {
         }
         let Ok(src) = Decoded::open(buf.reader()) else { return false };
         let src = self.source(src, Duration::ZERO);
-        let (vol, paused) = (self.gain(), self.paused);
+        let (vol, speed, paused) = (self.gain(), self.speed, self.paused);
         let Some(sink) = self.sink() else { return false };
         sink.pause();
         sink.set_volume(vol);
+        sink.set_speed(speed);
         sink.append(src);
         if let Err(e) = sink.try_seek(Duration::from_secs_f32(pos)) {
             log(format!("seek: {e:?}"));

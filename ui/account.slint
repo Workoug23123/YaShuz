@@ -382,6 +382,51 @@ component ModeOption inherits Rectangle {
     }
 }
 
+// Компактная карточка-свотч для выбора цветовой темы в Настройках.
+component ThemeSwatch inherits Rectangle {
+    in property <string> label;
+    in property <color> bg;
+    in property <color> card;
+    in property <color> accent;
+    in property <bool> selected;
+    callback clicked;
+    height: 54px;
+    border-radius: 12px;
+    background: Theme.surface-color-primary-enabled-list;
+    border-width: selected ? 2px : 1px;
+    border-color: selected ? Theme.controls-color-primary-default-enabled : (ta.has-hover ? Theme.controls-color-primary-outline-hovered : Theme.controls-color-primary-outline-enabled);
+    animate border-color { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
+    Rectangle {
+        x: 10px;
+        y: 11px;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: root.bg;
+        border-width: 1px;
+        border-color: #80808040;
+        clip: true;
+        Rectangle { x: 4px; y: 12px; width: 24px; height: 16px; border-radius: 4px; background: root.card; }
+        Rectangle { x: 8px; y: 16px; width: 10px; height: 4px; border-radius: 2px; background: root.accent; }
+    }
+    Label {
+        x: 50px;
+        y: 0;
+        width: parent.width - 58px;
+        height: parent.height;
+        text: root.label;
+        overflow: elide;
+        vertical-alignment: center;
+        font-size: 13px;
+        font-weight: selected ? 700 : 500;
+        color: Theme.controls-color-primary-text-enabled-variant;
+    }
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
 export component SettingsPage inherits Rectangle {
     flick := Flickable {
         mouse-drag-pan-enabled: false;
@@ -409,6 +454,27 @@ export component SettingsPage inherits Rectangle {
             width: 482px;
             spacing: 36px;
             alignment: start;
+            VerticalLayout {
+                spacing: 12px;
+                Label {
+                    text: T.t("Цветовая тема");
+                    font-size: 16px;
+                    font-weight: 700;
+                    color: Theme.controls-color-primary-text-enabled-variant;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    ThemeSwatch { horizontal-stretch: 1; label: T.t("Светлая"); bg: #f5f5f7; card: #ffffff; accent: #202026; selected: App.theme-mode == "light"; clicked => { App.account-action("theme:light"); } }
+                    ThemeSwatch { horizontal-stretch: 1; label: T.t("Тёмная"); bg: #000000; card: #181818; accent: #ffd60a; selected: App.theme-mode == "dark"; clicked => { App.account-action("theme:dark"); } }
+                    ThemeSwatch { horizontal-stretch: 1; label: "AMOLED"; bg: #000000; card: #080808; accent: #ffffff; selected: App.theme-mode == "amoled"; clicked => { App.account-action("theme:amoled"); } }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    ThemeSwatch { horizontal-stretch: 1; label: "Nord"; bg: #242933; card: #3b4252; accent: #88c0d0; selected: App.theme-mode == "nord"; clicked => { App.account-action("theme:nord"); } }
+                    ThemeSwatch { horizontal-stretch: 1; label: "Midnight"; bg: #0a0d16; card: #171e33; accent: #818cf8; selected: App.theme-mode == "midnight"; clicked => { App.account-action("theme:midnight"); } }
+                    ThemeSwatch { horizontal-stretch: 1; label: T.t("Системная"); bg: #2a2a2e; card: #d8d8dc; accent: #ffd60a; selected: App.theme-mode != "light" && App.theme-mode != "dark" && App.theme-mode != "amoled" && App.theme-mode != "nord" && App.theme-mode != "midnight"; clicked => { App.account-action("theme:system"); } }
+                }
+            }
             SettingItem {
                 title: T.t("Таймер сна");
                 desc: App.sleep-timer-label != "" ? App.sleep-timer-label : T.t("Выключен · нажмите, чтобы задать (15 / 30 / 60 мин)");
@@ -427,6 +493,30 @@ export component SettingsPage inherits Rectangle {
                 SettingItem { title: T.t("Для вас и Тренды"); toggle: true; on: !App.hide-nav-trends; clicked => { App.setting("nav-trends"); } }
                 SettingItem { title: T.t("Концерты"); toggle: true; on: !App.hide-nav-concerts; clicked => { App.setting("nav-concerts"); } }
                 SettingItem { title: T.t("Книги и подкасты"); toggle: true; on: !App.hide-nav-nonmusic; clicked => { App.setting("nav-nonmusic"); } }
+            }
+            SettingItem {
+                title: T.t("Скорость воспроизведения");
+                desc: App.playback-speed != "" ? App.playback-speed : "1.0×";
+                clicked => { App.setting("speed"); }
+            }
+            SettingItem {
+                title: T.t("Аудиоустройство");
+                desc: App.audio-device != "" ? App.audio-device : T.t("Системное по умолчанию");
+                clicked => { App.setting("audio-device"); }
+            }
+            SettingItem {
+                title: T.t("Уведомления о смене трека");
+                desc: T.t("Показывать системное уведомление, когда окно скрыто");
+                toggle: true;
+                on: App.notify-track;
+                clicked => { App.setting("notify-track"); }
+            }
+            SettingItem {
+                title: T.t("Скробблинг Last.fm");
+                desc: App.lastfm-configured ? (App.lastfm-on ? T.t("Активен") : T.t("Выключен")) : T.t("Добавьте lastfm_api_key, lastfm_api_secret и lastfm_session_key в config.json");
+                toggle: true;
+                on: App.lastfm-on;
+                clicked => { App.setting("lastfm"); }
             }
             SettingItem {
                 title: T.t("Эквалайзер");

@@ -120,7 +120,9 @@ impl Engine {
             }
             let fade_in = std::mem::take(&mut self.fade_in);
             let src = self.source(src, fade_in);
+            let speed = self.speed;
             if let Some(sink) = self.track_sink() {
+                sink.set_speed(speed);
                 sink.append(src);
                 if !paused {
                     sink.play();

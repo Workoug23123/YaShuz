@@ -307,6 +307,25 @@ impl Ctx {
         let ui = self.ui();
         let app = ui.global::<App>();
         match id {
+            "speed" => {
+                let cur = self.player.state().speed;
+                let cur = if cur <= 0.0 { 1.0 } else { cur };
+                let next: f32 = if cur < 1.1 {
+                    1.25
+                } else if cur < 1.4 {
+                    1.5
+                } else if cur < 1.65 {
+                    1.75
+                } else if cur < 1.9 {
+                    2.0
+                } else {
+                    1.0
+                };
+                self.player.send(yamusic_core::player::Cmd::Speed(next));
+                let label = format!("{next:.2}×").replace(".00×", ".0×").replace("50×", "5×");
+                app.set_playback_speed(label.clone().into());
+                self.toast(format!("Скорость воспроизведения: {label}"));
+            }
             "sleep-timer" => {
                 let label = super::shell::cycle_sleep_timer(&self.player);
                 app.set_sleep_timer_label(label.clone().into());
@@ -315,6 +334,38 @@ impl Ctx {
                 } else {
                     self.toast(format!("Таймер сна: {label}"));
                 }
+            }
+            "audio-device" => {
+                let mut devs = yamusic_core::audio::output::list_output_devices();
+                devs.insert(0, String::new());
+                let cur = self.st.borrow().cfg.audio_device.clone();
+                let idx = devs.iter().position(|d| d == &cur).map_or(0, |i| (i + 1) % devs.len());
+                let next = devs[idx].clone();
+                yamusic_core::audio::output::set_preferred_device(next.clone());
+                app.set_audio_device(next.clone().into());
+                {
+                    let mut st = self.st.borrow_mut();
+                    st.cfg.audio_device = next.clone();
+                    st.cfg.save();
+                }
+                self.player.send(yamusic_core::player::Cmd::ReopenOutput);
+                let label = if next.is_empty() { "Системное по умолчанию".to_string() } else { next };
+                self.toast(format!("Аудиоустройство: {label}"));
+            }
+            "notify-track" => {
+                let on = !app.get_notify_track();
+                app.set_notify_track(on);
+                let mut st = self.st.borrow_mut();
+                st.cfg.notify_track = on;
+                st.cfg.save();
+            }
+            "lastfm" => {
+                let on = !app.get_lastfm_on();
+                app.set_lastfm_on(on);
+                self.platform.set_lastfm_enabled(on);
+                let mut st = self.st.borrow_mut();
+                st.cfg.lastfm_enabled = on;
+                st.cfg.save();
             }
             "clear" => {
                 self.images.clear();

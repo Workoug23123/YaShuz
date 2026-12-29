@@ -92,6 +92,7 @@ pub struct Shared {
     pub(super) seek_request: u64,
     pub duration: f32,
     pub volume: f32,
+    pub speed: f32,
     pub repeat: Repeat,
     pub shuffle: bool,
     pub error: Option<(String, Instant)>,
@@ -123,6 +124,8 @@ pub enum Cmd {
     Prev,
     Seek(f32),
     Volume(f32),
+    Speed(f32),
+    ReopenOutput,
     /// Уровень мультимедиа на телефоне. Звук уже регулирует сама система.
     #[cfg(any(target_os = "android", test))]
     SystemVolume(i32, i32),

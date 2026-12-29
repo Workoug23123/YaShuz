@@ -221,7 +221,15 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_system_frame(cfg.system_frame);
     yamusic_core::api::CLASSIC.store(cfg.skin == "classic", Ordering::Relaxed);
 
-    let platform = PlatformHandles::spawn(&player, cfg.discord_enabled, cfg.discord_app_id.clone());
+    yamusic_core::audio::output::set_preferred_device(cfg.audio_device.clone());
+    let lastfm_cfg = crate::platform::lastfm::LastFmCfg {
+        enabled: cfg.lastfm_enabled,
+        api_key: cfg.lastfm_api_key.clone(),
+        api_secret: cfg.lastfm_api_secret.clone(),
+        session_key: cfg.lastfm_session_key.clone(),
+    };
+    let lastfm_configured = !cfg.lastfm_api_key.is_empty() && !cfg.lastfm_api_secret.is_empty() && !cfg.lastfm_session_key.is_empty();
+    let platform = PlatformHandles::spawn(&player, cfg.discord_enabled, cfg.discord_app_id.clone(), lastfm_cfg);
     app.set_discord_on(cfg.discord_enabled);
     app.set_autostart(sys::autostart_enabled());
     app.set_check_updates(cfg.check_updates);
@@ -235,6 +243,10 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     keys::init(&app, &cfg.hotkeys);
     app.set_log_volume(cfg.log_volume);
     app.set_wave_motion(cfg.wave_motion);
+    app.set_audio_device(cfg.audio_device.clone().into());
+    app.set_notify_track(cfg.notify_track);
+    app.set_lastfm_on(cfg.lastfm_enabled);
+    app.set_lastfm_configured(lastfm_configured);
     app.set_crossfade(cfg.crossfade_secs > 0);
     app.set_crossfade_secs(cfg.crossfade_len() as i32);
     app.set_hidden_blocks(pages::landing::hidden_titles(&cfg).into());

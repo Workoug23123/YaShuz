@@ -17,6 +17,7 @@ pub enum Event {
     PlayPause,
     Prev,
     Next,
+    SleepTimer,
     Updates,
     Terms,
     Recommendations,
@@ -24,12 +25,14 @@ pub enum Event {
     Quit,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Clone, PartialEq, Eq, Default)]
 pub struct MenuState {
     pub minimized: bool,
     pub playing: bool,
     pub can_prev: bool,
     pub can_next: bool,
+    pub now_playing: String,
+    pub sleep_timer: String,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -39,6 +42,7 @@ struct Labels {
     play_pause: String,
     prev: String,
     next: String,
+    sleep_timer: String,
     about: String,
     terms: String,
     recommendations: String,
@@ -47,7 +51,7 @@ struct Labels {
 }
 
 impl Labels {
-    fn for_state(s: MenuState) -> Self {
+    fn for_state(s: &MenuState) -> Self {
         let tr = crate::i18n::tr;
         Self {
             toggle: tr(if s.minimized { "Развернуть" } else { "Свернуть" }),
@@ -55,6 +59,7 @@ impl Labels {
             play_pause: tr(if s.playing { "Пауза" } else { "Воспроизведение" }),
             prev: tr("Предыдущая песня"),
             next: tr("Следующая песня"),
+            sleep_timer: if s.sleep_timer.is_empty() { format!("{}: {}", tr("Таймер сна"), tr("Выкл")) } else { format!("{}: {}", tr("Таймер сна"), s.sleep_timer) },
             about: tr("О приложении"),
             terms: tr("Пользовательское соглашение"),
             recommendations: tr("Правила рекомендаций"),
@@ -65,11 +70,13 @@ impl Labels {
 }
 
 struct MenuItems {
+    now_playing: MenuItem,
     toggle: MenuItem,
     updates: MenuItem,
     play_pause: MenuItem,
     prev: MenuItem,
     next: MenuItem,
+    sleep_timer: MenuItem,
     about: Submenu,
     terms: MenuItem,
     recommendations: MenuItem,
@@ -78,7 +85,7 @@ struct MenuItems {
 }
 
 struct TrayHost {
-    _icon: TrayIcon,
+    icon: TrayIcon,
     items: MenuItems,
     on_event: Rc<dyn Fn(Event)>,
     state: Box<dyn Fn() -> MenuState>,
@@ -105,6 +112,7 @@ fn event_for_id(id: &MenuId) -> Option<Event> {
         "play_pause" => Some(Event::PlayPause),
         "prev" => Some(Event::Prev),
         "next" => Some(Event::Next),
+        "sleep_timer" => Some(Event::SleepTimer),
         "terms" => Some(Event::Terms),
         "recommendations" => Some(Event::Recommendations),
         "support" => Some(Event::Support),
@@ -132,13 +140,16 @@ pub fn install(on_event: impl Fn(Event) + 'static, state: impl Fn() -> MenuState
     slint::Timer::single_shot(Duration::ZERO, move || {
         let Some(state_fn) = state.borrow_mut().take() else { return };
         let initial = state_fn();
-        let labels = Labels::for_state(initial);
+        let labels = Labels::for_state(&initial);
 
+        let np_text = if initial.now_playing.is_empty() { env!("APP_NAME") } else { initial.now_playing.as_str() };
+        let now_playing = MenuItem::with_id("now_playing", np_text, false, None);
         let toggle = MenuItem::with_id("toggle", &labels.toggle, true, None);
         let updates = MenuItem::with_id("updates", &labels.updates, true, None);
         let play_pause = MenuItem::with_id("play_pause", &labels.play_pause, true, None);
         let prev = MenuItem::with_id("prev", &labels.prev, initial.can_prev, None);
         let next = MenuItem::with_id("next", &labels.next, initial.can_next, None);
+        let sleep_timer = MenuItem::with_id("sleep_timer", &labels.sleep_timer, true, None);
         let terms = MenuItem::with_id("terms", &labels.terms, true, None);
         let recommendations = MenuItem::with_id("recommendations", &labels.recommendations, true, None);
         let support = MenuItem::with_id("support", &labels.support, true, None);
@@ -148,12 +159,16 @@ pub fn install(on_event: impl Fn(Event) + 'static, state: impl Fn() -> MenuState
 
         let menu = Menu::new();
         let _ = menu.append_items(&[
+            &now_playing,
+            &PredefinedMenuItem::separator(),
             &toggle,
             &updates,
             &PredefinedMenuItem::separator(),
             &play_pause,
             &prev,
             &next,
+            &PredefinedMenuItem::separator(),
+            &sleep_timer,
             &PredefinedMenuItem::separator(),
             &about,
             &PredefinedMenuItem::separator(),
@@ -172,13 +187,15 @@ pub fn install(on_event: impl Fn(Event) + 'static, state: impl Fn() -> MenuState
                 ACTIVE.store(true, Ordering::Relaxed);
                 TRAY.with(|t| {
                     *t.borrow_mut() = Some(TrayHost {
-                        _icon: tray_icon,
+                        icon: tray_icon,
                         items: MenuItems {
+                            now_playing,
                             toggle,
                             updates,
                             play_pause,
                             prev,
                             next,
+                            sleep_timer,
                             about,
                             terms,
                             recommendations,
@@ -212,7 +229,7 @@ pub fn refresh() {
         let Ok(mut guard) = cell.try_borrow_mut() else { return };
         let Some(t) = guard.as_mut() else { return };
         let state = (t.state)();
-        let labels = Labels::for_state(state);
+        let labels = Labels::for_state(&state);
         if state == t.last_state && labels == t.last_labels {
             return;
         }
@@ -230,6 +247,9 @@ pub fn refresh() {
         }
         if labels.next != t.last_labels.next {
             t.items.next.set_text(&labels.next);
+        }
+        if labels.sleep_timer != t.last_labels.sleep_timer {
+            t.items.sleep_timer.set_text(&labels.sleep_timer);
         }
         if labels.about != t.last_labels.about {
             t.items.about.set_text(&labels.about);
@@ -251,6 +271,11 @@ pub fn refresh() {
         }
         if state.can_next != t.last_state.can_next {
             t.items.next.set_enabled(state.can_next);
+        }
+        if state.now_playing != t.last_state.now_playing {
+            let np = if state.now_playing.is_empty() { env!("APP_NAME") } else { state.now_playing.as_str() };
+            t.items.now_playing.set_text(np);
+            let _ = t.icon.set_tooltip(Some(np));
         }
         t.last_state = state;
         t.last_labels = labels;

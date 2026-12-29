@@ -86,6 +86,15 @@ pub struct Config {
     pub mini_size: Option<[u32; 2]>,
     /// Горячие клавиши, которые поменял пользователь: действие → клавиши по ячейкам, "" — пусто.
     pub hotkeys: std::collections::BTreeMap<String, Vec<String>>,
+    /// Предпочитаемое аудиоустройство вывода (пусто — системное по умолчанию).
+    pub audio_device: String,
+    /// Нативные уведомления macOS при смене трека, когда окно скрыто.
+    pub notify_track: bool,
+    /// Скробблинг в Last.fm.
+    pub lastfm_enabled: bool,
+    pub lastfm_api_key: String,
+    pub lastfm_api_secret: String,
+    pub lastfm_session_key: String,
 }
 
 /// Блок запоминается по id из скелета: он постоянный («recommended_playlists»), а заголовок
@@ -140,6 +149,12 @@ impl Default for Config {
             mini_pos: None,
             mini_size: None,
             hotkeys: Default::default(),
+            audio_device: String::new(),
+            notify_track: false,
+            lastfm_enabled: false,
+            lastfm_api_key: String::new(),
+            lastfm_api_secret: String::new(),
+            lastfm_session_key: String::new(),
         }
     }
 }

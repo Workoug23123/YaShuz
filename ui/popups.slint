@@ -13,7 +13,7 @@ export component VolumePopup inherits Rectangle {
     in property <bool> open;
     opacity: open ? 1 : 0;
     visible: open || self.opacity > 0;
-    animate opacity { duration: App.motion ? Theme.duration-transition : 0ms; delay: App.motion ? 200ms : 0ms; easing: ease; }
+    animate opacity { duration: App.motion ? 120ms : 0ms; easing: ease-out; }
     out property <bool> hovered: ta.has-hover || ta.pressed;
     width: 44px;
     height: 216px;

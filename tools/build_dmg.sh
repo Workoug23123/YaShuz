@@ -11,15 +11,25 @@ BUNDLE_ID="com.yashuz.app"
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
 
 if [[ -n "$TARGET" ]]; then
-  echo "==> Building release binary for target: $TARGET"
+  ARCH_TAG="${TARGET%%-*}"
+  if [[ "$TARGET" == aarch64-* ]]; then
+    export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=apple-m1 -C link-arg=-Wl,-dead_strip"
+  elif [[ "$TARGET" == x86_64-* ]]; then
+    export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=x86-64-v2 -C link-arg=-Wl,-dead_strip"
+  fi
+  echo "==> Building release binary for target: $TARGET (RUSTFLAGS: $RUSTFLAGS)"
   cargo build --release --target "$TARGET"
   BIN_PATH="target/${TARGET}/release/${BIN_NAME}"
-  ARCH_TAG="${TARGET%%-*}"
 else
-  echo "==> Building release binary for host macOS architecture"
+  ARCH_TAG="$(uname -m)"
+  if [[ "$ARCH_TAG" == "arm64" ]]; then
+    export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=apple-m1 -C link-arg=-Wl,-dead_strip"
+  else
+    export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=x86-64-v2 -C link-arg=-Wl,-dead_strip"
+  fi
+  echo "==> Building release binary for host macOS architecture: $ARCH_TAG"
   cargo build --release
   BIN_PATH="target/release/${BIN_NAME}"
-  ARCH_TAG="$(uname -m)"
 fi
 
 DIST_DIR="target/macos-dist"
@@ -92,7 +102,7 @@ hdiutil create \
   -volname "${APP_NAME}" \
   -srcfolder "${DMG_STAGING}" \
   -ov \
-  -format UDZO \
+  -format ULMO \
   "${DMG_OUT}"
 
 echo "==> Done: ${DMG_OUT}"

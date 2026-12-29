@@ -346,3 +346,26 @@ pub fn cleanup() {
     super::tray::remove();
     let _ = std::fs::remove_file(socket_path());
 }
+
+/// Нативное уведомление macOS о смене трека (без блокировки UI).
+pub fn notify_track(title: &str, subtitle: &str) {
+    let title = title.to_string();
+    let subtitle = subtitle.to_string();
+    std::thread::spawn(move || {
+        let _ = Command::new("/usr/bin/osascript")
+            .args([
+                "-e",
+                "on run argv",
+                "-e",
+                "display notification (item 2 of argv) with title (item 1 of argv)",
+                "-e",
+                "end run",
+                "--",
+                &title,
+                &subtitle,
+            ])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    });
+}

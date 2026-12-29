@@ -106,6 +106,36 @@ static DEVICE_RATE: AtomicU32 = AtomicU32::new(0);
 /// 44,1 кГц, оконный sinc видит равные частоты и не работает, а микшер телефона
 /// (обычно 48 кГц) пересчитывает поток своим быстрым ресемплером. Сюда кладётся
 /// `AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE`, и выход открывается на ней.
+
+/// Имя выбранного пользователем аудиоустройства (пусто — системное по умолчанию).
+static PREFERRED_DEVICE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+pub fn set_preferred_device(name: String) {
+    if let Ok(mut g) = PREFERRED_DEVICE.lock() {
+        *g = name;
+    }
+}
+
+pub fn preferred_device() -> String {
+    PREFERRED_DEVICE.lock().map(|g| g.clone()).unwrap_or_default()
+}
+
+/// Список доступных устройств вывода звука (CoreAudio / WASAPI / ALSA).
+pub fn list_output_devices() -> Vec<String> {
+    use rodio::cpal::traits::HostTrait;
+    let mut out = Vec::new();
+    if let Ok(devs) = rodio::cpal::default_host().output_devices() {
+        for d in devs {
+            if let Ok(name) = d.name() {
+                if !name.is_empty() && !out.contains(&name) {
+                    out.push(name);
+                }
+            }
+        }
+    }
+    out
+}
+
 pub fn set_device_rate(rate: u32) {
     DEVICE_RATE.store(rate, Ordering::Relaxed);
 }
