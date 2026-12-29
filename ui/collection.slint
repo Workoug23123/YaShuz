@@ -66,7 +66,7 @@ component VibeRoomCard inherits Rectangle {
         width: 148px;
         height: 148px;
         border-radius: 74px;
-        background: root.create ? #ffffff14 : #121212;
+        background: root.create ? Theme.controls-color-secondary-default-enabled : Theme.background-color-primary-enabled-content;
         if !root.create: Cover { width: 148px; height: 148px; round: true; source: slot.pic; }
     }
     if create: Icon { x: 54px; y: 116px; source: Icons.add-large; size: 40px; colorize: Theme.controls-color-primary-text-enabled; }

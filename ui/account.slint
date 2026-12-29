@@ -11,11 +11,11 @@ component IdRow inherits Rectangle {
     in property <image> icon;
     in property <string> text;
     in property <bool> active;
-    in property <color> ink;
+    in property <brush> ink;
     callback clicked;
     height: 44px;
     border-radius: 12px;
-    background: ta.has-hover || active ? (Theme.dark ? #fafaff24 : #b4b8cc42) : transparent;
+    background: ta.has-hover || active ? Theme.controls-color-secondary-default-hovered : transparent;
     animate background { duration: App.motion ? 150ms : 0ms; }
     Image { x: 16px; width: 24px; height: 24px; source: icon; colorize: ink; }
     Label {
@@ -37,11 +37,11 @@ component PickRow inherits Rectangle {
     in property <string> code;
     in property <string> text;
     in property <bool> selected;
-    in property <color> ink;
+    in property <brush> ink;
     callback clicked;
     height: 48px;
     border-radius: 16px;
-    background: selected || ta.has-hover ? (Theme.dark ? #fafaff1a : #b4b8cc33) : transparent;
+    background: selected || ta.has-hover ? Theme.controls-color-secondary-default-hovered : transparent;
     animate background { duration: App.motion ? 150ms : 0ms; }
     if code == "": Image { x: 20px; width: 24px; height: 24px; source: icon; colorize: ink; }
     if code != "": Label {
@@ -49,7 +49,7 @@ component PickRow inherits Rectangle {
         text: code;
         vertical-alignment: center;
         font-size: 16px;
-        color: #8f8fa3;
+        color: Theme.controls-color-primary-text-enabled;
     }
     Label {
         x: code == "" ? 56px : 50px;
@@ -84,11 +84,9 @@ component Toggle inherits Rectangle {
 }
 
 export component AccountMenu inherits Rectangle {
-    property <color> ink: Theme.dark ? #ffffff : #262633;
-    // Как в Яндекс ID: окно — surface-elevated-0, подменю — surface-elevated-100. В тёмной
-    // теме подменю светлее окна, иначе его край сливается с пунктами под ним.
-    property <brush> bg: Theme.dark ? #1f1f24 : #ffffff;
-    property <brush> bg-sub: Theme.dark ? #3a3a42 : #ffffff;
+    property <brush> ink: Theme.controls-color-primary-text-enabled-variant;
+    property <brush> bg: Theme.background-color-primary-enabled-popover;
+    property <brush> bg-sub: Theme.background-color-primary-enabled-content;
     property <string> lang-name: App.lang == "en" ? "English" : App.lang == "uz" ? "O‘zbek" : App.lang == "kk" ? "Қазақша" : "Русский";
 
     function act(id: string) {
@@ -110,6 +108,8 @@ export component AccountMenu inherits Rectangle {
         width: 320px;
         height: 443px;
         border-radius: 24px;
+        border-width: 1px;
+        border-color: Theme.outline-color-primary-disabled;
         background: bg;
         drop-shadow-blur: 24px;
         drop-shadow-offset-y: 4px;
@@ -118,7 +118,7 @@ export component AccountMenu inherits Rectangle {
             clicked => { App.account-sub = -1; }
         }
 
-        Image { x: 24px; y: 24px; width: 41px; height: 20px; source: Theme.dark ? Icons.id-logo-dark : Icons.id-logo; }
+        Image { x: 24px; y: 24px; width: 41px; height: 20px; source: Icons.id-logo; colorize: ink; }
         Rectangle {
             x: 264px;
             y: 24px;
@@ -153,7 +153,7 @@ export component AccountMenu inherits Rectangle {
             y: 100px;
             text: T.t("Яндекс Плюс");
             font-size: 14px;
-            color: #8f8fa3;
+            color: Theme.controls-color-primary-text-enabled;
         }
 
         IdRow { x: 8px; y: 144px; width: 296px; ink: ink; icon: Icons.id-account; text: T.t("Управление аккаунтом"); clicked => { root.act("account"); } }
@@ -169,7 +169,7 @@ export component AccountMenu inherits Rectangle {
             active: App.account-sub == 0;
             clicked => { App.account-sub = App.account-sub == 0 ? -1 : 0; }
         }
-        Rectangle { x: 24px; y: 329px; width: 264px; height: 1px; background: #b4b8cc47; }
+        Rectangle { x: 24px; y: 329px; width: 264px; height: 1px; background: Theme.outline-color-primary-disabled; }
         IdRow {
             x: 8px;
             y: 339px;
@@ -198,6 +198,8 @@ export component AccountMenu inherits Rectangle {
             width: 296px;
             height: (App.translations ? 4 : 1) * 48px;
             border-radius: 20px;
+            border-width: 1px;
+            border-color: Theme.outline-color-primary-disabled;
             background: bg-sub;
             drop-shadow-blur: 16px;
             drop-shadow-offset-y: 2px;
@@ -214,6 +216,8 @@ export component AccountMenu inherits Rectangle {
             width: 296px;
             height: 6 * 44px;
             border-radius: 20px;
+            border-width: 1px;
+            border-color: Theme.outline-color-primary-disabled;
             background: bg-sub;
             drop-shadow-blur: 16px;
             drop-shadow-offset-y: 2px;

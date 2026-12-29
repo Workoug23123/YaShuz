@@ -44,7 +44,7 @@ export component ArtistPage inherits Rectangle {
     Rectangle {
         y: 0;
         height: 340px;
-        background: @linear-gradient(180deg, App.ar-tint 0%, App.ar-tint.with-alpha(0) 100%);
+        background: @linear-gradient(180deg, App.ar-tint.with-alpha(Theme.dark ? 1.0 : 0.22) 0%, App.ar-tint.with-alpha(0) 100%);
     }
 
     flick := Flickable {

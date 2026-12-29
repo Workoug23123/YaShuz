@@ -25,7 +25,7 @@ component GlassButton inherits Rectangle {
     animate spread { duration: root.ripple && App.motion ? 600ms : 0ms; easing: linear; }
     border-radius: self.height / 2;
     clip: true;
-    background: ta.has-hover && enabled ? #ffffff1a : #ffffff14;
+    background: ta.has-hover && enabled ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
     animate background { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
     if App.motion && spread > 0 && spread < 1: Rectangle {
         width: root.width * 4 * root.spread;
@@ -41,7 +41,7 @@ component GlassButton inherits Rectangle {
         transform-scale: App.motion && root.animate-like ? reaction.scale : 1;
         source: root.icon;
         size: root.icon-size;
-        colorize: !root.enabled ? #ffffff14 : root.highlight-icon ? #e6e6e6 : #ffffffb3;
+        colorize: !root.enabled ? Theme.controls-color-secondary-text-disabled : root.highlight-icon ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-enabled;
         animate colorize { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
     }
     ta := TouchArea {
@@ -223,7 +223,7 @@ component FitTitle inherits Rectangle {
         font-family: "YS Music Headline";
         font-size: root.size;
         font-weight: 700;
-        color: #ffffff;
+        color: Theme.controls-color-primary-text-enabled-variant;
     }
     line := Text { visible: false; text: root.text; font-family: "YS Music Headline"; font-weight: 700; font-size: root.size; }
 }
@@ -236,10 +236,10 @@ component VibeMenuItem inherits Rectangle {
     in property <image> icon;
     in property <bool> active;
     callback clicked;
-    property <brush> ink: root.active || ta.has-hover ? #ffffffe6 : #ffffff80;
+    property <brush> ink: root.active || ta.has-hover ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-enabled;
     height: 36px;
     border-radius: Theme.radius-size-m;
-    background: ta.has-hover ? #ffffff14 : transparent;
+    background: ta.has-hover ? Theme.controls-color-secondary-default-enabled : transparent;
     animate background { duration: App.motion ? 150ms : 0ms; }
     HorizontalLayout {
         padding-left: Theme.spacer-size-m;
@@ -368,7 +368,7 @@ component TuneChip inherits Rectangle {
     callback clicked;
     height: 36px;
     border-radius: self.height / 2;
-    background: root.option.selected ? #ffffff : ta.has-hover ? #ffffff26 : #ffffff14;
+    background: root.option.selected ? Theme.controls-color-primary-text-enabled-variant : ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
     HorizontalLayout {
         padding-left: root.option.image.width > 0 ? 6px : 14px;
         padding-right: 14px;
@@ -386,7 +386,7 @@ component TuneChip inherits Rectangle {
             overflow: elide;
             font-size: Theme.font-size-label-m;
             font-weight: 500;
-            color: root.option.selected ? #000000 : #ffffffe6;
+            color: root.option.selected ? Theme.background-color-primary-enabled-content : Theme.controls-color-primary-text-enabled-variant;
         }
     }
     ta := TouchArea {
@@ -401,7 +401,7 @@ component TunePill inherits Rectangle {
     width: row.preferred-width;
     height: 40px;
     border-radius: self.height / 2;
-    background: ta.has-hover ? #ffffff26 : #ffffff14;
+    background: ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
     row := HorizontalLayout {
         padding-left: 14px;
         padding-right: 16px;
@@ -412,14 +412,14 @@ component TunePill inherits Rectangle {
             width: 16px;
             height: 16px;
             source: @image-url("../icons/tune.svg");
-            colorize: #ffffffe6;
+            colorize: Theme.controls-color-primary-text-enabled-variant;
         }
         Label {
             text: T.t("Настроить");
             vertical-alignment: center;
             font-size: Theme.font-size-label-m;
             font-weight: 500;
-            color: #ffffffe6;
+            color: Theme.controls-color-primary-text-enabled-variant;
         }
     }
     ta := TouchArea {
@@ -671,7 +671,7 @@ export component WavePage inherits Rectangle {
             font-family: title-metrics.font-family;
             font-size: title-metrics.font-size * min(1, self.width / max(1px, title-metrics.preferred-width));
             font-weight: title-metrics.font-weight;
-            color: #ffffff;
+            color: Theme.controls-color-primary-text-enabled-variant;
         }
     }
 
@@ -790,14 +790,14 @@ export component WavePage inherits Rectangle {
             width: min(346px, text-w - 4 * 52px);
             height: 64px;
             border-radius: 32px;
-            background: #ffffff14;
+            background: Theme.controls-color-secondary-default-enabled;
             Rectangle {
                 border-radius: 32px;
                 clip: true;
                 Rectangle {
                     x: 0;
                     width: parent.width * root.shown;
-                    background: #ffffff14;
+                    background: Theme.controls-color-secondary-default-enabled;
                 }
             }
             Label {
@@ -809,7 +809,7 @@ export component WavePage inherits Rectangle {
                 font-family: "YS Music Headline";
                 font-size: Theme.font-size-headline-xs;
                 font-weight: 700;
-                color: #ffffffb3;
+                color: Theme.controls-color-primary-text-enabled;
             }
             pill-ta := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
@@ -868,14 +868,14 @@ export component WavePage inherits Rectangle {
             width: 64px;
             height: 64px;
             border-radius: 32px;
-            background: App.playing ? #ffffff40 : Theme.logo-color-primary-player;
+            background: App.playing ? Theme.controls-color-secondary-default-hovered : Theme.logo-color-primary-player;
             transform-scale: App.motion && play-ta.has-hover ? 1.05 : 1;
             animate transform-scale { duration: App.motion ? Theme.duration-transition : 0ms; }
             animate background { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
             Icon {
                 source: App.playing ? Icons.pause-big : Icons.play-big;
                 size: 32px;
-                colorize: App.playing ? (play-ta.has-hover ? #e6e6e6 : #ffffff80) : #000;
+                colorize: App.playing ? (play-ta.has-hover ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-enabled) : #111116;
                 animate colorize { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
             }
             play-ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { App.play-pause(); } }
@@ -894,12 +894,12 @@ export component WavePage inherits Rectangle {
         width: ver.preferred-width + 16px;
         height: 26px;
         border-radius: 16px;
-        background: #ffffff14;
+        background: Theme.controls-color-secondary-default-enabled;
         ver := Label {
             text: App.version;
             font-size: Theme.font-size-label-s;
             font-weight: 500;
-            color: #ffffff80;
+            color: Theme.controls-color-primary-text-enabled-variant;
         }
     }
 

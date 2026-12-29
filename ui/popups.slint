@@ -7,8 +7,8 @@ import { MenuEntry } from "models.slint";
 
 // Вертикальный ползунок громкости над кнопкой: 44×216, радиус 24.
 export component VolumePopup inherits Rectangle {
-    in property <brush> fill: #1a1a1a;
-    in property <brush> stroke: #4d4d4d;
+    in property <brush> fill: Theme.background-color-primary-enabled-popover;
+    in property <brush> stroke: Theme.outline-color-primary-disabled;
     in property <bool> glass;
     in property <bool> open;
     opacity: open ? 1 : 0;
@@ -36,7 +36,7 @@ export component VolumePopup inherits Rectangle {
         width: rail-w;
         height: rail-h;
         border-radius: rail-w / 2;
-        background: #ffffff14;
+        background: Theme.slider-color-primary-progress;
     }
     Rectangle {
         x: (parent.width - rail-w) / 2;
@@ -45,7 +45,7 @@ export component VolumePopup inherits Rectangle {
         height: rail-h * v;
         border-radius: rail-w / 2;
         // Плашка тёмная в обеих темах.
-        background: root.hovered ? root.thumb-color : #e6e6e6;
+        background: root.hovered ? root.thumb-color : Theme.slider-color-primary-enabled;
     }
     if root.hovered: Rectangle {
         x: (parent.width - self.width) / 2;
@@ -90,11 +90,11 @@ export component MenuRow inherits Rectangle {
     in property <bool> themed;
     callback clicked;
     callback hovered;
-    property <brush> ink: themed ? Theme.controls-color-primary-text-enabled : #ffffff80;
-    property <brush> ink-on: themed ? Theme.controls-color-primary-text-enabled-variant : #ffffffe6;
+    property <brush> ink: Theme.controls-color-primary-text-enabled;
+    property <brush> ink-on: Theme.controls-color-primary-text-enabled-variant;
     height: 36px;
     border-radius: Theme.radius-size-m;
-    background: ta.has-hover || active ? (themed ? Theme.surface-color-primary-enabled-list : #ffffff14) : transparent;
+    background: ta.has-hover || active ? Theme.surface-color-primary-enabled-list : transparent;
     animate background { duration: App.motion ? 150ms : 0ms; }
     if has-icon: Icon {
         x: 12px;
@@ -227,8 +227,8 @@ export component TrackMenu inherits Rectangle {
     property <length> my: App.menu-below
         ? (App.menu-y + 8px + h > root.height - 8px ? max(8px, App.menu-y - 48px - h) : App.menu-y + 8px)
         : App.menu-y - h - 8px < 8px ? min(App.menu-y + 28px, root.height - h - 8px) : App.menu-y - h - 8px;
-    property <brush> fill: App.menu-themed ? Theme.background-color-primary-enabled-popover : #1f1f1ff2;
-    property <color> shadow: App.menu-themed && !Theme.dark ? #00000029 : #0000007a;
+    property <brush> fill: Theme.background-color-primary-enabled-popover;
+    property <color> shadow: !Theme.dark ? #00000026 : #0000007a;
     property <string> sid: App.submenu-open >= 0 && App.submenu-open < App.menu-items.length ? App.menu-items[App.submenu-open].id : "";
     property <bool> share: sid == "share" || sid == "list-share";
     property <bool> artists: sid == "artists";
@@ -257,6 +257,8 @@ export component TrackMenu inherits Rectangle {
         width: w;
         height: h;
         border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.outline-color-primary-disabled;
         background: fill;
         drop-shadow-blur: 20px;
         drop-shadow-offset-y: 1px;
@@ -268,7 +270,7 @@ export component TrackMenu inherits Rectangle {
             y: 8px + m.y - Theme.spacer-size-xxs - 1px;
             width: parent.width - 16px - 2 * Theme.spacer-size-s;
             height: 1px;
-            background: App.menu-themed ? Theme.surface-color-primary-enabled-list : #ffffff14;
+            background: Theme.outline-color-primary-disabled;
         }
         for m[i] in App.menu-items: MenuRow {
             x: 8px;

@@ -118,7 +118,7 @@ export component TrackRow inherits TouchArea {
                 + (root.current && App.playing
                     ? "M9 7.875H11.25V16.125H9ZM12.75 7.875H15V16.125H12.75Z"
                     : "M9.75 12V7.875H10.3125C10.3125 7.875 13.125 10.4062 16.5 11.7188V12.2812C13.125 13.5938 10.3125 16.125 10.3125 16.125H9.75Z");
-            fill: #fff.transparentize(1 - root.emphasis);
+            fill: (Theme.dark ? #ffffff : #111116).transparentize(1 - root.emphasis);
             visible: root.emphasis > 0 && !root.show-pulse;
             transform-scale: play-area.has-hover ? 1.05 : 1;
             animate transform-scale { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }

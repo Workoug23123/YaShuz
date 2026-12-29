@@ -42,7 +42,7 @@ component HistoryEntityRow inherits TouchArea {
                 width: play-area.width; height: play-area.height;
                 viewbox-width: 24; viewbox-height: 24;
                 commands: "M24 12C24 5.37258 18.6274 0 12 0C5.37258 0 0 5.37258 0 12C0 18.6274 5.37258 24 12 24C18.6274 24 24 18.6274 24 12ZM9.75 12V7.875H10.3125C10.3125 7.875 13.125 10.4062 16.5 11.7188V12.2812C13.125 13.5938 10.3125 16.125 10.3125 16.125H9.75Z";
-                fill: #fff.transparentize(1 - root.emphasis);
+                fill: (Theme.dark ? #ffffff : #111116).transparentize(1 - root.emphasis);
                 transform-scale: play-area.has-hover ? 1.05 : 1;
                 animate transform-scale { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
             }

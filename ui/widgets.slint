@@ -296,13 +296,13 @@ export component BarButton inherits Rectangle {
     in property <length> icon-size: 24px;
     in property <bool> enabled: true;
     in property <bool> active;
-    in property <brush> ink: #ffffff80;
+    in property <brush> ink: Theme.controls-color-secondary-text-enabled;
     in property <brush> ink-hover: Theme.controls-color-secondary-text-hovered;
     in property <brush> ink-active: Theme.controls-color-primary-default-enabled;
     in property <bool> grow-on-hover;
     in property <bool> animate-like;
     in property <bool> smooth-color: grow-on-hover;
-    in property <brush> ink-off: #ffffff14;
+    in property <brush> ink-off: Theme.controls-color-secondary-text-disabled;
     /// Колёсико над кнопкой меняет громкость.
     in property <bool> scroll-volume;
     in property <string> tip;

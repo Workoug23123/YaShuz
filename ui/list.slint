@@ -170,7 +170,7 @@ component ListContent inherits TouchArea {
         Rectangle {
             y: 0;
             height: 340px;
-            background: @linear-gradient(180deg, App.list-tint 0%, App.list-tint.with-alpha(0) 100%);
+            background: @linear-gradient(180deg, App.list-tint.with-alpha(Theme.dark ? 1.0 : 0.22) 0%, App.list-tint.with-alpha(0) 100%);
         }
 
         if plain: Label {
@@ -208,12 +208,12 @@ component ListContent inherits TouchArea {
                 width: poster.preferred-width + 32px;
                 height: 32px;
                 border-radius: 16px;
-                background: #1a1a1ae6;
+                background: Theme.background-color-primary-enabled-popover;
                 poster := Label {
                     text: App.list-cover.width > 0 ? T.t("Изменить обложку") : T.t("Добавить обложку");
                     font-size: Theme.font-size-label-m;
                     font-weight: 500;
-                    color: #ffffff;
+                    color: Theme.controls-color-primary-text-enabled-variant;
                 }
             }
             poster-ta := TouchArea {

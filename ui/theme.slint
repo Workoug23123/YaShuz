@@ -1,97 +1,130 @@
-// Сгенерировано tools/gen_theme.py из CSS официального приложения. Руками не править.
+// Палитры и дизайн-токены YaShuz: Светлая, Тёмная, AMOLED, Nord, Midnight.
 
 export global Theme {
     in-out property <bool> dark: true;
     // 0: стандартная (dark/light), 1: AMOLED, 2: Nord, 3: Midnight
     in-out property <int> preset: 0;
-    out property <brush> background-color-primary-enabled-basic: !dark ? #f5f5f7 : preset == 1 ? #000000 : preset == 2 ? #242933 : preset == 3 ? #0a0d16 : #000000;
-    out property <brush> background-color-primary-enabled-content: !dark ? #ffffff : preset == 1 ? #060606 : preset == 2 ? #2e3440 : preset == 3 ? #111626 : #121212;
-    out property <brush> background-color-primary-enabled-header: dark ? #00000080 : #ffffff3d;
-    out property <brush> background-color-primary-enabled-menu: !dark ? #f5f5f7e6 : preset == 1 ? #0d0d0de6 : preset == 2 ? #3b4252e6 : preset == 3 ? #171e33e6 : #1a1a1ab2;
-    out property <brush> background-color-primary-enabled-overlay: dark ? #00000080 : #000000cc;
-    out property <brush> background-color-primary-enabled-player: !dark ? #202026 : preset == 1 ? #0a0a0a : preset == 2 ? #2e3440 : preset == 3 ? #13192b : #141414;
-    out property <brush> background-color-primary-enabled-popover: !dark ? #f8f8fa : preset == 1 ? #0d0d0d : preset == 2 ? #3b4252 : preset == 3 ? #171e33 : #1a1a1a;
-    out property <brush> background-color-primary-enabled-shimmer: dark ? @linear-gradient(90deg, #29292980 40%, #5e5e5e4c 50%, #29292980 60%) : @linear-gradient(90deg, #b0b0b080 40%, #e6e6e680 50%, #b0b0b080 60%);
-    out property <brush> background-color-primary-enabled-tooltip: dark ? #0449c8 : #0449c8;
-    out property <brush> background-color-primary-enabled-vibe: !dark ? @linear-gradient(180deg, #f5f5f7 0%, #eaeaf0 100%) : preset == 1 ? @linear-gradient(180deg, #000000 0%, #060606 100%) : preset == 2 ? @linear-gradient(180deg, #242933 0%, #2e3440 100%) : preset == 3 ? @linear-gradient(180deg, #0a0d16 0%, #13192b 100%) : @linear-gradient(180deg, #000000 0%, #141414 100%);
-    out property <brush> background-color-secondary-enabled-blur: dark ? #3d3d3d : #d9d9d9;
-    out property <brush> background-color-secondary-enabled-shimmer: dark ? @linear-gradient(90deg, #ffffff1a 40%, #ffffff33 50%, #ffffff1a 60%) : @linear-gradient(90deg, #ffffff1a 40%, #ffffff33 50%, #ffffff1a 60%);
-    out property <brush> controls-color-accent-default-enabled: dark ? #d5594d : #d5594d;
-    out property <brush> controls-color-accent-default-focused-stroke: dark ? #dc746a3d : #dc746a3d;
-    out property <brush> controls-color-accent-default-hovered: dark ? #da6c62 : #da6c62;
-    out property <brush> controls-color-accent-default-pressed: dark ? #fff1cc : #fff1cc;
-    out property <brush> controls-color-accent-on-default-enabled: dark ? #e6e6e6 : #e6e6e6;
-    out property <brush> controls-color-plus-default-disabled: dark ? #ffffff14 : #ffffff14;
-    out property <brush> controls-color-plus-default-enabled: dark ? @linear-gradient(90deg, #ff5c4d 0%, #eb469f 30%, #8341ef 75%, #3f68f9 100%) : @linear-gradient(90deg, #ff5c4d 0%, #eb469f 30%, #8341ef 75%, #3f68f9 100%);
-    out property <brush> controls-color-plus-default-focused-stroke: dark ? #ffffff80 : #ffffff80;
-    out property <brush> controls-color-plus-default-hovered: dark ? @linear-gradient(90deg, #ff5c4de6 0%, #eb469fe6 30%, #8341efe6 75%, #3f68f9e6 100%) : @linear-gradient(90deg, #ff5c4de6 0%, #eb469fe6 30%, #8341efe6 75%, #3f68f9e6 100%);
-    out property <brush> controls-color-plus-default-pressed: dark ? #ffffff3d : #ffffff3d;
-    out property <brush> controls-color-plus-on-default-disabled: dark ? #999999 : #999999;
-    out property <brush> controls-color-plus-on-default-enabled: dark ? #ffffffe6 : #ffffffe6;
-    out property <brush> controls-color-primary-default-disabled: dark ? #333333 : #cccccc;
-    out property <brush> controls-color-primary-default-enabled: dark ? #ffff00 : #ffee00;
-    out property <brush> controls-color-primary-default-focused-stroke: dark ? #ffff0080 : #ffee0080;
-    out property <brush> controls-color-primary-default-hovered: dark ? #dada0b : #f5e400;
-    out property <brush> controls-color-primary-default-pressed: dark ? #ffff80 : #fff780;
-    out property <brush> controls-color-primary-on-default-disabled: dark ? #4d4d4d : #a3a3a3;
-    out property <brush> controls-color-primary-on-default-enabled: dark ? #000000 : #000000;
-    out property <brush> controls-color-primary-on-outline-disabled: dark ? #666666 : #cccccc;
-    out property <brush> controls-color-primary-on-outline-enabled: dark ? #ffffff : #1a1a1a;
-    out property <brush> controls-color-primary-outline-disabled: dark ? #333333 : #e6e6e6;
-    out property <brush> controls-color-primary-outline-enabled: dark ? #333333 : #e6e6e6;
-    out property <brush> controls-color-primary-outline-focused-stroke: dark ? #ffff0080 : #ffee0080;
-    out property <brush> controls-color-primary-outline-hovered: dark ? #4d4d4d : #cccccc;
-    out property <brush> controls-color-primary-outline-hovered-stroke: dark ? #dada0b : #f5e400;
-    out property <brush> controls-color-primary-outline-pressed: dark ? #666666 : #ffffff;
-    out property <brush> controls-color-primary-outline-selected-stroke: dark ? #ffff00 : #0449c8;
-    out property <brush> controls-color-primary-text-disabled: dark ? #4d4d4d : #4d4d4d;
-    out property <brush> controls-color-primary-text-enabled: dark ? #ffffff80 : #666666;
-    out property <brush> controls-color-primary-text-enabled-variant: dark ? #e6e6e6 : #1a1a1a;
-    out property <brush> controls-color-primary-text-hovered: dark ? #dada0b : #0449c8;
-    out property <brush> controls-color-primary-text-hovered-variant: dark ? #e6e6e6 : #e6e6e6;
-    out property <brush> controls-color-primary-text-vibe: dark ? @linear-gradient(180deg, #ffffffeb 8.63%, #ffffffb8 77.58%) : @linear-gradient(167.52deg, #000000eb 27.43%, #0a0a0aeb 50.08%, #232323e6 95.09%);
-    out property <brush> controls-color-primary-text-vibe-icon: dark ? #ffffffb8 : #000000e6;
-    out property <brush> controls-color-secondary-card-disabled: dark ? #ffffff3d : #ffffff57;
-    out property <brush> controls-color-secondary-card-enabled: dark ? #1a1a1ae6 : #1a1a1ae6;
-    out property <brush> controls-color-secondary-card-hovered: dark ? #333333e6 : #333333e6;
-    out property <brush> controls-color-secondary-default-disabled: dark ? #ffffff14 : #0000000d;
-    out property <brush> controls-color-secondary-default-enabled: dark ? #ffffff14 : #00000012;
-    out property <brush> controls-color-secondary-default-focused: dark ? #00000080 : #00000080;
-    out property <brush> controls-color-secondary-default-focused-stroke: dark ? #ffffff80 : #0000004c;
-    out property <brush> controls-color-secondary-default-hovered: dark ? #ffffff1f : #0000001a;
-    out property <brush> controls-color-secondary-default-pressed: dark ? #ffffff3d : #ffffffa3;
-    out property <brush> controls-color-secondary-on-default-disabled: dark ? #ffffff3d : #0000003d;
-    out property <brush> controls-color-secondary-on-default-enabled: dark ? #e6e6e6 : #000000e6;
-    out property <brush> controls-color-secondary-on-default-enabled-variant: dark ? #ffffff80 : #ffffffa3;
-    out property <brush> controls-color-secondary-on-default-hovered: dark ? #e6e6e6 : #ffffff;
-    out property <brush> controls-color-secondary-on-outline-disabled: dark ? #4d4d4d : #0000003d;
-    out property <brush> controls-color-secondary-on-outline-enabled: dark ? #e6e6e6 : #1a1a1a;
-    out property <brush> controls-color-secondary-on-outline-enabled-variant: dark ? #808080 : #808080;
-    out property <brush> controls-color-secondary-outline-disabled-stroke: dark ? #333333 : #0000001f;
-    out property <brush> controls-color-secondary-outline-enabled-stroke: dark ? #4d4d4d : #0000004c;
-    out property <brush> controls-color-secondary-outline-focused-stroke: dark ? #4d4d4d : #0000001f;
-    out property <brush> controls-color-secondary-outline-hovered-stroke: dark ? #808080 : #737373;
-    out property <brush> controls-color-secondary-outline-pressed: dark ? #4d4d4d : #0000001f;
-    out property <brush> controls-color-secondary-outline-selected: dark ? #292929 : #e6e6e6;
-    out property <brush> controls-color-secondary-outline-selected-stroke: dark ? #e6e6e6 : #000000;
-    out property <brush> controls-color-secondary-text-disabled: dark ? #ffffff14 : #ffffff1a;
-    out property <brush> controls-color-secondary-text-enabled: dark ? #ffffff80 : #ffffff80;
-    out property <brush> controls-color-secondary-text-enabled-variant: dark ? #ffffff : #e6e6e6;
-    out property <brush> controls-color-secondary-text-hovered: dark ? #e6e6e6 : #e6e6e6;
-    out property <brush> controls-color-secondary-text-selected: dark ? #e6e6e6 : #e6e6e6;
-    out property <brush> logo-color-primary-back: dark ? #00000000 : #000000;
-    out property <brush> logo-color-primary-enabled: dark ? #ffffff : #000000;
-    out property <brush> logo-color-primary-player: dark ? #ffff00 : #ffee00;
-    out property <brush> logo-color-primary-text: dark ? #ffff00 : #000000;
-    out property <brush> logo-color-primary-variant: dark ? #ffff00 : #ffee00;
-    out property <brush> message-color-error-text-enabled: dark ? #fb2904 : #fb2904;
-    out property <brush> message-color-successful-text-enabled: dark ? #37c84f : #37c84f;
-    out property <brush> outline-color-primary-disabled: dark ? #ffffff0a : #0000001a;
-    out property <brush> slider-color-primary-disabled: dark ? #ffffff14 : #00000014;
-    out property <brush> slider-color-primary-enabled: dark ? #e6e6e6 : #e6e6e6;
-    out property <brush> slider-color-primary-progress: dark ? #ffffff29 : #00000029;
-    out property <brush> surface-color-primary-enabled-entity: dark ? #000000a3 : #4d4d4d80;
-    out property <brush> surface-color-primary-enabled-list: dark ? #ffffff14 : #00000014;
+
+    out property <brush> background-color-primary-enabled-basic: !dark ? #f2f2f7 : preset == 1 ? #000000 : preset == 2 ? #242933 : preset == 3 ? #090d18 : #0e0e10;
+    out property <brush> background-color-primary-enabled-content: !dark ? #ffffff : preset == 1 ? #050507 : preset == 2 ? #2e3440 : preset == 3 ? #0f1526 : #141417;
+    out property <brush> background-color-primary-enabled-header: !dark ? #ffffffd9 : preset == 1 ? #000000b3 : preset == 2 ? #242933cc : preset == 3 ? #090d18cc : #0e0e10b3;
+    out property <brush> background-color-primary-enabled-menu: !dark ? #fffffff0 : preset == 1 ? #0d0d0ff0 : preset == 2 ? #3b4252f0 : preset == 3 ? #161f38f0 : #1c1c21f0;
+    out property <brush> background-color-primary-enabled-overlay: dark ? #0000008c : #00000059;
+    out property <brush> background-color-primary-enabled-player: !dark ? #ffffff : preset == 1 ? #0d0d0f : preset == 2 ? #3b4252 : preset == 3 ? #161f38 : #1c1c21;
+    out property <brush> background-color-primary-enabled-popover: !dark ? #ffffff : preset == 1 ? #0d0d0f : preset == 2 ? #3b4252 : preset == 3 ? #161f38 : #1c1c21;
+    out property <brush> background-color-primary-enabled-shimmer: !dark
+        ? @linear-gradient(90deg, #e5e5ec80 40%, #f5f5fa80 50%, #e5e5ec80 60%)
+        : preset == 2
+            ? @linear-gradient(90deg, #3b425280 40%, #4c566a66 50%, #3b425280 60%)
+            : preset == 3
+                ? @linear-gradient(90deg, #161f3880 40%, #24325866 50%, #161f3880 60%)
+                : @linear-gradient(90deg, #26262b80 40%, #4848524c 50%, #26262b80 60%);
+    out property <brush> background-color-primary-enabled-tooltip: !dark ? #1c1c21 : preset == 2 ? #434c5e : preset == 3 ? #1e2a4a : #0449c8;
+    out property <brush> background-color-primary-enabled-vibe: !dark
+        ? @linear-gradient(180deg, #f2f2f7 0%, #e7e7f0 100%)
+        : preset == 1
+            ? @linear-gradient(180deg, #000000 0%, #050507 100%)
+            : preset == 2
+                ? @linear-gradient(180deg, #242933 0%, #2e3440 100%)
+                : preset == 3
+                    ? @linear-gradient(180deg, #090d18 0%, #121b33 100%)
+                    : @linear-gradient(180deg, #0e0e10 0%, #16161a 100%);
+    out property <brush> background-color-secondary-enabled-blur: !dark ? #dcdce3 : preset == 2 ? #434c5e : preset == 3 ? #1e2a4a : #3d3d3d;
+    out property <brush> background-color-secondary-enabled-shimmer: !dark
+        ? @linear-gradient(90deg, #0000000d 40%, #0000001a 50%, #0000000d 60%)
+        : @linear-gradient(90deg, #ffffff14 40%, #ffffff29 50%, #ffffff14 60%);
+
+    out property <brush> controls-color-accent-default-enabled: #d5594d;
+    out property <brush> controls-color-accent-default-focused-stroke: #dc746a3d;
+    out property <brush> controls-color-accent-default-hovered: #da6c62;
+    out property <brush> controls-color-accent-default-pressed: #fff1cc;
+    out property <brush> controls-color-accent-on-default-enabled: #ffffff;
+
+    out property <brush> controls-color-plus-default-disabled: dark ? #ffffff14 : #00000012;
+    out property <brush> controls-color-plus-default-enabled: @linear-gradient(90deg, #ff5c4d 0%, #eb469f 30%, #8341ef 75%, #3f68f9 100%);
+    out property <brush> controls-color-plus-default-focused-stroke: #ffffff80;
+    out property <brush> controls-color-plus-default-hovered: @linear-gradient(90deg, #ff5c4de6 0%, #eb469fe6 30%, #8341efe6 75%, #3f68f9e6 100%);
+    out property <brush> controls-color-plus-default-pressed: #ffffff3d;
+    out property <brush> controls-color-plus-on-default-disabled: #999999;
+    out property <brush> controls-color-plus-on-default-enabled: #ffffffe6;
+
+    out property <brush> controls-color-primary-default-disabled: !dark ? #d4d4dc : preset == 2 ? #434c5e : preset == 3 ? #232f52 : #333338;
+    out property <brush> controls-color-primary-default-enabled: !dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #ffde00;
+    out property <brush> controls-color-primary-default-focused-stroke: !dark ? #f5c80080 : preset == 2 ? #ebcb8b80 : preset == 3 ? #ffd84d80 : #ffde0080;
+    out property <brush> controls-color-primary-default-hovered: !dark ? #e6ba00 : preset == 2 ? #e2bc72 : preset == 3 ? #f5c836 : #e6c800;
+    out property <brush> controls-color-primary-default-pressed: !dark ? #ffdf4d : #fff080;
+    out property <brush> controls-color-primary-on-default-disabled: !dark ? #9898a3 : #5a5a66;
+    out property <brush> controls-color-primary-on-default-enabled: #111116;
+
+    out property <brush> controls-color-primary-on-outline-disabled: !dark ? #b0b0bc : #666675;
+    out property <brush> controls-color-primary-on-outline-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #f2f2f5;
+    out property <brush> controls-color-primary-outline-disabled: !dark ? #e5e5ec : preset == 2 ? #3b4252 : preset == 3 ? #1a2442 : #2c2c33;
+    out property <brush> controls-color-primary-outline-enabled: !dark ? #e2e2ea : preset == 2 ? #434c5e : preset == 3 ? #1f2b4d : #32323a;
+    out property <brush> controls-color-primary-outline-focused-stroke: !dark ? #f5c80080 : #ffde0080;
+    out property <brush> controls-color-primary-outline-hovered: !dark ? #d4d4df : preset == 2 ? #4c566a : preset == 3 ? #2b3a66 : #454550;
+    out property <brush> controls-color-primary-outline-hovered-stroke: !dark ? #e6ba00 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #dada0b;
+    out property <brush> controls-color-primary-outline-pressed: !dark ? #c8c8d4 : preset == 2 ? #5e6a82 : preset == 3 ? #34477a : #5a5a66;
+    out property <brush> controls-color-primary-outline-selected-stroke: !dark ? #0449c8 : preset == 2 ? #88c0d0 : preset == 3 ? #818cf8 : #ffde00;
+
+    out property <brush> controls-color-primary-text-disabled: !dark ? #a3a3b0 : preset == 2 ? #6b768c : preset == 3 ? #50608a : #5c5c66;
+    out property <brush> controls-color-primary-text-enabled: !dark ? #5c5c66 : preset == 2 ? #d8dee9b3 : preset == 3 ? #9fb0d6 : #ffffff8c;
+    out property <brush> controls-color-primary-text-enabled-variant: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #f2f2f5;
+    out property <brush> controls-color-primary-text-hovered: !dark ? #0449c8 : preset == 2 ? #88c0d0 : preset == 3 ? #ffd84d : #ffde00;
+    out property <brush> controls-color-primary-text-hovered-variant: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #ffffff : #ffffff;
+    out property <brush> controls-color-primary-text-vibe: dark
+        ? @linear-gradient(180deg, #ffffffeb 8.63%, #ffffffb8 77.58%)
+        : @linear-gradient(167.52deg, #111116eb 27.43%, #1c1c24eb 50.08%, #2e2e3ae6 95.09%);
+    out property <brush> controls-color-primary-text-vibe-icon: dark ? #ffffffcc : #111116e6;
+
+    out property <brush> controls-color-secondary-card-disabled: !dark ? #00000014 : #ffffff3d;
+    out property <brush> controls-color-secondary-card-enabled: !dark ? #ffffffeb : preset == 1 ? #141418eb : preset == 2 ? #3b4252eb : preset == 3 ? #18223deb : #202026eb;
+    out property <brush> controls-color-secondary-card-hovered: !dark ? #f0f0f5f5 : preset == 1 ? #26262cf5 : preset == 2 ? #4c566af5 : preset == 3 ? #25335af5 : #33333cf5;
+
+    out property <brush> controls-color-secondary-default-disabled: !dark ? #0000000a : preset == 2 ? #434c5e4d : preset == 3 ? #8da6e812 : #ffffff12;
+    out property <brush> controls-color-secondary-default-enabled: !dark ? #0000000e : preset == 2 ? #434c5e80 : preset == 3 ? #8da6e81c : #ffffff14;
+    out property <brush> controls-color-secondary-default-focused: !dark ? #00000026 : #00000080;
+    out property <brush> controls-color-secondary-default-focused-stroke: !dark ? #0000004c : #ffffff80;
+    out property <brush> controls-color-secondary-default-hovered: !dark ? #00000017 : preset == 2 ? #4c566aa6 : preset == 3 ? #8da6e82e : #ffffff21;
+    out property <brush> controls-color-secondary-default-pressed: !dark ? #00000024 : preset == 2 ? #5e6a82b3 : preset == 3 ? #8da6e842 : #ffffff38;
+
+    out property <brush> controls-color-secondary-on-default-disabled: !dark ? #0000003d : #ffffff3d;
+    out property <brush> controls-color-secondary-on-default-enabled: !dark ? #111116e6 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #f2f2f5;
+    out property <brush> controls-color-secondary-on-default-enabled-variant: !dark ? #5c5c66 : preset == 2 ? #d8dee9b3 : preset == 3 ? #9fb0d6 : #ffffff8c;
+    out property <brush> controls-color-secondary-on-default-hovered: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #ffffff : #ffffff;
+
+    out property <brush> controls-color-secondary-on-outline-disabled: !dark ? #0000003d : #5c5c66;
+    out property <brush> controls-color-secondary-on-outline-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #f2f2f5;
+    out property <brush> controls-color-secondary-on-outline-enabled-variant: !dark ? #6e6e7a : preset == 2 ? #9aa5b8 : preset == 3 ? #7f91bc : #8e8e98;
+
+    out property <brush> controls-color-secondary-outline-disabled-stroke: !dark ? #00000018 : preset == 2 ? #d8dee91a : preset == 3 ? #9cb4f01a : #ffffff18;
+    out property <brush> controls-color-secondary-outline-enabled-stroke: !dark ? #0000002e : preset == 2 ? #d8dee933 : preset == 3 ? #9cb4f033 : #ffffff2e;
+    out property <brush> controls-color-secondary-outline-focused-stroke: !dark ? #00000026 : #ffffff3d;
+    out property <brush> controls-color-secondary-outline-hovered-stroke: !dark ? #0000004d : preset == 2 ? #88c0d080 : preset == 3 ? #818cf880 : #ffffff59;
+    out property <brush> controls-color-secondary-outline-pressed: !dark ? #0000001f : #ffffff26;
+    out property <brush> controls-color-secondary-outline-selected: !dark ? #e4e4ec : preset == 2 ? #434c5e : preset == 3 ? #1f2b4d : #292930;
+    out property <brush> controls-color-secondary-outline-selected-stroke: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #e6e6e6;
+
+    out property <brush> controls-color-secondary-text-disabled: !dark ? #00000026 : #ffffff1f;
+    out property <brush> controls-color-secondary-text-enabled: !dark ? #5c5c66 : preset == 2 ? #d8dee9a6 : preset == 3 ? #9fb0d6 : #ffffff8c;
+    out property <brush> controls-color-secondary-text-enabled-variant: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #ffffff;
+    out property <brush> controls-color-secondary-text-hovered: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #ffffff : #ffffff;
+    out property <brush> controls-color-secondary-text-selected: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #ffffff : #ffffff;
+
+    out property <brush> logo-color-primary-back: dark ? #00000000 : #111116;
+    out property <brush> logo-color-primary-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #ffffff;
+    out property <brush> logo-color-primary-player: !dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #ffde00;
+    out property <brush> logo-color-primary-text: !dark ? #111116 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #ffde00;
+    out property <brush> logo-color-primary-variant: !dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #ffde00;
+
+    out property <brush> message-color-error-text-enabled: #fb2904;
+    out property <brush> message-color-successful-text-enabled: #37c84f;
+
+    out property <brush> outline-color-primary-disabled: !dark ? #00000018 : preset == 1 ? #ffffff18 : preset == 2 ? #d8dee91c : preset == 3 ? #9cb4f020 : #ffffff14;
+    out property <brush> slider-color-primary-disabled: !dark ? #00000014 : #ffffff14;
+    out property <brush> slider-color-primary-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #e6e6e6;
+    out property <brush> slider-color-primary-progress: !dark ? #00000024 : preset == 2 ? #d8dee933 : preset == 3 ? #9cb4f033 : #ffffff29;
+    out property <brush> surface-color-primary-enabled-entity: !dark ? #00000012 : preset == 2 ? #434c5e80 : preset == 3 ? #1c2848a3 : #000000a3;
+    out property <brush> surface-color-primary-enabled-list: !dark ? #0000000e : preset == 2 ? #434c5e73 : preset == 3 ? #8da6e81c : #ffffff14;
 
     out property <length> font-line-height-headline-l: 28px;
     out property <length> font-line-height-headline-m: 26px;

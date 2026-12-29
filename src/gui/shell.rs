@@ -119,7 +119,16 @@ pub(super) fn sync_titlebar(ui: &AppWindow) {
     if ui.global::<App>().get_system_frame() && !ui.global::<App>().get_mini() {
         sys::set_dark_titlebar(ui.window(), ui.global::<Theme>().get_dark());
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let theme = if ui.global::<Theme>().get_dark() {
+            winit::window::Theme::Dark
+        } else {
+            winit::window::Theme::Light
+        };
+        ui.window().with_winit_window(|w| w.set_theme(Some(theme)));
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = ui;
 }
 
@@ -283,7 +292,8 @@ fn finish_reveal(weak: slint::Weak<AppWindow>, first: bool, tries: u32) {
     let Some(ui) = weak.upgrade() else { return };
     if !sys::created(ui.window()) {
         if tries < 100 {
-            Timer::single_shot(Duration::from_millis(20), move || finish_reveal(weak, first, tries + 1));
+            let poll_ms = if cfg!(target_os = "macos") { 4 } else { 20 };
+            Timer::single_shot(Duration::from_millis(poll_ms), move || finish_reveal(weak, first, tries + 1));
         }
         return;
     }
@@ -294,6 +304,9 @@ fn finish_reveal(weak: slint::Weak<AppWindow>, first: bool, tries: u32) {
         keep_on_screen(ui.window());
     }
     sys::raise(ui.window());
+    #[cfg(target_os = "macos")]
+    ui.window().request_redraw();
+    #[cfg(not(target_os = "macos"))]
     Timer::single_shot(Duration::from_millis(150), || with_ctx(|c| full_repaint(&c.ui())));
 }
 

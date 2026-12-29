@@ -179,14 +179,14 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     }
 
     let ui = AppWindow::new()?;
-    ui.global::<Theme>().set_dark(dark || cfg.skin != "classic");
+    ui.global::<Theme>().set_dark(dark);
     let lite = cfg.mode == "lite";
     apply_mode(&ui, lite);
     match &assets {
         Some(sprite) => set_icons(&ui, sprite),
         None => retry_assets(&ui),
     }
-    load_id_icons(&ui);
+    // Иконки Яндекс ID и концертные ассеты догружаются сразу после первого кадра окна.
     yamusic_core::update::ENABLED.store(cfg.check_updates, Ordering::Relaxed);
     start_updates(&ui);
 
@@ -294,12 +294,19 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     classic::radio::register(&app);
     scroll_memory::register(&app);
     track_about::register(&app);
-    pages::landing::load_concert_assets(&app);
-
     let _timers = shell::bind_window(&ui, &places, &player);
 
     if !start_hidden || !crate::platform::tray_active() {
         reveal(&ui);
+    }
+    {
+        let weak = ui.as_weak();
+        slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+            if let Some(ui) = weak.upgrade() {
+                load_id_icons(&ui);
+                pages::landing::load_concert_assets(&ui.global::<App>());
+            }
+        });
     }
     slint::run_event_loop_until_quit()?;
     player.leave();

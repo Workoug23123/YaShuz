@@ -134,7 +134,7 @@ export component AppWindow inherits Window {
     // На паузе все ступени чёрные: сплошная заливка вместо градиента на всё окно.
     if new-vibe: Rectangle {
         property <bool> flat: App.vibe-stops[0] == App.vibe-stops[15] && App.vibe-stops[0] == App.vibe-stops[7];
-        background: flat ? App.vibe-stops[0] : @linear-gradient(270deg,
+        background: (flat || !Theme.dark || Theme.preset != 0) ? Theme.background-color-primary-enabled-vibe : @linear-gradient(270deg,
             App.vibe-stops[0] 0%, App.vibe-stops[1] 10%, App.vibe-stops[2] 19%, App.vibe-stops[3] 25%,
             App.vibe-stops[4] 30%, App.vibe-stops[5] 34%, App.vibe-stops[6] 37%, App.vibe-stops[7] 40%,
             App.vibe-stops[8] 42%, App.vibe-stops[9] 44%, App.vibe-stops[10] 47%, App.vibe-stops[11] 50%,
@@ -710,7 +710,9 @@ export component AppWindow inherits Window {
         width: hint-label.preferred-width + 24px;
         height: 32px;
         border-radius: App.classic ? 0px : Theme.radius-size-m;
-        background: Theme.dark ? #262626 : #1a1a1a;
+        border-width: 1px;
+        border-color: Theme.outline-color-primary-disabled;
+        background: Theme.background-color-primary-enabled-popover;
         drop-shadow-blur: 8px;
         drop-shadow-color: #0000003d;
         hint-label := Label {
@@ -718,7 +720,7 @@ export component AppWindow inherits Window {
             font-family: App.classic ? Classic.font : "YS Text";
             font-size: App.classic ? 14px : Theme.font-size-label-m;
             font-weight: App.classic ? 400 : 500;
-            color: #ffffffe6;
+            color: Theme.controls-color-primary-text-enabled-variant;
         }
     }
 
