@@ -105,7 +105,19 @@ fn blur(px: &mut Vec<[f32; 3]>, side: usize) {
     }
 }
 
+thread_local! {
+    static BLUR_CACHE: std::cell::RefCell<Option<(Image, Image)>> = const { std::cell::RefCell::new(None) };
+}
+
 fn blurred(image: &Image) -> Image {
+    let sz = image.size();
+    if sz.width == 0 || sz.height == 0 {
+        BLUR_CACHE.with(|c| *c.borrow_mut() = None);
+        return Image::default();
+    }
+    if let Some(hit) = BLUR_CACHE.with(|c| c.borrow().as_ref().and_then(|(k, v)| (k == image).then(|| v.clone()))) {
+        return hit;
+    }
     let Some(src) = image.to_rgba8() else { return Image::default() };
     let (w, h) = (src.width(), src.height());
     if w == 0 || h == 0 {
@@ -119,7 +131,9 @@ fn blurred(image: &Image) -> Image {
     for (o, p) in out.make_mut_slice().iter_mut().zip(px) {
         *o = Rgba8Pixel { r: p[0] as u8, g: p[1] as u8, b: p[2] as u8, a: 255 };
     }
-    Image::from_rgba8(out)
+    let res = Image::from_rgba8(out);
+    BLUR_CACHE.with(|c| *c.borrow_mut() = Some((image.clone(), res.clone())));
+    res
 }
 
 /// Подпись числа треков и длительности: «100 треков  ·  4 ч. 33 мин.».

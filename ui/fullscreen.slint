@@ -609,6 +609,7 @@ export component FullscreenPlayer inherits Rectangle {
     Image {
         source: App.blurred(App.cover-big);
         image-fit: cover;
+        image-rendering: smooth;
         width: parent.width;
         height: parent.height;
         opacity: 0.26;

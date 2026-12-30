@@ -115,8 +115,8 @@ impl Ctx {
         let app = ui.global::<App>();
         let mut st = self.st.borrow_mut();
         if st.lyrics.is_static || st.lyrics.lines.is_empty() {
-            app.set_lyric_state(2);
-            app.set_lyric_current(-1);
+            if app.get_lyric_state() != 2 { app.set_lyric_state(2); }
+            if app.get_lyric_current() != -1 { app.set_lyric_current(-1); }
             return;
         }
         let start = st.lyrics.lines[0].from;
@@ -141,10 +141,12 @@ impl Ctx {
         if state != 2 {
             st.lyrics.target = -1;
         }
-        app.set_lyric_state(state);
-        app.set_lyric_counter(if state == 1 { (start - pos).ceil() as i32 } else { 0 });
-        app.set_lyric_current(active.map(|i| i as i32).unwrap_or(-1));
-        app.set_lyric_target(st.lyrics.target);
+        let counter = if state == 1 { (start - pos).ceil() as i32 } else { 0 };
+        let cur = active.map(|i| i as i32).unwrap_or(-1);
+        if app.get_lyric_state() != state { app.set_lyric_state(state); }
+        if app.get_lyric_counter() != counter { app.set_lyric_counter(counter); }
+        if app.get_lyric_current() != cur { app.set_lyric_current(cur); }
+        if app.get_lyric_target() != st.lyrics.target { app.set_lyric_target(st.lyrics.target); }
     }
 
     /// Колесо над текстом: все строки видны и кликабельны, через 3 с без прокрутки — обратно.

@@ -233,15 +233,32 @@ impl Ctx {
 
     /// Колесо зависит от играющей волны: сменилась волна — спросить его заново.
     pub(in crate::gui) fn sync_wheel(self: &Rc<Self>, source: &Source) {
+        {
+            let st = self.st.borrow();
+            if st.net.is_none() {
+                return;
+            }
+            if let Some(prev) = &st.wave.wheel_seeds {
+                let same = match source {
+                    Source::Wave => {
+                        prev.len() == 1 + st.wave.tune_seeds.len()
+                            && prev.first().map(String::as_str) == Some(yamusic_core::api::WAVE)
+                            && prev[1..].iter().zip(&st.wave.tune_seeds).all(|(a, b)| a == b)
+                    }
+                    Source::Seed { station, .. } => prev.len() == 1 && prev[0] == *station,
+                    Source::List { .. } => prev.is_empty(),
+                };
+                if same {
+                    return;
+                }
+            }
+        }
         let seeds = match source {
             Source::Wave => std::iter::once(yamusic_core::api::WAVE.to_string()).chain(self.st.borrow().wave.tune_seeds.iter().cloned()).collect(),
             Source::Seed { station, .. } => vec![station.clone()],
             Source::List { .. } => Vec::new(),
         };
         let Some(net) = self.st.borrow().net.clone() else { return };
-        if self.st.borrow().wave.wheel_seeds.as_ref() == Some(&seeds) {
-            return;
-        }
         self.st.borrow_mut().wave.wheel_seeds = Some(seeds.clone());
         std::thread::spawn(move || {
             let wheel = net.api.wheel(&seeds);
@@ -281,18 +298,20 @@ impl Ctx {
             _ => None,
         };
         let menu = self.wave_likes() && station.is_some_and(station_likable);
-        app.set_wave_tunable(station.is_some_and(is_activity));
-        app.set_wave_menu(menu);
-        if !menu || app.get_page() != Page::Wave {
+        let tunable = station.is_some_and(is_activity);
+        if app.get_wave_tunable() != tunable { app.set_wave_tunable(tunable); }
+        if app.get_wave_menu() != menu { app.set_wave_menu(menu); }
+        if (!menu || app.get_page() != Page::Wave) && app.get_wave_menu_open() {
             app.set_wave_menu_open(false);
         }
         let Some(station) = station.filter(|_| menu) else { return };
-        app.set_wave_share(station_sharable(station));
+        let share = station_sharable(station);
+        if app.get_wave_share() != share { app.set_wave_share(share); }
         // Раз в 250 мс, поэтому без строк: закреп волны — `station:<станция>`.
         let pinned = self.st.borrow().collection.pins.iter().any(|p| p.target.strip_prefix("station:") == Some(station));
-        app.set_wave_pinned(pinned);
+        if app.get_wave_pinned() != pinned { app.set_wave_pinned(pinned); }
         let liked = self.st.borrow().wave.liked.contains(station);
-        app.set_wave_liked(liked);
+        if app.get_wave_liked() != liked { app.set_wave_liked(liked); }
     }
 
     /// Пункт меню волны: закрепить, «Нравится», «Поделиться». Тексты тостов — из словаря

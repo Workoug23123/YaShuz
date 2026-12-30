@@ -138,7 +138,10 @@ impl Images {
     }
 
     fn budget(&self) -> usize {
-        BUDGET[self.lite.get() as usize].max(self.screen.get() * 3 / 2)
+        let lite = self.lite.get();
+        let min_b = BUDGET[lite as usize];
+        let max_b = if lite { 10 << 20 } else { 20 << 20 };
+        (self.screen.get() * 3 / 2).clamp(min_b, max_b)
     }
 
     /// Размер окна в физических пикселях: по нему растёт бюджет, чтобы видимое не качалось заново.

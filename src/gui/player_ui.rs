@@ -460,11 +460,14 @@ impl Ctx {
     }
 
     pub(super) fn sync_queue(self: &Rc<Self>, s: &yamusic_core::player::Shared) {
-        let ids: Vec<String> = s.upcoming.iter().map(|t| t.id.clone()).collect();
-        if self.st.borrow().playback.queue_ids == ids {
-            return;
+        {
+            let st = self.st.borrow();
+            let prev = &st.playback.queue_ids;
+            if prev.len() == s.upcoming.len() && prev.iter().zip(&s.upcoming).all(|(a, b)| a == &b.id) {
+                return;
+            }
         }
-        self.st.borrow_mut().playback.queue_ids = ids;
+        self.st.borrow_mut().playback.queue_ids = s.upcoming.iter().map(|t| t.id.clone()).collect();
         let ui = self.ui();
         let app = ui.global::<App>();
         app.set_queue(self.track_model(&s.upcoming));
