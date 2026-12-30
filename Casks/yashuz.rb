@@ -1,7 +1,7 @@
 cask "yashuz" do
   arch arm: "aarch64"
 
-  version "1.8.0"
+  version "1.8.1"
   sha256 :no_check
 
   url "https://github.com/Workoug23123/YaShuz/releases/download/v#{version}/YaShuz-#{version}-#{arch}.dmg"
