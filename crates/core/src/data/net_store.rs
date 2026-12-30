@@ -212,7 +212,7 @@ impl Net {
             return s.data.clone();
         }
         st.insert(key.to_string(), Slot { data: None, loading: true, refresh_again: false, at: Instant::now() });
-        if st.len() > 80 {
+        if st.len() > 32 {
             let oldest = st.iter().filter(|(_, s)| !s.loading).min_by_key(|(_, s)| s.at).map(|(k, _)| k.clone());
             if let Some(k) = oldest {
                 st.remove(&k);
