@@ -681,7 +681,7 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                         {
                             sys::hide(ui.window());
                             with_ctx(|c| c.images.trim());
-                            sys::trim_memory();
+                            with_ctx(|c| { c.images.trim(); if !c.ui().global::<App>().get_fullscreen() { c.ui().global::<App>().set_cover_big(Image::default()); } }); sys::trim_memory();
                             platform::tray::refresh();
                         }
                     }
@@ -1045,7 +1045,7 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                     if sys::created(ui.window()) {
                         sys::hide(ui.window());
                         with_ctx(|c| c.images.trim());
-                        sys::trim_memory();
+                        with_ctx(|c| { c.images.trim(); if !c.ui().global::<App>().get_fullscreen() { c.ui().global::<App>().set_cover_big(Image::default()); } }); sys::trim_memory();
                         #[cfg(any(target_os = "linux", target_os = "macos"))]
                         platform::tray::refresh();
                         return;
