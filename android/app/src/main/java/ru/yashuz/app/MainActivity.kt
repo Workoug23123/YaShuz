@@ -51,18 +51,23 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val sampleRate = audioManager
-            .getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
-            ?.toIntOrNull()
-            ?: 48000
+        var initError: String? = null
+        try {
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            val sampleRate = audioManager
+                ?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
+                ?.toIntOrNull()
+                ?: 48000
 
-        YaShuzNative.init(
-            applicationContext,
-            filesDir.absolutePath,
-            cacheDir.absolutePath,
-            sampleRate,
-        )
+            YaShuzNative.init(
+                applicationContext,
+                filesDir.absolutePath,
+                cacheDir.absolutePath,
+                sampleRate,
+            )
+        } catch (t: Throwable) {
+            initError = "${t::class.java.simpleName}: ${t.message ?: "unknown error"}"
+        }
 
         setContent {
             MaterialTheme(
@@ -75,7 +80,11 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    YaShuzRootScreen()
+                    if (initError != null) {
+                        YaShuzErrorScreen(initError)
+                    } else {
+                        YaShuzRootScreen()
+                    }
                 }
             }
         }
@@ -90,8 +99,35 @@ private fun formatTime(sec: Float): String {
 }
 
 @Composable
+private fun YaShuzErrorScreen(message: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "YaShuz — ошибка запуска",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFFF2F2F5),
+        )
+    }
+}
+
+@Composable
 private fun YaShuzRootScreen() {
-    var loggedIn by remember { mutableStateOf(YaShuzNative.isLoggedIn()) }
+    var loggedIn by remember {
+        mutableStateOf(runCatching { YaShuzNative.isLoggedIn() }.getOrDefault(false))
+    }
     if (!loggedIn) {
         YaShuzLoginScreen(onLoggedIn = { loggedIn = true })
     } else {

@@ -62,9 +62,9 @@ pub(super) struct Engine {
     fading: Option<Sink>,
     crossfade: Duration,
     fade_in: Duration,
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos"))]
     out_name: Option<String>,
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos"))]
     out_checked: Instant,
     broke_at: Option<Instant>,
     held_pos: Option<f32>,
@@ -118,9 +118,9 @@ impl Engine {
             notify,
             eq,
             audio: None,
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(any(windows, target_os = "macos"))]
             out_name: None,
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(any(windows, target_os = "macos"))]
             out_checked: Instant::now(),
             broke_at: None,
             held_pos: None,
@@ -289,7 +289,7 @@ impl Engine {
     }
 
     fn tick(&mut self) {
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(any(windows, target_os = "macos"))]
         self.check_output();
         self.check_broken();
         self.check_stall();

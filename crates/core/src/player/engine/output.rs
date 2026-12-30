@@ -16,7 +16,7 @@ use crate::player::{Loudness, Repeat};
 use super::{Engine, End};
 
 /// Имя выхода Windows по умолчанию.
-#[cfg(not(target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos"))]
 fn default_output_name() -> Option<String> {
     use rodio::cpal::traits::HostTrait;
     use rodio::DeviceTrait;
@@ -159,7 +159,7 @@ impl Engine {
                 Ok(out) => {
                     let sink = out.sink();
                     self.audio = Some((out, sink));
-                    #[cfg(not(target_os = "linux"))]
+                    #[cfg(any(windows, target_os = "macos"))]
                     {
                         self.out_name = default_output_name();
                     }
@@ -227,7 +227,7 @@ impl Engine {
         }
     }
 
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos"))]
     pub(super) fn check_output(&mut self) {
         if self.audio.is_none() || self.out_checked.elapsed() < Duration::from_secs(1) {
             return;
@@ -274,7 +274,7 @@ impl Engine {
     pub(super) fn reopen_output(&mut self, pos: f32, available: bool) {
         self.audio = None;
         self.fading = None;
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(any(windows, target_os = "macos"))]
         {
             self.out_name = None;
         }

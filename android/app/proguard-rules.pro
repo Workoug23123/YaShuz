@@ -1,1 +1,2 @@
--keep class ru.yashuz.app.YaShuzNative { *; }
+-keep class ru.yashuz.app.** { *; }
+-keepclassmembers class ru.yashuz.app.YaShuzNative { native <methods>; }

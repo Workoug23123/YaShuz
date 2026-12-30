@@ -45,11 +45,13 @@ pub extern "system" fn Java_ru_yashuz_app_YaShuzNative_init(
         config::init(PathBuf::from(files), PathBuf::from(cache), config::Secrets::noop());
     }
 
-    let p = Player::spawn(Arc::new(|| {}));
-    if let Some(tok) = config::Config::load().token {
-        p.send(Cmd::Login(tok));
-    }
-    let _ = PLAYER.set(p);
+    let _ = std::panic::catch_unwind(|| {
+        let p = Player::spawn(Arc::new(|| {}));
+        if let Some(tok) = config::Config::load().token {
+            p.send(Cmd::Login(tok));
+        }
+        let _ = PLAYER.set(p);
+    });
 }
 
 #[no_mangle]
