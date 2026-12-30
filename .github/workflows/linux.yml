@@ -51,8 +51,7 @@ jobs:
           mkdir -p dist
           cp target/debian/*.deb dist/
           cp target/generate-rpm/*.rpm dist/
-          cd dist && sha256sum * > SHA256SUMS-linux.txt
-          ls -lh
+          ls -lh dist
 
       - name: Загрузка артефактов Linux
         uses: actions/upload-artifact@v4

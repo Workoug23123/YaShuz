@@ -42,9 +42,6 @@ jobs:
           Copy-Item LICENSE stage\LICENSE
           Copy-Item README.md stage\README.md
           Compress-Archive -Path stage\* -DestinationPath dist\YaShuz-windows-x86_64.zip -Force
-          Get-FileHash dist\yashuz.exe, dist\YaShuz-windows-x86_64.zip -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
-            Set-Content -Encoding utf8 dist\SHA256SUMS-windows.txt
           Get-ChildItem dist
 
       - name: Загрузка артефактов Windows

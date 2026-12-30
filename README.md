@@ -4,7 +4,10 @@
   <p><strong>Лёгкий и быстрый клиент Яндекс Музыки на Rust — без Electron и Chromium</strong></p>
   <p>
     <a href="https://github.com/Workoug23123/YaShuz/releases/latest">
-      <img src="https://img.shields.io/github/v/release/Workoug23123/YaShuz?style=flat-square&color=2563EB&label=релиз" alt="Latest Release">
+      <img src="https://img.shields.io/github/v/release/Workoug23123/YaShuz?style=flat-square&color=2563EB&label=release" alt="Latest Release">
+    </a>
+    <a href="https://github.com/Workoug23123/YaShuz/releases">
+      <img src="https://img.shields.io/github/downloads/Workoug23123/YaShuz/total?style=flat-square&color=10B981&label=downloads" alt="Downloads">
     </a>
     <a href="https://github.com/Workoug23123/YaShuz/releases/latest">
       <img src="https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-111827?style=flat-square" alt="OS">
