@@ -1,5 +1,5 @@
 cask "yashuz" do
-  arch arm: "aarch64"
+  arch arm: "aarch64", intel: "x86_64"
 
   version "1.8.3"
   sha256 :no_check
@@ -14,7 +14,6 @@ cask "yashuz" do
     strategy :github_latest
   end
 
-  depends_on arch: :arm64
   depends_on macos: ">= :sonoma"
 
   app "YaShuz.app"

@@ -4,9 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional GitHub Release tag to attach DMGs to (e.g. v1.7.0)"
+        description: "Optional GitHub Release tag to attach DMGs to (e.g. v1.8.3)"
         required: false
         type: string
+      arch:
+        description: "Architecture to build (all, arm64, x86_64)"
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - arm64
+          - x86_64
   push:
     tags:
       - 'v*'
@@ -17,6 +26,7 @@ permissions:
 jobs:
   build-macos:
     name: macOS ${{ matrix.arch }} (.dmg)
+    if: ${{ github.event_name == 'push' || inputs.arch == 'all' || inputs.arch == '' || inputs.arch == matrix.arch }}
     strategy:
       fail-fast: false
       matrix:
@@ -24,6 +34,9 @@ jobs:
           - runner: macos-latest
             target: aarch64-apple-darwin
             arch: arm64
+          - runner: macos-latest
+            target: x86_64-apple-darwin
+            arch: x86_64
     runs-on: ${{ matrix.runner }}
 
     steps:
