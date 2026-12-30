@@ -157,7 +157,7 @@ impl Engine {
 
     pub(super) fn run(mut self, rx: Receiver<Msg>) {
         loop {
-            match rx.recv_timeout(self.ynison.timeout()) {
+            match rx.recv_timeout(self.ynison.timeout(self.loaded && !self.paused)) {
                 Ok(msg) => {
                     let leave = matches!(msg, Msg::Cmd(Cmd::Leave(_)));
                     self.handle(msg);

@@ -1122,26 +1122,36 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
         }
     });
 
+    // Строки текста переключаются точнее, чем раз в 250 мс — но таймер работает только
+    // пока открыт полноэкранный текст и играет музыка (0 пробуждений в фоне и на паузе).
+    let lyric_tick_ctl = Timer::default();
     let tick = Timer::default();
-    tick.start(TimerMode::Repeated, Duration::from_millis(250), || {
-        with_ctx(|c| c.sync_player());
+    tick.start(TimerMode::Repeated, Duration::from_millis(250), move || {
+        with_ctx(|c| {
+            c.sync_player();
+            let ui = c.ui();
+            let app = ui.global::<App>();
+            let need_lyrics = sys::is_shown(ui.window())
+                && app.get_fullscreen()
+                && app.get_fs_mode() == 2
+                && app.get_playing();
+            if need_lyrics && !lyric_tick_ctl.running() {
+                lyric_tick_ctl.start(TimerMode::Repeated, Duration::from_millis(80), || {
+                    with_ctx(|c| {
+                        let ui = c.ui();
+                        let app = ui.global::<App>();
+                        if sys::is_shown(ui.window()) && app.get_fullscreen() && app.get_fs_mode() == 2 && app.get_playing() {
+                            c.update_lyric_current(c.player.state().position);
+                        }
+                    })
+                });
+            } else if !need_lyrics && lyric_tick_ctl.running() {
+                lyric_tick_ctl.stop();
+            }
+        });
         tick_sleep_timer();
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         platform::tray::refresh();
-    });
-    // Строки текста переключаются точнее, чем раз в 250 мс.
-    let lyric_tick = Timer::default();
-    lyric_tick.start(TimerMode::Repeated, Duration::from_millis(80), || {
-        with_ctx(|c| {
-            let ui = c.ui();
-            if !sys::is_shown(ui.window()) {
-                return;
-            }
-            let app = ui.global::<App>();
-            if app.get_fullscreen() && app.get_fs_mode() == 2 && app.get_playing() {
-                c.update_lyric_current(c.player.state().position);
-            }
-        })
     });
 
     // «Как в системе» следит за темой Windows и на ходу. На Linux её отдаёт портал через
@@ -1184,8 +1194,8 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
         });
     });
     #[cfg(any(windows, target_os = "macos"))]
-    let timers = vec![tick, lyric_tick, theme_tick];
+    let timers = vec![tick, theme_tick];
     #[cfg(not(any(windows, target_os = "macos")))]
-    let timers = vec![tick, lyric_tick];
+    let timers = vec![tick];
     timers
 }

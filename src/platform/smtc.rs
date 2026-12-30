@@ -282,7 +282,7 @@ fn run(
         }
         last_pos = Some((Instant::now(), s.position));
 
-        std::thread::sleep(Duration::from_millis(300));
+        std::thread::sleep(Duration::from_millis(if s.playing { 350 } else { 1500 }));
     }
 }
 

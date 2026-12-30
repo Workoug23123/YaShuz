@@ -237,12 +237,16 @@ impl Discord {
         d
     }
 
-    fn set_status(&self, s: impl Into<String>) {
-        *self.status.lock().unwrap() = s.into();
+    fn set_status(&self, s: &str) {
+        let mut cur = self.status.lock().unwrap_or_else(|e| e.into_inner());
+        if cur.as_str() != s {
+            cur.clear();
+            cur.push_str(s);
+        }
     }
 
     pub fn status(&self) -> String {
-        self.status.lock().unwrap().clone()
+        self.status.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     fn run(&self, player: Player) {
@@ -259,9 +263,10 @@ impl Discord {
         // Отправки за последние 20 секунд: Discord принимает не больше пяти.
         let mut sends: VecDeque<Instant> = VecDeque::new();
         let mut paused_at: Option<Instant> = None;
+        let mut idle_sleep = Duration::from_secs(1);
         loop {
-            thread::sleep(Duration::from_secs(1));
-            let cfg = self.cfg.lock().unwrap().clone();
+            thread::sleep(idle_sleep);
+            let cfg = self.cfg.lock().unwrap_or_else(|e| e.into_inner()).clone();
             let app = match cfg.app_id.trim() {
                 "" => APP_ID.to_string(),
                 own => own.to_string(),
@@ -275,8 +280,10 @@ impl Discord {
             }
             if !cfg.enabled {
                 self.set_status("Выключено");
+                idle_sleep = Duration::from_secs(4);
                 continue;
             }
+            idle_sleep = Duration::from_secs(1);
             if app.is_empty() {
                 self.set_status("В этой сборке не задан Application ID");
                 continue;
@@ -293,7 +300,7 @@ impl Discord {
                         self.set_status("Подключено, статус отправлен");
                     }
                     Err(e) => {
-                        self.set_status(e);
+                        self.set_status(&e);
                         next_try = Instant::now() + Duration::from_secs(15);
                         continue;
                     }
@@ -304,8 +311,10 @@ impl Discord {
             let s = player.state();
             let long_pause = if s.playing {
                 paused_at = None;
+                idle_sleep = Duration::from_secs(1);
                 false
             } else {
+                idle_sleep = Duration::from_secs(3);
                 paused_at.get_or_insert_with(Instant::now).elapsed() >= PAUSE_MAX
             };
             // Загрузка следующего трека и короткая пауза не должны гасить статус: иначе он мигает

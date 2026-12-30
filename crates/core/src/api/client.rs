@@ -44,11 +44,11 @@ static LANG: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
 
 /// Язык ответов сервера (названия блоков, описания).
 pub fn set_lang(l: &str) {
-    *LANG.write().unwrap() = l.to_string();
+    *LANG.write().unwrap_or_else(|e| e.into_inner()) = l.to_string();
 }
 
 pub(super) fn lang() -> String {
-    let l = LANG.read().unwrap();
+    let l = LANG.read().unwrap_or_else(|e| e.into_inner());
     if l.is_empty() { "ru".into() } else { l.clone() }
 }
 

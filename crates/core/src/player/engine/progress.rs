@@ -21,6 +21,9 @@ impl Engine {
             return None;
         }
         // Дослушанный выпуск в этот запуск начинается заново.
+        if self.progress.len() >= 256 && !self.progress.contains_key(&t.id) {
+            self.progress.clear();
+        }
         self.progress.insert(t.id.clone(), if finished { 0.0 } else { pos as f32 });
         let (api, id) = (self.api.clone()?, t.id.clone());
         Some(move || {

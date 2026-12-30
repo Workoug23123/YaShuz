@@ -93,9 +93,11 @@ async fn follow(server: &Server, player: &Player) {
     // Где была позиция при прошлой проверке: скачок больше пары секунд — это перемотка,
     // о ней клиентам нужно сообщить сигналом Seeked.
     let mut last: Option<(Instant, f32)> = None;
+    let mut was_playing = false;
     loop {
-        Timer::after(Duration::from_millis(500)).await;
+        Timer::after(Duration::from_millis(if was_playing { 500 } else { 1500 })).await;
         let s = player.state();
+        was_playing = s.playing;
         let id = s.track.as_ref().map(|t| t.id.clone());
         if id != track {
             // Сначала метаданные без обложки: контроллер не ждёт сеть.

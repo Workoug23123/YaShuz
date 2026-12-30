@@ -30,10 +30,11 @@ pub(super) struct Ynison {
 }
 
 impl Ynison {
-    pub fn timeout(&self) -> Duration {
+    pub fn timeout(&self, playing: bool) -> Duration {
         let now = Instant::now();
+        let ceiling = if playing { Duration::from_millis(200) } else { Duration::from_millis(1000) };
         [self.seek_due, self.volume_due].into_iter().flatten()
-            .map(|at| at.saturating_duration_since(now)).fold(Duration::from_millis(200), Duration::min)
+            .map(|at| at.saturating_duration_since(now)).fold(ceiling, Duration::min)
     }
 
     pub fn cancel_remote(&mut self) {
