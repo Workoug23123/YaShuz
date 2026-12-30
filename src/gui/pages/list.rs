@@ -403,6 +403,11 @@ impl Ctx {
             return;
         }
         let start = self.st.borrow().list.view.get(i).copied().unwrap_or(0);
+        if let Some(t) = l.tracks.get(start) {
+            if self.cast_track_if_remote(t) {
+                return;
+            }
+        }
         let wave = match (&l.playlist, &l.album, &l.artist) {
             (Some(p), _, _) => Source::Seed { station: p.seed(), header: "Моя волна по плейлисту".into(), title: p.title.clone() },
             (_, Some(a), _) => Source::Seed { station: target::album(&a.id), header: "Моя волна по альбому".into(), title: a.title.clone() },

@@ -493,6 +493,9 @@ pub(super) fn bind(app: &App) {
                 _ => col.likes_preview.clone(),
             };
             let start = tracks.iter().position(|x| x.id == t.id).unwrap_or(0);
+            if c.cast_track_if_remote(&t) {
+                return;
+            }
             c.player.send(Cmd::PlayList {
                 source: Source::List { kind: ListKind::Likes, id: "likes".into(), title: "Мне нравится".into() },
                 tracks,

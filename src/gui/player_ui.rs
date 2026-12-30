@@ -468,6 +468,11 @@ impl Ctx {
         }
         let playing = self.player.state();
         let same_playlist = matches!(&playing.source, Source::List { kind: ListKind::Playlist, id: current, .. } if current == id);
+        if let Some(t) = tracks.get(start) {
+            if self.cast_track_if_remote(t) {
+                return;
+            }
+        }
         if playing.track.as_ref().map(|t| t.id.as_str()) == tracks.get(start).map(|t| t.id.as_str())
             && (kind != ListKind::Playlist || same_playlist) {
             self.player.send(Cmd::PlayPause);
@@ -483,6 +488,35 @@ impl Ctx {
             after: After::Wave(Source::Wave),
         });
         self.start();
+    }
+
+    /// Если подключён пульт Яндекс Станции — включает выбранный трек прямо на колонке.
+    pub(super) fn cast_track_if_remote(self: &Rc<Self>, track: &Track) -> bool {
+        let Some(remote) = self.st.borrow().station_remote.clone() else {
+            return false;
+        };
+        remote.send(yamusic_core::api::station::RemoteCmd::PlayTrack {
+            id: track.id.clone(),
+            offset_secs: 0.0,
+        });
+        let ui = self.ui();
+        let app = ui.global::<App>();
+        app.set_title(track.title.clone().into());
+        app.set_artists(track.artists.clone().into());
+        app.set_playing(true);
+        app.set_position(0.0);
+        if track.duration_ms > 0 {
+            app.set_duration(track.duration_ms as f32 / 1000.0);
+        }
+        if let Some(url) = track.cover_url(self.size_for(96.0)) {
+            let weak = self.ui.clone();
+            self.images.get(&url, self.size_for(96.0), move |img| {
+                if let Some(ui) = weak.upgrade() {
+                    ui.global::<App>().set_cover(img.clone());
+                }
+            });
+        }
+        true
     }
 
     pub(super) fn sync_queue(self: &Rc<Self>, s: &yamusic_core::player::Shared) {
