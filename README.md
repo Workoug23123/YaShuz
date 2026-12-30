@@ -1,65 +1,59 @@
 <div align="center">
   <img src="docs/logo.png" width="96" height="96" alt="YaShuz">
   <h1>YaShuz</h1>
-  <p><strong>Лёгкий и быстрый клиент Яндекс Музыки на Rust — без Electron и Chromium</strong></p>
+  <p><strong>Быстрый нативный клиент Яндекс Музыки на Rust — без Electron и Chromium</strong></p>
   <p>
     <a href="https://github.com/Workoug23123/YaShuz/releases/latest"><img src="https://img.shields.io/github/v/release/Workoug23123/YaShuz?style=flat&color=2563EB&label=release" alt="Latest Release" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/releases"><img src="https://img.shields.io/github/downloads/Workoug23123/YaShuz/total?style=flat&color=10B981&label=downloads" alt="Downloads" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/releases/latest"><img src="https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-111827?style=flat" alt="OS" height="22"></a>&#32;<img src="https://img.shields.io/badge/Rust%20%2B%20Slint%20%2B%20Skia-F97316?style=flat" alt="Rust + Slint + Skia" height="22">&#32;<a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-6B7280?style=flat" alt="GPL-3.0" height="22"></a>
   </p>
   <p>
     <a href="https://github.com/Workoug23123/YaShuz/releases/latest"><b>Скачать</b></a> ·
-    <a href="CHANGELOG.md">Что нового</a> ·
-    <a href="docs/ARCHITECTURE.md">Как устроен</a> ·
-    <a href="https://github.com/Workoug23123/YaShuz/issues/new/choose">Сообщить о баге / предложить идею</a>
+    <a href="CHANGELOG.md">История изменений</a> ·
+    <a href="docs/ARCHITECTURE.md">Архитектура</a> ·
+    <a href="SECURITY.md">Безопасность</a> ·
+    <a href="https://github.com/Workoug23123/YaShuz/issues/new/choose">Сообщить о баге</a>
   </p>
 </div>
 
-**YaShuz** — неофициальный десктопный клиент Яндекс Музыки на **Rust** (`Slint` + `Skia` GPU).  
-Главный фокус проекта — **macOS** (Apple Silicon и Intel), но из той же кодовой базы собираются нативные версии для **Windows** и **Linux**.
-
-Официальный клиент на Electron весит больше 150 МБ и легко съедает полгигабайта памяти. YaShuz занимает **~10–15 МБ**, потребляет **~60–100 МБ ОЗУ**, запускается мгновенно и играет FLAC напрямую через системный аудиовыход.
+**YaShuz** — неофициальный десктопный клиент Яндекс Музыки на **Rust** (`Slint` + `Skia`) для **macOS** (Apple Silicon и Intel), **Windows** и **Linux**.  
+Весит **~10–15 МБ**, запускается мгновенно, экономно расходует память и играет **FLAC Lossless** напрямую через системный аудиовыход.
 
 ---
 
-## Скачать и установить
+## Установка
 
-Свежие сборки всегда лежат на странице **[Releases](https://github.com/Workoug23123/YaShuz/releases/latest)**:
+Готовые сборки доступны на странице **[Releases](https://github.com/Workoug23123/YaShuz/releases/latest)**:
 
-| Платформа | Файл | Как установить |
+| Платформа | Файл | Установка |
 |---|---|---|
-| **macOS** (Apple Silicon M1–M6) | `YaShuz-*-aarch64.dmg` | Перетащите `YaShuz.app` в `Программы` (`/Applications`) |
-| **Windows** (64-bit) | `YaShuz-*-windows-x86_64-setup.exe` | Запустите установщик (создаст ярлыки в Пуск и на рабочем столе) |
+| **macOS** (Apple Silicon M1–M6) | `YaShuz-*-aarch64.dmg` | Перетащите `YaShuz.app` в `/Applications` |
+| **macOS** (Intel x86_64) | `YaShuz-*-x86_64.dmg` | Перетащите `YaShuz.app` в `/Applications` |
+| **Windows** (64-bit) | `YaShuz-*-windows-x86_64-setup.exe` | Запустите установщик |
 | **Linux** (Ubuntu / Debian) | `yashuz_*_amd64.deb` | `sudo apt install ./yashuz_*_amd64.deb` |
 | **Linux** (Fedora / openSUSE) | `yashuz-*.x86_64.rpm` | `sudo dnf install ./yashuz-*.x86_64.rpm` |
 
-**Быстрая установка и обновление на macOS (одной командой, без ошибки Gatekeeper):**
+**Быстрая установка и обновление на macOS одной командой (Apple Silicon и Intel, без предупреждения Gatekeeper):**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Workoug23123/YaShuz/main/tools/install-macos.sh | sh
 ```
-Скрипт сам скачает свежий `YaShuz-*-aarch64.dmg`, установит `YaShuz.app` в `/Applications` и снимет карантин `xattr -cr`. Также в репозитории лежит готовый манифест Homebrew Cask (`Casks/yashuz.rb`).
-
-> **Если ставили `.dmg` вручную:** приложение не подписано платным сертификатом Apple Developer, поэтому после переноса в `/Applications` снимите карантин командой `xattr -cr "/Applications/YaShuz.app"`.
+Также доступен манифест Homebrew Cask в [`Casks/yashuz.rb`](Casks/yashuz.rb).
 
 ---
 
-## Что умеет YaShuz
+## Возможности
 
 ### Звук и плеер
-- **FLAC Lossless, сквозной `f32`-тракт и EBU R128:** декодирование 24-битного FLAC без сжатия до 16 бит, качественный ресемплер (`rubato`) и выравнивание громкости треков (ReplayGain / `-14 LUFS`, True-Peak защита) без сжатия динамики.
-- **Яндекс Станция (Ynison) в один клик:** перекинуть воспроизведение на колонку и забрать обратно прямо из панели звука.
-- **Плавный кроссфейд и hot-swap:** equal-power кроссфейд без провала громкости в середине; на macOS и Windows звук сам переключается на подключённые AirPods, наушники или внешний ЦАП.
-- **Эквалайзер, таймер сна и скорость:** 10-полосный EQ с живыми значениями в дБ, пресетами **AutoEq** для наушников (AirPods Pro 2/3, AirPods Max, AirPods 3/4, Sony WH-1000XM5, Sennheiser HD 650, Beyerdynamic DT 770 Pro) и кнопкой сброса, логарифмическая громкость (50 дБ), таймер сна (`15 / 30 / 60 мин` или до конца трека), скорость `0.75×`–`2.0×`.
-- **Локальное сохранение треков** — с обложкой и тегами (включая чистый `.flac`).
+- **FLAC Lossless, сквозной `f32`-тракт и EBU R128:** декодирование 24-битного FLAC, ресемплер `rubato` и выравнивание громкости треков (`-14 LUFS`, защита True-Peak) без сжатия динамики.
+- **Полноценный пульт Яндекс Станции (Glagol API + mDNS + Ynison):** перекидывайте музыку на колонку и управляйте ею прямо из YaShuz — Play/Pause, следующий/предыдущий трек, перемотка, громкость и выбор любого трека из плейлистов. Кнопка **«Вернуть»** останавливает колонку и сразу продолжает воспроизведение локально с той же секунды.
+- **Кроссфейд и hot-swap устройств:** плавный equal-power кроссфейд и автоматическое переключение на подключённые AirPods, наушники или внешний ЦАП.
+- **Эквалайзер, скорость и таймер сна:** 10-полосный EQ с 6 пресетами **AutoEq** для популярных наушников, скорость `0.75×`–`2.0×`, таймер сна (`15 / 30 / 60 мин` или до конца трека).
+- **Сохранение треков локально** — с обложкой и тегами (включая `.flac`).
 
-### Внешний вид и темы
-- **6 режимов оформления:** Светлая, Тёмная, **AMOLED** (чистый чёрный `#000000`), **Nord**, **Midnight** и «Как в системе».
-- **Живой цвет под обложку:** панель плеера, мини-плеер и активная вкладка мягко подстраиваются под текущий трек.
-- **Полноэкранный плеер:** размытая обложка на фоне, синхронизированные тексты песен и очередь воспроизведения.
-
-### Интеграция с системой
-- **macOS:** Apple Metal, Now Playing (кнопки на клавиатуре и в Пункте управления), синхронная строка текста в Menu Bar, встроенное автообновление из `.dmg`, CLI-управление для Apple Shortcuts / Raycast (`yashuz play|pause|toggle|next|prev|like|dislike|mute`) и хранение токена в Keychain.
-- **Windows:** чёткий HiDPI (`PerMonitorV2`), системное медиаокно (SMTC), кнопки на превью в панели задач, трей и DPAPI для токена.
-- **Linux:** MPRIS, трей StatusNotifierItem (без GTK), GNOME Keyring / KWallet, уведомления рабочего стола.
-- **Last.fm** (честный скробблинг по реальному времени прослушивания) и **Discord Rich Presence**.
+### Интерфейс и системные интеграции
+- **6 тем оформления:** Светлая, Тёмная, **AMOLED**, **Nord**, **Midnight** и «Как в системе», плюс подсветка плеера в тон обложки и полноэкранный режим с караоке-текстами.
+- **macOS:** аппаратный Metal с жёстким лимитом GPU-кэша 24 МБ, Now Playing, строка текста в Menu Bar, автообновление из `.dmg`, CLI для Apple Shortcuts / Raycast (`yashuz play|pause|toggle|next|prev|like|dislike|mute`) и Keychain.
+- **Windows:** HiDPI (`PerMonitorV2`), SMTC, кнопки превью в панели задач, трей и DPAPI.
+- **Linux:** MPRIS, StatusNotifierItem (без GTK), GNOME Keyring / KWallet, уведомления.
+- **Last.fm** (скробблинг) и **Discord Rich Presence**.
 
 ---
 
@@ -67,11 +61,11 @@ curl -fsSL https://raw.githubusercontent.com/Workoug23123/YaShuz/main/tools/inst
 
 | Действие | macOS | Windows / Linux |
 |---|---|---|
-| Поиск | `Cmd + F` | `Ctrl + F` |
-| Настройки | `Cmd + ,` | `Ctrl + ,` |
+| Поиск / Настройки | `Cmd + F` / `Cmd + ,` | `Ctrl + F` / `Ctrl + ,` |
 | Моя волна / Коллекция / Поиск / История | `Cmd + 1..4` | `Ctrl + 1..4` |
 | Назад | `Cmd + [` | `Ctrl + [` |
 | Пауза / След. / Пред. / Без звука / Полноэкранный | `K` / `N` / `P` / `M` / `W` | `K` / `N` / `P` / `M` / `W` |
+| Скорость воспроизведения | `[` / `]` | `[` / `]` |
 
 ---
 
@@ -80,30 +74,39 @@ curl -fsSL https://raw.githubusercontent.com/Workoug23123/YaShuz/main/tools/inst
 <details>
 <summary><b>macOS пишет «Приложение YaShuz.app повреждено»</b></summary>
 
-Это стандартная реакция macOS Gatekeeper на неподписанные опенсорс-приложения. Перетащите `YaShuz.app` в `/Applications` и выполните в Терминале:
+Приложение не подписано платным сертификатом Apple Developer. После переноса в `/Applications` снимите карантин командой:
 ```bash
 xattr -cr "/Applications/YaShuz.app"
 ```
-После этого приложение запустится как обычно.
 </details>
 
 <details>
-<summary><b>Как переключить музыку на Яндекс Станцию?</b></summary>
+<summary><b>Как управлять Яндекс Станцией из YaShuz?</b></summary>
 
-Нажмите на иконку настроек звука в нижней панели плеера — там есть кнопки **«На Яндекс Станцию»** и **«Вернуть сюда»**. YaShuz использует прямой локальный протокол **Glagol API** + **mDNS** (`_yandexio._tcp.local.`) и автоматически падает в облачный **Ynison**, если колонка недоступна локально. Если вы обновлялись со старой версии и появилась ошибка доступа `HTTP 403`, просто выйдите и войдите в аккаунт заново, чтобы обновить права токена.
+Откройте настройки звука в нижней панели плеера и нажмите **«На Яндекс Станцию»**. Плеер перейдёт в режим пульта (в панели появится зелёная плашка с именем колонки): все кнопки управления и клики по трекам будут управлять Станцией. Нажмите на плашку **«Вернуть»**, чтобы остановить колонку и продолжить слушать на компьютере с той же секунды.
 </details>
 
 <details>
 <summary><b>На Linux нет звука с PipeWire</b></summary>
 
-Установите пакет `pipewire-alsa` (в `.deb` и `.rpm` он указан в рекомендуемых зависимостях) и перезапустите YaShuz.
+Установите `pipewire-alsa` и перезапустите YaShuz.
 </details>
+
+---
+
+## Структура репозитория
+
+- `crates/core/` — ядро: API Яндекс Музыки, Glagol/Ynison, аудиодекодер (`symphonia`, `rubato`, EQ, R128) и кэш.
+- `src/` — десктопный GUI, рендеринг «Моей волны» и системные интеграции (`macOS`, `Windows`, `Linux`).
+- `ui/` — декларативный интерфейс на Slint.
+- `tools/` — скрипты сборки `.dmg` и однострочный установщик macOS.
+- `Casks/` — манифест Homebrew Cask (`yashuz.rb`).
 
 ---
 
 ## Сборка из исходников
 
-Понадобится Rust `1.101+`:
+Требуется Rust `1.101+`:
 
 ```bash
 git clone https://github.com/Workoug23123/YaShuz.git
@@ -121,8 +124,6 @@ cargo build --release && cargo deb --no-build --no-strip && cargo generate-rpm
 
 ---
 
-## Благодарности и лицензия
+## Лицензия
 
-Проект вырос из отличного форка [SpolzerMod/yamusic-rs](https://github.com/SpolzerMod/yamusic-rs) и развивается дальше с фокусом на macOS, современный интерфейс и удобство на десктопе.
-
-Исходный код открыт под лицензией [GNU GPL 3.0](LICENSE). Вопросы по безопасности описаны в [SECURITY.md](SECURITY.md).
+Вырос из форка [SpolzerMod/yamusic-rs](https://github.com/SpolzerMod/yamusic-rs). Распространяется под лицензией [GNU GPL 3.0](LICENSE). Политика безопасности — в [SECURITY.md](SECURITY.md).

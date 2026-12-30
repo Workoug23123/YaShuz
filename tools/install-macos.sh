@@ -1,8 +1,8 @@
 #!/bin/sh
-# One-line macOS installer & updater for YaShuz (Apple Silicon M1–M6).
+# One-line macOS installer & updater for YaShuz (Apple Silicon & Intel).
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/Workoug23123/YaShuz/main/tools/install-macos.sh | sh
-#   curl -fsSL https://raw.githubusercontent.com/Workoug23123/YaShuz/main/tools/install-macos.sh | sh -s -- v1.7.0
+#   curl -fsSL https://raw.githubusercontent.com/Workoug23123/YaShuz/main/tools/install-macos.sh | sh -s -- v1.8.4
 
 set -eu
 
@@ -18,8 +18,10 @@ if [ "$(uname -s)" != "Darwin" ]; then
 fi
 
 ARCH="$(uname -m)"
-if [ "$ARCH" != "arm64" ]; then
-    echo "Предупреждение: официальные сборки YaShuz собраны для Apple Silicon (arm64), текущая архитектура: $ARCH." >&2
+if [ "$ARCH" = "arm64" ]; then
+    DMG_SUFFIX="-aarch64.dmg"
+else
+    DMG_SUFFIX="-x86_64.dmg"
 fi
 
 if [ -n "$TAG" ]; then
@@ -36,11 +38,11 @@ import json, sys
 data = json.load(sys.stdin)
 for a in data.get("assets", []):
     name = a.get("name", "")
-    if name.endswith("-aarch64.dmg"):
+    if name.endswith(sys.argv[1]):
         print(a.get("browser_download_url", ""))
         sys.exit(0)
 sys.exit(1)
-' 2>/dev/null || true)"
+' "$DMG_SUFFIX" 2>/dev/null || true)"
 
 RELEASE_TAG="$(printf '%s' "$RELEASE_JSON" | /usr/bin/python3 -c '
 import json, sys
@@ -48,7 +50,7 @@ print(json.load(sys.stdin).get("tag_name", "latest"))
 ' 2>/dev/null || echo "latest")"
 
 if [ -z "$DMG_URL" ]; then
-    echo "Ошибка: не найден файл *-aarch64.dmg в релизе ${RELEASE_TAG}." >&2
+    echo "Ошибка: не найден файл *${DMG_SUFFIX} в релизе ${RELEASE_TAG}." >&2
     exit 1
 fi
 
