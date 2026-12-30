@@ -60,8 +60,15 @@ pub fn discover(token: &str) -> Res<Vec<Station>> {
     let resp = http_client()?
         .get(DEVICE_LIST_URL)
         .header("Authorization", format!("OAuth {token}"))
+        .header("Ya-Consumer-Authorization", format!("OAuth {token}"))
         .send()
         .map_err(|e| format!("glagol device_list: {}", crate::config::chain(&e)))?;
+    if matches!(resp.status(), reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN) {
+        return Err(format!(
+            "Quasar отклонил токен (HTTP {}): добавьте quasar_token (x_token Умного дома) в config.json",
+            resp.status().as_u16()
+        ));
+    }
     if !resp.status().is_success() {
         return Err(format!("glagol device_list: HTTP {}", resp.status()));
     }
@@ -280,8 +287,15 @@ fn device_jwt(token: &str, st: &Station) -> Res<String> {
         .get(TOKEN_URL)
         .query(&[("device_id", st.id.as_str()), ("platform", st.platform.as_str())])
         .header("Authorization", format!("OAuth {token}"))
+        .header("Ya-Consumer-Authorization", format!("OAuth {token}"))
         .send()
         .map_err(|e| format!("glagol token: {}", crate::config::chain(&e)))?;
+    if matches!(resp.status(), reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN) {
+        return Err(format!(
+            "Quasar отклонил токен устройства (HTTP {}): проверьте quasar_token в config.json",
+            resp.status().as_u16()
+        ));
+    }
     if !resp.status().is_success() {
         return Err(format!("glagol token: HTTP {}", resp.status()));
     }
