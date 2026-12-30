@@ -56,6 +56,13 @@ jobs:
           cargo update -p syn@3.0.10 -p proc-macro2 || true
           cargo update -p prettyplease --precise 0.3.2 || true
           cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release
+          SO="../app/src/main/jniLibs/arm64-v8a/libyashuz_android.so"
+          if readelf -Ws "$SO" | grep "UND" | grep -qE "__cxa_pure_virtual|__gxx_personality_v0|_ZTVN10__cxxabiv1"; then
+            echo "ERROR: unresolved C++ ABI symbols in $SO:"
+            readelf -Ws "$SO" | grep "UND" | grep -E "__cxa_|__gxx_|_ZTV|_ZTI"
+            exit 1
+          fi
+          echo "OK: 0 unresolved C++ ABI symbols in $SO"
 
       - name: Сборка Android APK
         run: |
