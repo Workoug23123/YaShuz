@@ -242,6 +242,7 @@ pub(super) struct State {
     pub lyrics: LyricsState,
     pub playback: PlaybackUiState,
     pub classic: ClassicState,
+    pub station_remote: Option<yamusic_core::api::station::Remote>,
 }
 
 impl State {
@@ -272,6 +273,7 @@ impl State {
             lyrics: LyricsState::default(),
             playback: PlaybackUiState::default(),
             classic: ClassicState::default(),
+            station_remote: None,
         }
     }
 
@@ -305,6 +307,9 @@ impl State {
         self.browse = BrowseState { play_target_request: req, ..BrowseState::default() };
         self.menu = MenuState::default();
         self.lyrics = LyricsState::default();
+        if let Some(r) = self.station_remote.take() {
+            r.send(yamusic_core::api::station::RemoteCmd::Disconnect);
+        }
         self.playback = PlaybackUiState::default();
         self.classic.radio = RadioState::default();
         self.wave.wheel.clear();

@@ -202,8 +202,45 @@ export component PlayerBar inherits Rectangle {
             TransportButton { x: c + 72px; y: 24px; icon: App.repeat == 2 ? Icons.repeat-one : Icons.repeat; tip: App.repeat == 2 ? T.t("Повтор трека") : T.t("Повтор"); enabled: on && !App.nonmusic; active: App.repeat > 0; ink-hover: self.ink; clicked => { App.cycle-repeat(); } }
             BarButton { x: c + 120px; y: 18px; width: 44px; height: 44px; icon: App.liked ? Icons.liked : Icons.like; tip: T.t("Нравится"); animate-like: true; enabled: on; clicked => { App.like(); } }
 
+            // Активный пульт Яндекс Станции: клик сразу возвращает воспроизведение на компьютер.
+            if App.station-name != "": Rectangle {
+                x: parent.width - 205px - self.width;
+                visible: self.x >= c + 172px;
+                y: 28px;
+                width: st-row.preferred-width + 18px;
+                height: 24px;
+                border-radius: 12px;
+                border-width: 1px;
+                border-color: st-ta.has-hover ? #34d399cc : #34d39980;
+                background: st-ta.has-hover ? #10b98138 : #10b98124;
+                animate background, border-color { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
+                st-row := HorizontalLayout {
+                    padding-left: 9px;
+                    padding-right: 9px;
+                    spacing: 5px;
+                    alignment: center;
+                    Rectangle {
+                        width: 6px;
+                        height: 6px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 3px;
+                        background: App.playing ? #34d399 : #34d39980;
+                    }
+                    Label {
+                        text: App.station-name + " · " + T.t("Вернуть");
+                        vertical-alignment: center;
+                        font-size: 11px;
+                        font-weight: 700;
+                        color: light-bar ? #065f46 : #6ee7b7;
+                    }
+                }
+                st-ta := TouchArea {
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { App.setting("yandex-station-claim"); }
+                }
+            }
             // Живой бейдж кодека в реальном времени (золотой для FLAC Lossless, клик открывает настройки звука).
-            if on && App.track-format != "": Rectangle {
+            if on && App.station-name == "" && App.track-format != "": Rectangle {
                 x: parent.width - 205px - self.width;
                 visible: self.x >= c + 172px;
                 y: 28px;

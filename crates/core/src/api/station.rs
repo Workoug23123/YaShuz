@@ -537,6 +537,301 @@ pub fn play_track(token: &str, st: &Station, track_id: &str, offset_secs: f32) -
     send_glagol(token, st, payload)
 }
 
+/// Текущее состояние воспроизведения на локальной Яндекс Станции (Glagol `playerState`).
+#[derive(Clone, Debug, Default)]
+pub struct StationState {
+    pub connected: bool,
+    pub playing: bool,
+    pub volume: f32,
+    pub track_id: String,
+    pub title: String,
+    pub subtitle: String,
+    pub duration: f32,
+    pub progress: f32,
+    pub has_next: bool,
+    pub has_prev: bool,
+    pub updated_at: Option<Instant>,
+}
+
+/// Команда для активной сессии управления Яндекс Станцией.
+pub enum RemoteCmd {
+    Play,
+    Pause,
+    Next,
+    Prev,
+    Seek(f32),
+    Volume(f32),
+    PlayTrack { id: String, offset_secs: f32 },
+    StopAndDisconnect,
+    Disconnect,
+}
+
+/// Постоянная сессия управления Яндекс Станцией по локальному Glagol WebSocket
+/// (как пульт в мобильном приложении: play/pause/next/prev/seek/volume + живой статус трека).
+#[derive(Clone)]
+pub struct Remote {
+    pub station: Station,
+    tx: std::sync::mpsc::Sender<RemoteCmd>,
+    state: Arc<std::sync::Mutex<StationState>>,
+}
+
+impl Remote {
+    pub fn connect(token: String, station: Station) -> Self {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let state = Arc::new(std::sync::Mutex::new(StationState::default()));
+        let st_clone = station.clone();
+        let state_clone = state.clone();
+        let _ = std::thread::Builder::new()
+            .name("station-remote".into())
+            .spawn(move || remote_loop(token, st_clone, rx, state_clone));
+        Self { station, tx, state }
+    }
+
+    pub fn send(&self, cmd: RemoteCmd) {
+        let _ = self.tx.send(cmd);
+    }
+
+    pub fn name(&self) -> &str {
+        &self.station.name
+    }
+
+    /// Актуальное состояние Станции с плавной интерполяцией позиции между пингами.
+    pub fn state(&self) -> StationState {
+        let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        if s.playing {
+            if let Some(at) = s.updated_at {
+                s.progress += at.elapsed().as_secs_f32();
+                if s.duration > 0.0 {
+                    s.progress = s.progress.min(s.duration);
+                }
+            }
+        }
+        s
+    }
+}
+
+fn parse_station_state(v: &Value, dst: &mut StationState) {
+    let Some(st) = v.get("state") else { return };
+    dst.connected = true;
+    if let Some(p) = st.get("playing").and_then(Value::as_bool) {
+        dst.playing = p;
+    }
+    if let Some(vol) = st.get("volume").and_then(Value::as_f64) {
+        dst.volume = vol.clamp(0.0, 1.0) as f32;
+    }
+    if let Some(ps) = st.get("playerState") {
+        if let Some(id) = ps.get("id").and_then(Value::as_str) {
+            dst.track_id = id.to_string();
+        }
+        if let Some(t) = ps.get("title").and_then(Value::as_str) {
+            dst.title = t.to_string();
+        }
+        if let Some(sub) = ps.get("subtitle").and_then(Value::as_str) {
+            dst.subtitle = sub.to_string();
+        }
+        if let Some(d) = ps.get("duration").and_then(Value::as_f64) {
+            dst.duration = d.max(0.0) as f32;
+        }
+        if let Some(pr) = ps.get("progress").and_then(Value::as_f64) {
+            dst.progress = pr.max(0.0) as f32;
+        }
+        if let Some(hn) = ps.get("hasNext").and_then(Value::as_bool) {
+            dst.has_next = hn;
+        }
+        if let Some(hp) = ps.get("hasPrev").and_then(Value::as_bool) {
+            dst.has_prev = hp;
+        }
+    }
+    dst.updated_at = Some(Instant::now());
+}
+
+fn open_glagol_ws(
+    st: &Station,
+    tls_cfg: &Arc<rustls::ClientConfig>,
+) -> Res<tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<TcpStream>>> {
+    let mut last_err = "не удалось подключиться к Станции в локальной сети".to_string();
+    for ip in &st.ips {
+        let addr_str = if ip.contains(':') { format!("[{ip}]:{}", st.port) } else { format!("{ip}:{}", st.port) };
+        let Ok(addr) = addr_str.parse::<SocketAddr>() else { continue };
+        let tcp = match TcpStream::connect_timeout(&addr, WS_TIMEOUT) {
+            Ok(t) => t,
+            Err(e) => {
+                last_err = format!("{addr}: {e}");
+                continue;
+            }
+        };
+        let _ = tcp.set_read_timeout(Some(Duration::from_millis(120)));
+        let _ = tcp.set_write_timeout(Some(WS_TIMEOUT));
+        let url = format!("wss://{addr_str}");
+        let Ok(req) = url.into_client_request() else { continue };
+        match tungstenite::client_tls_with_config(req, tcp, None, Some(Connector::Rustls(tls_cfg.clone()))) {
+            Ok((ws, _)) => return Ok(ws),
+            Err(e) => last_err = format!("wss {addr}: {e}"),
+        }
+    }
+    Err(last_err)
+}
+
+fn remote_loop(
+    token: String,
+    st: Station,
+    rx: std::sync::mpsc::Receiver<RemoteCmd>,
+    state: Arc<std::sync::Mutex<StationState>>,
+) {
+    let pinned_der = st.cert_pem.as_deref().and_then(decode_pem_der);
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let Ok(tls_cfg) = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map(|b| b.dangerous().with_custom_certificate_verifier(Arc::new(StationCertVerifier { pinned_der })).with_no_client_auth())
+    else {
+        return;
+    };
+    let tls_cfg = Arc::new(tls_cfg);
+    let mut jwt = String::new();
+    let mut jwt_at = Instant::now() - Duration::from_secs(3600);
+    let mut ws: Option<tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<TcpStream>>> = None;
+    let mut last_ping = Instant::now() - Duration::from_secs(10);
+
+    let send_payload = |ws_opt: &mut Option<tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<TcpStream>>>,
+                        jwt: &str,
+                        payload: Value| -> bool {
+        let Some(sock) = ws_opt.as_mut() else { return false };
+        let ts = now_ms();
+        let msg = json!({
+            "conversationToken": jwt,
+            "id": format!("yashuz-{ts}"),
+            "sentTime": ts,
+            "payload": payload,
+        });
+        if sock.send(Message::text(msg.to_string())).is_err() {
+            *ws_opt = None;
+            return false;
+        }
+        true
+    };
+
+    loop {
+        // 1) Обновляем JWT (раз в 5 минут) и держим WebSocket открытым.
+        if ws.is_none() {
+            if jwt.is_empty() || jwt_at.elapsed() > Duration::from_secs(300) {
+                match device_jwt(&token, &st) {
+                    Ok(j) => {
+                        jwt = j;
+                        jwt_at = Instant::now();
+                    }
+                    Err(e) => {
+                        crate::config::log(format!("glagol remote jwt: {e}"));
+                    }
+                }
+            }
+            if !jwt.is_empty() {
+                if let Ok(sock) = open_glagol_ws(&st, &tls_cfg) {
+                    ws = Some(sock);
+                    let _ = send_payload(&mut ws, &jwt, json!({ "command": "ping" }));
+                    last_ping = Instant::now();
+                }
+            }
+        }
+
+        // 2) Обрабатываем все накопившиеся команды пользователя мгновенно.
+        let mut disconnect = false;
+        while let Ok(cmd) = rx.try_recv() {
+            match cmd {
+                RemoteCmd::Play => {
+                    let _ = send_payload(&mut ws, &jwt, json!({ "command": "play" }));
+                    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                    s.playing = true;
+                    s.updated_at = Some(Instant::now());
+                }
+                RemoteCmd::Pause => {
+                    let _ = send_payload(&mut ws, &jwt, json!({ "command": "stop" }));
+                    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                    s.playing = false;
+                    s.updated_at = Some(Instant::now());
+                }
+                RemoteCmd::Next => {
+                    let _ = send_payload(&mut ws, &jwt, json!({ "command": "next" }));
+                }
+                RemoteCmd::Prev => {
+                    let _ = send_payload(&mut ws, &jwt, json!({ "command": "prev" }));
+                }
+                RemoteCmd::Seek(pos) => {
+                    let pos = pos.max(0.0);
+                    let _ = send_payload(&mut ws, &jwt, json!({ "command": "rewind", "position": pos }));
+                    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                    s.progress = pos;
+                    s.updated_at = Some(Instant::now());
+                }
+                RemoteCmd::Volume(v) => {
+                    let vol = (v.clamp(0.0, 1.0) * 10.0).round() / 10.0;
+                    let _ = send_payload(&mut ws, &jwt, json!({ "command": "setVolume", "volume": vol }));
+                    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                    s.volume = vol;
+                }
+                RemoteCmd::PlayTrack { id, offset_secs } => {
+                    let mut payload = json!({
+                        "command": "playMusic",
+                        "id": id,
+                        "type": "track",
+                    });
+                    if offset_secs.is_finite() && offset_secs >= 1.0 {
+                        payload["offset"] = json!(offset_secs.floor() as u64);
+                    }
+                    let _ = send_payload(&mut ws, &jwt, payload);
+                }
+                RemoteCmd::StopAndDisconnect => {
+                    let _ = send_payload(&mut ws, &jwt, json!({ "command": "stop" }));
+                    disconnect = true;
+                }
+                RemoteCmd::Disconnect => {
+                    disconnect = true;
+                }
+            }
+        }
+        if disconnect {
+            if let Some(mut sock) = ws.take() {
+                let _ = sock.close(None);
+            }
+            return;
+        }
+
+        // 3) Периодический ping раз в 4 секунды для точной синхронизации прогресса и смены трека.
+        if ws.is_some() && last_ping.elapsed() >= Duration::from_secs(4) {
+            let _ = send_payload(&mut ws, &jwt, json!({ "command": "ping" }));
+            last_ping = Instant::now();
+        }
+
+        // 4) Читаем пуш-состояния от Станции (таймаут 120 мс).
+        if let Some(sock) = ws.as_mut() {
+            match sock.read() {
+                Ok(Message::Text(txt)) => {
+                    if let Ok(v) = serde_json::from_str::<Value>(&txt) {
+                        let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+                        parse_station_state(&v, &mut s);
+                    }
+                }
+                Ok(Message::Ping(d)) => {
+                    let _ = sock.send(Message::Pong(d));
+                }
+                Ok(Message::Close(_)) => {
+                    ws = None;
+                }
+                Ok(_) => {}
+                Err(tungstenite::Error::Io(ref e))
+                    if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {}
+                Err(_) => {
+                    ws = None;
+                }
+            }
+        } else {
+            match rx.recv_timeout(Duration::from_millis(500)) {
+                Ok(RemoteCmd::Disconnect | RemoteCmd::StopAndDisconnect) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+                _ => {}
+            }
+        }
+    }
+}
+
 /// Остановить воспроизведение на локальной Яндекс Станции.
 pub fn stop(token: &str, st: &Station) -> Res<()> {
     send_glagol(token, st, json!({ "command": "stop" }))

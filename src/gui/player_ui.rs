@@ -150,6 +150,32 @@ impl Ctx {
             self.on_ready(&s.uid);
         }
 
+        if let Some(remote) = self.st.borrow().station_remote.clone() {
+            let rs = remote.state();
+            if app.get_station_name().as_str() != remote.name() {
+                app.set_station_name(remote.name().into());
+            }
+            if !app.get_has_track() { app.set_has_track(true); }
+            if app.get_playing() != rs.playing { app.set_playing(rs.playing); }
+            if app.get_user_paused() != !rs.playing { app.set_user_paused(!rs.playing); }
+            if app.get_can_prev() != true { app.set_can_prev(true); }
+            if rs.duration > 0.0 && (app.get_duration() - rs.duration).abs() > 0.05 {
+                app.set_duration(rs.duration);
+            }
+            let ui_visible = crate::platform::sys::is_shown(ui.window()) && !ui.window().is_minimized();
+            if ui_visible && rs.connected && (app.get_position() - rs.progress).abs() > 0.04 {
+                app.set_position(rs.progress);
+            }
+            if rs.connected && (app.get_volume() - rs.volume).abs() > 0.02 {
+                app.set_volume(rs.volume);
+            }
+            if !rs.title.is_empty() && app.get_title().as_str() != rs.title {
+                app.set_title(rs.title.into());
+                app.set_artists(rs.subtitle.into());
+            }
+            return;
+        }
+
         if s.resumed && !self.st.borrow().started {
             self.st.borrow_mut().started = true;
         }
@@ -636,6 +662,17 @@ impl Ctx {
 pub(super) fn bind(app: &App, player: &Player) {
     let p = player.clone();
     app.on_play_pause(move || {
+        let remote = CTX.with(|c| c.borrow().as_ref().and_then(|c| c.st.borrow().station_remote.clone()));
+        if let Some(r) = remote {
+            let playing = r.state().playing;
+            r.send(if playing {
+                yamusic_core::api::station::RemoteCmd::Pause
+            } else {
+                yamusic_core::api::station::RemoteCmd::Play
+            });
+            with_ctx(|c| c.ui().global::<App>().set_playing(!playing));
+            return;
+        }
         let started = CTX.with(|c| c.borrow().as_ref().map(|c| c.st.borrow().started)).unwrap_or(true);
         if started {
             let paused = p.state().paused;
@@ -648,10 +685,29 @@ pub(super) fn bind(app: &App, player: &Player) {
         }
     });
     let p = player.clone();
-    app.on_next(move || p.send(Cmd::Next));
+    app.on_next(move || {
+        let remote = CTX.with(|c| c.borrow().as_ref().and_then(|c| c.st.borrow().station_remote.clone()));
+        if let Some(r) = remote {
+            r.send(yamusic_core::api::station::RemoteCmd::Next);
+            return;
+        }
+        p.send(Cmd::Next);
+    });
     let p = player.clone();
-    app.on_prev(move || p.send(Cmd::Prev));
+    app.on_prev(move || {
+        let remote = CTX.with(|c| c.borrow().as_ref().and_then(|c| c.st.borrow().station_remote.clone()));
+        if let Some(r) = remote {
+            r.send(yamusic_core::api::station::RemoteCmd::Prev);
+            return;
+        }
+        p.send(Cmd::Prev);
+    });
     app.on_seek(|seconds| with_ctx(|c| {
+        if let Some(r) = c.st.borrow().station_remote.clone() {
+            r.send(yamusic_core::api::station::RemoteCmd::Seek(seconds));
+            c.ui().global::<App>().set_position(seconds);
+            return;
+        }
         if let Some(position) = c.player.seek(seconds) {
             c.ui().global::<App>().set_position(position);
         }
@@ -701,6 +757,12 @@ pub(super) fn bind(app: &App, player: &Player) {
     });
     let p = player.clone();
     app.on_set_volume(move |v| {
+        let remote = CTX.with(|c| c.borrow().as_ref().and_then(|c| c.st.borrow().station_remote.clone()));
+        if let Some(r) = remote {
+            r.send(yamusic_core::api::station::RemoteCmd::Volume(v));
+            with_ctx(|c| c.ui().global::<App>().set_volume(v));
+            return;
+        }
         p.send(Cmd::Volume(v));
         with_ctx(|c| {
             // Сразу, а не со следующей сверкой с плеером: щелчок колёсика с плавной прокруткой

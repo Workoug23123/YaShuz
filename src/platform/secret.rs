@@ -240,11 +240,13 @@ mod keychain {
         cached(|m| {
             m.remove(name);
         });
-        let _ = Command::new("/usr/bin/security")
-            .args(["delete-generic-password", "-s", SERVICE, "-a", name])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+        for svc in [SERVICE, LEGACY_SERVICE] {
+            let _ = Command::new("/usr/bin/security")
+                .args(["delete-generic-password", "-s", svc, "-a", name])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
     }
 }
 

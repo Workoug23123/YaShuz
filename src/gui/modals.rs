@@ -222,6 +222,7 @@ impl Ctx {
             }
             st.cfg.forget_token();
             st.cfg.forget_refresh();
+            st.cfg.quasar_token.clear();
             st.cfg.token_expires = None;
             st.cfg.save();
             st.reset_session();
@@ -239,6 +240,7 @@ impl Ctx {
         app.set_cover(Image::default());
         app.set_cutout(Image::default());
         app.set_has_cutout(false);
+        app.set_station_name(SharedString::new());
         app.set_has_track(false);
         app.set_playing(false);
         app.set_title(SharedString::new());
@@ -373,17 +375,25 @@ impl Ctx {
 
                                 match yamusic_core::api::station::play_track(&quasar_token, &chosen, tid, pos_secs) {
                                         Ok(()) => {
-                                            if was_playing {
+                                            if was_playing && !player.state().paused {
                                                 player.send(yamusic_core::player::Cmd::PlayPause);
                                             }
+                                            let remote = yamusic_core::api::station::Remote::connect(quasar_token.clone(), chosen.clone());
+                                            let st_name = chosen.name.clone();
                                             let count = local.len();
                                             let msg = if count > 1 {
-                                                format!("Играет на {} ({}/{count})", chosen.name, idx + 1)
+                                                format!("Пульт: {} ({}/{count}) — управление в плеере", chosen.name, idx + 1)
                                             } else {
-                                                format!("Играет на {}", chosen.name)
+                                                format!("Пульт: {} — управление переключено на колонку", chosen.name)
                                             };
                                             let _ = slint::invoke_from_event_loop(move || {
-                                                super::with_ctx(move |c| c.toast(msg));
+                                                super::with_ctx(move |c| {
+                                                    if let Some(old) = c.st.borrow_mut().station_remote.replace(remote) {
+                                                        old.send(yamusic_core::api::station::RemoteCmd::Disconnect);
+                                                    }
+                                                    c.ui().global::<App>().set_station_name(st_name.into());
+                                                    c.toast(msg);
+                                                });
                                             });
                                             return;
                                         }
@@ -484,7 +494,56 @@ impl Ctx {
                 });
             }
             "yandex-station-claim" => {
-                // Если музыка играла на локальной Станции — мягко останавливаем её в фоне.
+                app.set_station_name(SharedString::new());
+                let active_remote = self.st.borrow_mut().station_remote.take();
+                if let Some(remote) = active_remote {
+                    let rs = remote.state();
+                    remote.send(yamusic_core::api::station::RemoteCmd::StopAndDisconnect);
+                    let cur = self.player.state();
+                    let same_track = !rs.track_id.is_empty()
+                        && cur.track.as_ref().is_some_and(|t| t.id == rs.track_id);
+                    if same_track || rs.track_id.is_empty() {
+                        if rs.progress > 1.0 {
+                            let _ = self.player.seek(rs.progress);
+                        }
+                        if cur.paused || !cur.playing {
+                            self.player.send(yamusic_core::player::Cmd::PlayPause);
+                        }
+                        self.toast("Воспроизведение возвращено в YaShuz");
+                    } else if let Some(net) = self.st.borrow().net.clone() {
+                        let tid = rs.track_id.clone();
+                        let pos = rs.progress;
+                        let player = self.player.clone();
+                        std::thread::spawn(move || {
+                            let tracks = net.api.tracks(&[tid]).unwrap_or_default();
+                            if !tracks.is_empty() {
+                                player.send(yamusic_core::player::Cmd::PlayList {
+                                    source: yamusic_core::player::Source::Wave,
+                                    tracks,
+                                    start: 0,
+                                    after: yamusic_core::player::After::Wave(yamusic_core::player::Source::Wave),
+                                });
+                                if pos > 1.0 {
+                                    std::thread::sleep(Duration::from_millis(350));
+                                    let _ = player.seek(pos);
+                                }
+                            } else if player.state().paused {
+                                player.send(yamusic_core::player::Cmd::PlayPause);
+                            }
+                            let _ = slint::invoke_from_event_loop(|| {
+                                super::with_ctx(|c| c.toast("Воспроизведение возвращено в YaShuz"));
+                            });
+                        });
+                    } else {
+                        if cur.paused || !cur.playing {
+                            self.player.send(yamusic_core::player::Cmd::PlayPause);
+                        }
+                        self.toast("Воспроизведение возвращено в YaShuz");
+                    }
+                    return;
+                }
+                // Если активного локального пульта нет (например, перезапустили приложение):
+                // останавливаем локальные Станции и забираем воспроизведение через Ynison.
                 let qt = {
                     let st = self.st.borrow();
                     let q = st.cfg.quasar_token.trim().to_string();
@@ -499,12 +558,20 @@ impl Ctx {
                         }
                     });
                 }
+                let player = self.player.clone();
                 self.player.send(yamusic_core::player::Cmd::TransferDevice(
                     None,
                     Box::new(move |res| {
                         let msg = match res {
                             Ok(()) => "Воспроизведение возвращено в YaShuz".to_string(),
-                            Err(e) => format!("Не удалось забрать воспроизведение: {e}"),
+                            Err(_) => {
+                                if player.state().track.is_some() && player.state().paused {
+                                    player.send(yamusic_core::player::Cmd::PlayPause);
+                                    "Воспроизведение продолжено в YaShuz".to_string()
+                                } else {
+                                    "Станция остановлена — нажмите Play для воспроизведения в YaShuz".to_string()
+                                }
+                            }
                         };
                         let _ = slint::invoke_from_event_loop(move || {
                             super::with_ctx(move |c| c.toast(msg));
