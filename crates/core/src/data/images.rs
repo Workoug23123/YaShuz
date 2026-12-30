@@ -6,9 +6,6 @@ use reqwest::blocking::Client;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-#[cfg(target_os = "macos")]
-const WORKERS: usize = 6;
-#[cfg(not(target_os = "macos"))]
 const WORKERS: usize = 4;
 /// Сколько запросов `Ask::Shown` ждёт в очереди: при быстрой прокрутке старые снимаются.
 const QUEUED: usize = 128;
