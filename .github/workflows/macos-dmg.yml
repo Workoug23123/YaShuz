@@ -11,27 +11,17 @@ permissions:
 
 jobs:
   build-macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-latest
-            target: aarch64-apple-darwin
-            arch: arm64
-          - runner: macos-latest
-            target: x86_64-apple-darwin
-            arch: x86_64
-
-    runs-on: ${{ matrix.runner }}
+    name: macOS Universal (.dmg arm64 + x86_64)
+    runs-on: macos-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Rust stable
+      - name: Install Rust stable (arm64 + x86_64)
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
@@ -41,19 +31,23 @@ jobs:
           cargo update -p syn@3.0.10 -p proc-macro2 || true
           cargo update -p prettyplease --precise 0.3.2 || true
 
-      - name: Build .app and .dmg
+      - name: Build .app and .dmg (Apple Silicon arm64 + Intel x86_64)
         run: |
           chmod +x tools/build_dmg.sh
-          ./tools/build_dmg.sh ${{ matrix.target }}
+          ./tools/build_dmg.sh aarch64-apple-darwin
+          ./tools/build_dmg.sh x86_64-apple-darwin
+          cd target/macos-dist && shasum -a 256 *.dmg > SHA256SUMS-macos.txt
+          ls -lh
 
-      - name: Upload DMG artifact
+      - name: Upload DMG artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: yashuz-macos-${{ matrix.arch }}
-          path: target/macos-dist/*.dmg
+          name: YaShuz-macos-dmg
+          path: target/macos-dist/*
+          if-no-files-found: error
 
       - name: Attach DMG to Release (on tag)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: target/macos-dist/*.dmg
+          files: target/macos-dist/*
