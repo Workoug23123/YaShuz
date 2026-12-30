@@ -99,7 +99,9 @@ pub fn download() -> Result<Svgs, String> {
     let mut out = Svgs::new();
     for (name, _) in ICONS {
         let Some(el) = found.get(name) else {
-            log(format!("Яндекс ID: иконка {name} не найдена"));
+            if !matches!(*name, "appearance" | "dark" | "system") {
+                log(format!("Яндекс ID: иконка {name} не найдена"));
+            }
             continue;
         };
         if name == "logo" {
