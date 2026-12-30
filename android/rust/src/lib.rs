@@ -42,7 +42,7 @@ pub extern "system" fn Java_ru_yashuz_app_YaShuzNative_init(
     let files: String = env.get_string(&files_dir).map(Into::into).unwrap_or_default();
     let cache: String = env.get_string(&cache_dir).map(Into::into).unwrap_or_default();
     if !files.is_empty() && !cache.is_empty() {
-        config::init(PathBuf::from(files), PathBuf::from(cache));
+        config::init(PathBuf::from(files), PathBuf::from(cache), config::Secrets::noop());
     }
 
     let p = Player::spawn(Arc::new(|| {}));
