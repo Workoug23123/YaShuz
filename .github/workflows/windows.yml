@@ -51,7 +51,7 @@ jobs:
             choco install nsis -y --no-progress
             $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
           }
-          & $makensis "/DVERSION=$ver" "packaging\windows\installer.nsi"
+          & $makensis /NOCD /INPUTCHARSET UTF8 "/DVERSION=$ver" "packaging\windows\installer.nsi"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-ChildItem dist
 
