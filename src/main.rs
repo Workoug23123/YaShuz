@@ -53,13 +53,8 @@ fn main() -> Result<(), slint::PlatformError> {
     // Skia без видеокарты: память не зависит от драйвера (с OpenGL или D3D окно занимает
     // в 2–3 раза больше). Режим работы («Плавный» или «Лёгкий») меняет только анимации
     // и кэши и переключается на лету (gui::apply_mode).
-    #[cfg(target_os = "macos")]
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
-        .renderer_name("skia".into())
-        .select()
-        .or_else(|_| slint::BackendSelector::new().backend_name("winit".into()).renderer_name("skia-software".into()).select())?;
-    #[cfg(not(target_os = "macos"))]
+    // На всех платформах (включая macOS) используем skia-software: без GPU-контекста и кэша
+    // Metal/OpenGL-текстур процесс держит ~70–120 МБ ОЗУ вместо 500–600 МБ.
     slint::BackendSelector::new().backend_name("winit".into()).renderer_name("skia-software".into()).select()?;
     // По app_id (Wayland) и WM_CLASS (X11) окружение находит .desktop и значок.
     #[cfg(target_os = "linux")]
