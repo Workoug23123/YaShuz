@@ -219,17 +219,23 @@ component Poster inherits Rectangle {
         }
     }
 
-    if App.track-format != "": HorizontalLayout {
-        y: 404px;
+    if App.track-format != "" || (App.playback-speed != "" && App.playback-speed != "1.0×") || App.sleep-timer-label != "": HorizontalLayout {
+        y: 394px;
         height: 22px;
         alignment: center;
-        Rectangle {
+        spacing: 6px;
+        if App.track-format != "": Rectangle {
             width: fs-fmt.preferred-width + 18px;
             height: 22px;
             border-radius: 11px;
             border-width: 1px;
-            border-color: App.track-lossless ? #ffd60a80 : #ffffff2e;
-            background: App.track-lossless ? #ffd60a22 : #ffffff14;
+            border-color: App.track-lossless
+                ? (fs-fmt-ta.has-hover ? #ffd60acc : #ffd60a80)
+                : (fs-fmt-ta.has-hover ? #ffffff55 : #ffffff2e);
+            background: App.track-lossless
+                ? (fs-fmt-ta.has-hover ? #ffd60a33 : #ffd60a22)
+                : (fs-fmt-ta.has-hover ? #ffffff24 : #ffffff14);
+            animate background, border-color { duration: App.motion ? 140ms : 0ms; }
             fs-fmt := Label {
                 text: App.track-format-tip != "" ? App.track-format-tip : App.track-format;
                 horizontal-alignment: center;
@@ -237,6 +243,50 @@ component Poster inherits Rectangle {
                 font-size: 11px;
                 font-weight: App.track-lossless ? 700 : 500;
                 color: App.track-lossless ? #ffd60a : #ffffffcc;
+            }
+            fs-fmt-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { App.eq-open = !App.eq-open; }
+            }
+        }
+        if App.playback-speed != "" && App.playback-speed != "1.0×": Rectangle {
+            width: fs-spd.preferred-width + 14px;
+            height: 22px;
+            border-radius: 11px;
+            border-width: 1px;
+            border-color: #ffffff38;
+            background: #ffffff1a;
+            fs-spd := Label {
+                text: App.playback-speed;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-size: 11px;
+                font-weight: 600;
+                color: #ffffffdd;
+            }
+            TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { App.setting("playback-speed"); }
+            }
+        }
+        if App.sleep-timer-label != "": Rectangle {
+            width: fs-slp.preferred-width + 14px;
+            height: 22px;
+            border-radius: 11px;
+            border-width: 1px;
+            border-color: #ffffff38;
+            background: #ffffff1a;
+            fs-slp := Label {
+                text: App.sleep-timer-label;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-size: 11px;
+                font-weight: 500;
+                color: #ffffffdd;
+            }
+            TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { App.setting("sleep-timer"); }
             }
         }
     }

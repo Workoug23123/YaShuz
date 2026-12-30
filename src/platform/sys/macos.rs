@@ -319,7 +319,7 @@ pub fn claim_instance() -> bool {
         }
         Err(_) => return true,
     };
-    *LISTENER.lock().unwrap() = Some(listener);
+    *LISTENER.lock().unwrap_or_else(|e| e.into_inner()) = Some(listener);
     true
 }
 
@@ -331,7 +331,7 @@ pub fn wake_existing() {
 }
 
 pub fn on_wake(f: impl Fn() + Send + 'static) {
-    let Some(listener) = LISTENER.lock().unwrap().take() else { return };
+    let Some(listener) = LISTENER.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
     std::thread::spawn(move || {
         for mut s in listener.incoming().flatten() {
             let mut buf = [0u8; 4];

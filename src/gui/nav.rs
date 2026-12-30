@@ -164,7 +164,7 @@ impl Ctx {
     }
 
     pub(super) fn refresh(self: &Rc<Self>) {
-        let said = self.st.borrow().net.as_ref().and_then(|n| n.toast.lock().unwrap().take());
+        let said = self.st.borrow().net.as_ref().and_then(|n| n.toast.lock().unwrap_or_else(|e| e.into_inner()).take());
         if let Some((msg, _)) = said {
             self.toast(msg);
         }

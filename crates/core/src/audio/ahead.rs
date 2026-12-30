@@ -68,7 +68,7 @@ impl<S: Source<Item = f32> + Send + 'static> Ahead<S> {
                     if sh.closed.load(Ordering::SeqCst) {
                         return;
                     }
-                    thread::park_timeout(Duration::from_millis(200));
+                    thread::park_timeout(Duration::from_secs(2));
                 }
             })
             .expect("decode thread")
