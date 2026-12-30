@@ -221,6 +221,7 @@ pub fn install(on_event: impl Fn(Event) + 'static, state: impl Fn() -> MenuState
                         state: state_fn,
                         last_state: initial,
                         last_labels: labels,
+                        last_lang_check: crate::i18n::tr("Закрыть приложение"),
                     });
                 });
             }
