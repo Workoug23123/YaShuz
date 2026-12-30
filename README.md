@@ -3,19 +3,7 @@
   <h1>YaShuz</h1>
   <p><strong>Лёгкий и быстрый клиент Яндекс Музыки на Rust — без Electron и Chromium</strong></p>
   <p>
-    <a href="https://github.com/Workoug23123/YaShuz/releases/latest">
-      <img src="https://img.shields.io/github/v/release/Workoug23123/YaShuz?style=flat-square&color=2563EB&label=release" alt="Latest Release">
-    </a>
-    <a href="https://github.com/Workoug23123/YaShuz/releases">
-      <img src="https://img.shields.io/github/downloads/Workoug23123/YaShuz/total?style=flat-square&color=10B981&label=downloads" alt="Downloads">
-    </a>
-    <a href="https://github.com/Workoug23123/YaShuz/releases/latest">
-      <img src="https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-111827?style=flat-square" alt="OS">
-    </a>
-    <img src="https://img.shields.io/badge/Rust%20%2B%20Slint%20%2B%20Skia-F97316?style=flat-square" alt="Rust + Slint + Skia">
-    <a href="LICENSE">
-      <img src="https://img.shields.io/badge/License-GPL--3.0-6B7280?style=flat-square" alt="GPL-3.0">
-    </a>
+    <a href="https://github.com/Workoug23123/YaShuz/releases/latest"><img src="https://img.shields.io/github/v/release/Workoug23123/YaShuz?style=flat&color=2563EB&label=release" alt="Latest Release" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/releases"><img src="https://img.shields.io/github/downloads/Workoug23123/YaShuz/total?style=flat&color=10B981&label=downloads" alt="Downloads" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/releases/latest"><img src="https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-111827?style=flat" alt="OS" height="22"></a>&#32;<img src="https://img.shields.io/badge/Rust%20%2B%20Slint%20%2B%20Skia-F97316?style=flat" alt="Rust + Slint + Skia" height="22">&#32;<a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-6B7280?style=flat" alt="GPL-3.0" height="22"></a>
   </p>
   <p>
     <a href="https://github.com/Workoug23123/YaShuz/releases/latest"><b>Скачать</b></a> ·
