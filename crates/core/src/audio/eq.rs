@@ -75,6 +75,9 @@ struct Biquad {
 impl Biquad {
     /// Пиковый фильтр по RBJ Audio EQ Cookbook, добротность 1,4 — примерно октава.
     fn peaking(freq: f32, gain_db: f32, rate: f32) -> Biquad {
+        if !rate.is_finite() || rate <= 0.0 || !gain_db.is_finite() || gain_db.abs() < 1e-3 {
+            return Biquad { b0: 1.0, b1: 0.0, b2: 0.0, a1: 0.0, a2: 0.0 };
+        }
         let a = 10f32.powf(gain_db / 40.0);
         let w0 = 2.0 * std::f32::consts::PI * (freq.min(rate * 0.45)) / rate;
         let alpha = w0.sin() / (2.0 * 1.4);

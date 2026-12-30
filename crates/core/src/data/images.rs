@@ -35,15 +35,20 @@ type Queue = Arc<(Mutex<Vec<(String, u32, Ask)>>, Condvar)>;
 type OnDone = Arc<dyn Fn(String, Option<RgbaImage>) + Send + Sync>;
 
 /// Декодировать картинку и уменьшить так, чтобы большая сторона не превышала `px`.
+const MAX_COVER_BYTES: usize = 16 * 1024 * 1024;
+
 pub fn decode(bytes: &[u8], px: u32) -> Option<RgbaImage> {
-    let mut img = image::load_from_memory(bytes).ok()?.to_rgba8();
+    if bytes.is_empty() || bytes.len() > MAX_COVER_BYTES || px == 0 {
+        return None;
+    }
+    let mut img = image::load_from_memory(bytes).ok()?.into_rgba8();
     if img.width() > px || img.height() > px {
         let (w, h) = if img.width() >= img.height() {
             (px, (px as u64 * img.height() as u64 / img.width() as u64).max(1) as u32)
         } else {
             ((px as u64 * img.width() as u64 / img.height() as u64).max(1) as u32, px)
         };
-        img = image::imageops::resize(&img, w, h, image::imageops::FilterType::Triangle);
+        img = image::imageops::resize(&img, w, h, image::imageops::FilterType::CatmullRom);
     }
     let (width, height) = (img.width(), img.height());
     Some(RgbaImage { pixels: img.into_raw(), width, height })
@@ -65,9 +70,10 @@ fn worker(http: Client, queue: Queue, on_done: OnDone) {
             .get(src)
             .send()
             .and_then(|r| r.error_for_status())
-            .and_then(|r| r.bytes())
             .map_err(|e| log(format!("обложка {key}: {}", crate::config::chain(&e))))
             .ok()
+            .filter(|r| r.content_length().is_none_or(|n| n <= MAX_COVER_BYTES as u64))
+            .and_then(|r| r.bytes().ok())
             .and_then(|b| decode(&b, px));
         on_done(key, img);
     }

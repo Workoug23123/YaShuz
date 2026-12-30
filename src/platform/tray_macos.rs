@@ -91,6 +91,7 @@ struct TrayHost {
     state: Box<dyn Fn() -> MenuState>,
     last_state: MenuState,
     last_labels: Labels,
+    last_lang_check: String,
 }
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
@@ -229,10 +230,12 @@ pub fn refresh() {
         let Ok(mut guard) = cell.try_borrow_mut() else { return };
         let Some(t) = guard.as_mut() else { return };
         let state = (t.state)();
-        let labels = Labels::for_state(&state);
-        if state == t.last_state && labels == t.last_labels {
+        let lang_probe = crate::i18n::tr("Закрыть приложение");
+        if state == t.last_state && lang_probe == t.last_lang_check {
             return;
         }
+        t.last_lang_check = lang_probe;
+        let labels = Labels::for_state(&state);
         if labels.toggle != t.last_labels.toggle {
             t.items.toggle.set_text(&labels.toggle);
         }
