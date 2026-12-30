@@ -36,7 +36,7 @@ fn client() -> &'static reqwest::blocking::Client {
             .timeout(Duration::from_secs(20))
             .connect_timeout(Duration::from_secs(10))
             .build()
-            .expect("http client")
+            .unwrap_or_else(|_| reqwest::blocking::Client::new())
     })
 }
 
