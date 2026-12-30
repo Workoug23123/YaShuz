@@ -329,9 +329,16 @@ impl Ctx {
                 self.toast(format!("Скорость воспроизведения: {label}"));
             }
             "yandex-station" => {
-                let Some(token) = self.st.borrow().cfg.token.clone() else {
-                    self.toast("Сначала войдите в аккаунт Яндекса");
-                    return;
+                let (token, quasar_token) = {
+                    let st = self.st.borrow();
+                    let Some(token) = st.cfg.token.clone() else {
+                        drop(st);
+                        self.toast("Сначала войдите в аккаунт Яндекса");
+                        return;
+                    };
+                    let qt = st.cfg.quasar_token.trim().to_string();
+                    let qt = if qt.is_empty() { token.clone() } else { qt };
+                    (token, qt)
                 };
                 let st_state = self.player.state();
                 let track_id = st_state.track.as_ref().map(|t| t.id.clone());
@@ -346,7 +353,7 @@ impl Ctx {
                     // 1) Сначала прямой локальный протокол Яндекс Станций (Glagol API):
                     // находит все колонки аккаунта даже в режиме ожидания (когда Ynison их не видит).
                     let mut glagol_note: Option<String> = None;
-                    match yamusic_core::api::station::discover(&token) {
+                    match yamusic_core::api::station::discover(&quasar_token) {
                         Ok(stations) if !stations.is_empty() => {
                             let local: Vec<_> = stations.iter().filter(|s| !s.ips.is_empty()).cloned().collect();
                             if local.is_empty() {
@@ -364,7 +371,7 @@ impl Ctx {
                                 *last = Some(chosen.id.clone());
                                 drop(last);
 
-                                match yamusic_core::api::station::play_track(&token, &chosen, tid, pos_secs) {
+                                match yamusic_core::api::station::play_track(&quasar_token, &chosen, tid, pos_secs) {
                                         Ok(()) => {
                                             if was_playing {
                                                 player.send(yamusic_core::player::Cmd::PlayPause);
@@ -400,7 +407,10 @@ impl Ctx {
                             }
                         }
                         Ok(_) => {}
-                        Err(e) => yamusic_core::config::log(format!("glagol discover: {e}")),
+                        Err(e) => {
+                            yamusic_core::config::log(format!("glagol discover: {e}"));
+                            glagol_note = Some(e);
+                        }
                     }
 
                     // 2) Fallback: облачный Ynison (телефон, ТВ, другой ПК или активная колонка).
@@ -475,7 +485,12 @@ impl Ctx {
             }
             "yandex-station-claim" => {
                 // Если музыка играла на локальной Станции — мягко останавливаем её в фоне.
-                if let Some(token) = self.st.borrow().cfg.token.clone() {
+                let qt = {
+                    let st = self.st.borrow();
+                    let q = st.cfg.quasar_token.trim().to_string();
+                    if q.is_empty() { st.cfg.token.clone() } else { Some(q) }
+                };
+                if let Some(token) = qt {
                     std::thread::spawn(move || {
                         if let Ok(stations) = yamusic_core::api::station::discover(&token) {
                             for st in stations.into_iter().filter(|s| !s.ips.is_empty()).take(3) {
