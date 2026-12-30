@@ -149,7 +149,7 @@ impl Default for Config {
             update_notify_only: false,
             allow_explicit: true,
             add_to_end: false,
-            wave_motion: cfg!(target_os = "macos"),
+            wave_motion: false,
             crossfade_secs: 0,
             crossfade_len: CROSSFADE_SECS,
             window_pos: None,
