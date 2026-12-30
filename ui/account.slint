@@ -175,7 +175,7 @@ export component AccountMenu inherits Rectangle {
             y: 339px;
             width: 296px;
             ink: ink;
-            icon: Icons.id-appearance;
+            icon: Icons.theme-palette;
             text: T.t("Внешний вид");
             active: App.account-sub == 1;
             clicked => { App.account-sub = App.account-sub == 1 ? -1 : 1; }
@@ -704,118 +704,153 @@ export component SettingsPage inherits Rectangle {
 
 // Вход: код устройства для ya.ru/device. Окно поверх приложения, пока нет токена.
 export component LoginScreen inherits Rectangle {
-    background: Theme.background-color-primary-enabled-basic;
+    background: Theme.dark
+        ? @linear-gradient(160deg, #161822 0%, #0b0c10 55%, #070709 100%)
+        : @linear-gradient(160deg, #f7f8fc 0%, #eef1f7 60%, #e7ebf4 100%);
     property <brush> ink: Theme.controls-color-primary-text-enabled-variant;
     property <brush> ink2: Theme.controls-color-primary-text-enabled;
     property <float> appear: App.motion ? 0 : 1;
     opacity: appear;
     init => { appear = 1; }
-    animate appear { duration: App.motion ? 300ms : 0ms; easing: ease-out; }
+    animate appear { duration: App.motion ? 280ms : 0ms; easing: ease-out; }
     TouchArea { }
 
-    card := VerticalLayout {
+    card-shell := Rectangle {
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.preferred-height) / 2 + (1 - root.appear) * 16px;
-        width: 440px;
-        spacing: 0;
-        alignment: start;
-        Rectangle {
-            height: 40px;
-            Image {
-                x: (parent.width - self.width) / 2;
-                height: 32px;
-                source: Theme.dark ? Icons.logo-dark : Icons.logo;
-            }
-        }
-        Rectangle { height: 32px; }
-        Label {
-            text: T.t("Войдите в Яндекс Музыку");
-            horizontal-alignment: center;
-            font-family: "YS Music Headline";
-            font-size: Theme.font-size-headline-xl;
-            font-weight: 700;
-            color: root.ink;
-        }
-        Rectangle { height: 12px; }
-        Label {
-            text: App.login-code == "" ? T.t("Нужен аккаунт Яндекса. Код для входа появится через пару секунд")
-                : T.t("Откройте ya.ru/device в браузере на компьютере или телефоне и введите код");
-            wrap: word-wrap;
-            horizontal-alignment: center;
-            font-size: Theme.font-size-label-l;
-            font-weight: 500;
-            color: root.ink2;
-        }
-        Rectangle { height: 32px; }
-        Rectangle {
-            height: 96px;
-            border-radius: Theme.radius-size-xl;
-            background: Theme.controls-color-secondary-default-enabled;
-            if App.login-code == "" && App.login-error == "": Label {
-                text: "• • •";
-                font-size: 32px;
-                font-weight: 700;
-                color: root.ink2;
-            }
-            if App.login-code != "": HorizontalLayout {
+        y: (parent.height - self.height) / 2 + (1 - root.appear) * 14px;
+        width: min(468px, parent.width - 32px);
+        height: card.preferred-height + 64px;
+        border-radius: 24px;
+        border-width: 1px;
+        border-color: Theme.dark ? #ffffff18 : #00000014;
+        background: Theme.dark ? #14151be6 : #fffffff2;
+        drop-shadow-blur: 36px;
+        drop-shadow-offset-y: 12px;
+        drop-shadow-color: Theme.dark ? #0000007a : #0000001f;
+
+        card := VerticalLayout {
+            x: 32px;
+            y: 32px;
+            width: parent.width - 64px;
+            spacing: 0;
+            alignment: start;
+
+            HorizontalLayout {
                 alignment: center;
-                spacing: 6px;
-                for ch in App.login-code-chars: Rectangle {
-                    width: 40px;
-                    Label {
-                        text: ch;
-                        font-family: "YS Music Headline";
-                        font-size: 44px;
-                        font-weight: 700;
-                        color: root.ink;
-                    }
+                spacing: 12px;
+                Image {
+                    width: 44px;
+                    height: 44px;
+                    source: Icons.app-icon;
+                    image-fit: contain;
+                }
+                Label {
+                    text: App.app-name != "" ? App.app-name : "YaShuz";
+                    vertical-alignment: center;
+                    font-family: "YS Music Headline";
+                    font-size: 28px;
+                    font-weight: 700;
+                    color: root.ink;
                 }
             }
-            if App.login-code == "" && App.login-error != "": Label {
-                x: 16px;
-                width: parent.width - 32px;
-                text: App.login-error;
+            Rectangle { height: 22px; }
+            Label {
+                text: T.t("Войдите в Яндекс Музыку");
+                horizontal-alignment: center;
+                font-family: "YS Music Headline";
+                font-size: Theme.font-size-headline-m;
+                font-weight: 700;
+                color: root.ink;
+            }
+            Rectangle { height: 10px; }
+            Label {
+                text: App.login-code == "" ? T.t("Нужен аккаунт Яндекса. Код для входа появится через пару секунд")
+                    : T.t("Откройте ya.ru/device в браузере и введите код ниже");
                 wrap: word-wrap;
                 horizontal-alignment: center;
                 font-size: Theme.font-size-label-m;
                 font-weight: 500;
                 color: root.ink2;
             }
-        }
-        Rectangle { height: 24px; }
-        HorizontalLayout {
-            alignment: center;
-            spacing: 8px;
-            if App.login-code != "": PillButton {
-                primary: true;
-                text: T.t("Открыть ya.ru/device");
-                clicked => { App.login-open(); }
+            Rectangle { height: 26px; }
+            Rectangle {
+                height: 88px;
+                border-radius: 18px;
+                border-width: 1px;
+                border-color: Theme.dark ? #ffffff14 : #00000010;
+                background: Theme.dark ? #0b0c10 : #f3f5fa;
+                if App.login-code == "" && App.login-error == "": Label {
+                    text: "• • •";
+                    font-size: 30px;
+                    font-weight: 700;
+                    color: root.ink2;
+                }
+                if App.login-code != "": HorizontalLayout {
+                    alignment: center;
+                    spacing: 6px;
+                    for ch in App.login-code-chars: Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 40px;
+                        height: 54px;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: Theme.dark ? #ffffff1a : #00000014;
+                        background: Theme.dark ? #1b1d26 : #ffffff;
+                        Label {
+                            text: ch;
+                            font-family: "YS Music Headline";
+                            font-size: 32px;
+                            font-weight: 700;
+                            color: root.ink;
+                        }
+                    }
+                }
+                if App.login-code == "" && App.login-error != "": Label {
+                    x: 16px;
+                    width: parent.width - 32px;
+                    text: App.login-error;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                    font-size: Theme.font-size-label-m;
+                    font-weight: 500;
+                    color: root.ink2;
+                }
             }
-            if App.login-code != "": PillButton {
-                text: T.t("Скопировать код");
-                clicked => { App.login-copy(); }
+            Rectangle { height: 22px; }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 10px;
+                if App.login-code != "": PillButton {
+                    primary: true;
+                    text: T.t("Открыть ya.ru/device");
+                    clicked => { App.login-open(); }
+                }
+                if App.login-code != "": PillButton {
+                    text: T.t("Скопировать код");
+                    clicked => { App.login-copy(); }
+                }
+                if App.login-code == "" && App.login-error != "": PillButton {
+                    primary: true;
+                    text: T.t("Получить новый код");
+                    clicked => { App.login-start(); }
+                }
             }
-            if App.login-code == "" && App.login-error != "": PillButton {
-                primary: true;
-                text: T.t("Получить новый код");
-                clicked => { App.login-start(); }
+            Rectangle { height: 16px; }
+            if App.login-code != "": Label {
+                text: T.t("Ждём подтверждения. Код действует 5 минут");
+                horizontal-alignment: center;
+                font-size: Theme.font-size-label-s;
+                font-weight: 500;
+                color: root.ink2;
             }
-        }
-        Rectangle { height: 20px; }
-        if App.login-code != "": Label {
-            text: T.t("Ждём подтверждения. Код действует 5 минут");
-            horizontal-alignment: center;
-            font-size: Theme.font-size-label-s;
-            font-weight: 500;
-            color: root.ink2;
         }
     }
 
     // Чтобы было видно, что это не официальное приложение: то же имя Яндекс покажет на ya.ru/device.
     Label {
-        y: parent.height - self.height - 24px;
+        y: parent.height - self.height - 20px;
         width: parent.width;
-        text: App.app-name + " · неофициальный клиент";
+        text: (App.app-name != "" ? App.app-name : "YaShuz") + " · нативный клиент на Rust";
         horizontal-alignment: center;
         font-size: Theme.font-size-label-s;
         font-weight: 500;

@@ -329,12 +329,18 @@ export component ClassicSettings inherits Rectangle {
                     Heading { text: T.t("Тема приложения"); }
                     Rectangle { height: 20px; }
                     RadioOption { text: T.t("Светлая"); selected: App.theme-mode == "light"; clicked => { App.account-action("theme:light"); } }
-                    Rectangle { height: 20px; }
+                    Rectangle { height: 14px; }
                     RadioOption { text: T.t("Тёмная"); selected: App.theme-mode == "dark"; clicked => { App.account-action("theme:dark"); } }
-                    Rectangle { height: 20px; }
+                    Rectangle { height: 14px; }
+                    RadioOption { text: "AMOLED"; selected: App.theme-mode == "amoled"; clicked => { App.account-action("theme:amoled"); } }
+                    Rectangle { height: 14px; }
+                    RadioOption { text: "Nord"; selected: App.theme-mode == "nord"; clicked => { App.account-action("theme:nord"); } }
+                    Rectangle { height: 14px; }
+                    RadioOption { text: "Midnight"; selected: App.theme-mode == "midnight"; clicked => { App.account-action("theme:midnight"); } }
+                    Rectangle { height: 14px; }
                     RadioOption {
                         text: T.t("Из настроек системы");
-                        selected: App.theme-mode != "light" && App.theme-mode != "dark";
+                        selected: App.theme-mode != "light" && App.theme-mode != "dark" && App.theme-mode != "amoled" && App.theme-mode != "nord" && App.theme-mode != "midnight";
                         clicked => { App.account-action("theme:system"); }
                     }
                     Rectangle { height: 50px; }

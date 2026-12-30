@@ -46,9 +46,11 @@ export global Icons {
     in property <image> id-settings;
     in property <image> id-support;
     in property <image> id-language;
-    in property <image> id-appearance;
-    in property <image> id-dark;
-    in property <image> id-system;
+    in property <image> id-appearance: @image-url("../icons/theme-sun.svg");
+    in property <image> id-dark: @image-url("../icons/theme-moon.svg");
+    in property <image> id-system: @image-url("../icons/theme-system.svg");
+    out property <image> theme-palette: @image-url("../icons/theme-palette.svg");
+    out property <image> app-icon: @image-url("../icons/app.svg");
     in property <image> search;
     in property <image> arrow-left;
     in property <image> arrow-right;

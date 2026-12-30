@@ -307,10 +307,12 @@ impl Ctx {
         let ui = self.ui();
         let app = ui.global::<App>();
         match id {
-            "speed" => {
+            "speed" | "playback-speed" => {
                 let cur = self.player.state().speed;
                 let cur = if cur <= 0.0 { 1.0 } else { cur };
-                let next: f32 = if cur < 1.1 {
+                let next: f32 = if cur < 0.9 {
+                    1.0
+                } else if cur < 1.1 {
                     1.25
                 } else if cur < 1.4 {
                     1.5
@@ -319,7 +321,7 @@ impl Ctx {
                 } else if cur < 1.9 {
                     2.0
                 } else {
-                    1.0
+                    0.75
                 };
                 self.player.send(yamusic_core::player::Cmd::Speed(next));
                 let label = format!("{next:.2}×").replace(".00×", ".0×").replace("50×", "5×");

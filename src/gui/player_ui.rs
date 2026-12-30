@@ -160,9 +160,13 @@ impl Ctx {
         app.set_loading(s.loading);
         app.set_position(s.position);
         let (fmt_badge, fmt_tip) = s.format.split_once('|').unwrap_or((s.format.as_str(), s.format.as_str()));
-        app.set_track_format(fmt_badge.into());
-        app.set_track_format_tip(fmt_tip.into());
-        app.set_track_lossless(fmt_badge.starts_with("FLAC"));
+        if app.get_track_format().as_str() != fmt_badge {
+            app.set_track_format(fmt_badge.into());
+            app.set_track_lossless(fmt_badge.starts_with("FLAC"));
+        }
+        if app.get_track_format_tip().as_str() != fmt_tip {
+            app.set_track_format_tip(fmt_tip.into());
+        }
         app.set_duration(s.duration);
         app.set_volume(s.volume);
         app.set_shuffle(s.shuffle);
@@ -175,7 +179,9 @@ impl Ctx {
         app.set_nonmusic(s.track.as_ref().is_some_and(Track::is_nonmusic));
         // Обычная «Моя волна» подписана просто; всё остальное — «челка» со сбросом.
         let (source_title, context) = source_label(&s.source);
-        app.set_source_title(source_title.into());
+        if app.get_source_title().as_str() != source_title {
+            app.set_source_title(source_title.into());
+        }
         app.set_wave_context(context);
         self.sync_wave_menu(&s.source);
         self.sync_wheel(&s.source);
