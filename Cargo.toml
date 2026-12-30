@@ -2,7 +2,7 @@
 name = "yashuz"
 version = "1.7.0"
 edition = "2021"
-rust-version = "1.95"
+rust-version = "1.101"
 license = "GPL-3.0-only"
 description = "YaShuz — нативный клиент Яндекс Музыки на Rust"
 repository = "https://github.com/Workoug23123/YaShuz"
@@ -95,6 +95,7 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+trim-paths = "object"
 
 [profile.fast]
 inherits = "release"

@@ -13,7 +13,7 @@ body:
     attributes:
       label: Система и архитектура
       options:
-        - macOS (Apple Silicon — M1/M2/M3/M4)
+        - macOS (Apple Silicon — M1–M6)
         - macOS (Intel x86_64)
         - Windows (x86_64)
         - Linux (.deb — Ubuntu / Debian)

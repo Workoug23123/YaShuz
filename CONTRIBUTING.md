@@ -12,7 +12,7 @@
 
 ## Локальная сборка и разработка
 
-Понадобится **Rust 1.95+**:
+Понадобится **Rust 1.101+**:
 
 ```bash
 git clone https://github.com/Workoug23123/YaShuz.git
