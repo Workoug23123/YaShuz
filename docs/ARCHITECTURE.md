@@ -1,10 +1,9 @@
-# Как устроен yamusic-rs
+# Как устроен YaShuz
 
-Три крейта:
+Два крейта:
 
-- **`yamusic-rs`** (корень, `src/`) — десктоп для Windows и Linux: окно на Slint и всё, что связано с системой.
-- **`yamusic-core`** (`crates/core/`) — всё, что не знает про окна: API Яндекса, звук, плеер, кэш и настройки. Его же подключает Android.
-- **`android/`** — клиент для Android. Ядро подключает по пути, но в воркспейс не входит: у него свои профили сборки (`opt-level = "s"`), а `cargo test` на десктопе не должен тянуть `jni`.
+- **`yashuz`** (корень, `src/`) — десктоп для **macOS**, **Windows** и **Linux**: окно на Slint + Skia GPU и системные интеграции (Metal / Keychain / Now Playing, WASAPI / SMTC / DPAPI, PipeWire / MPRIS / Secret Service).
+- **`yamusic-core`** (`crates/core/`) — всё, что не знает про окна: API Яндекса, Ynison (Яндекс Станции), звук (FLAC/MP3/AAC, zero-alloc ресемплер, equal-power crossfade, EQ), плеер, кэш и настройки.
 
 Ядро не зависит от Slint. Если код что-то считает, а не рисует, ему место в ядре, и там его можно покрыть тестами.
 
