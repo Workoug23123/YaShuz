@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Скачать последний релиз
+    url: https://github.com/Workoug23123/YaShuz/releases/latest
+    about: Готовые сборки для macOS, Windows и Linux
+  - name: История изменений (Changelog)
+    url: https://github.com/Workoug23123/YaShuz/blob/main/CHANGELOG.md
+    about: Что добавлено и исправлено в каждой версии

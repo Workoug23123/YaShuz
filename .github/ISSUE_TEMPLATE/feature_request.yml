@@ -1,0 +1,35 @@
+name: Предложить идею или фичу
+description: Не хватает функции, темы, интеграции или удобства? Напишите сюда
+title: "[Идея]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Будем рады любым предложениям — от мелких улучшений интерфейса до новых фич.
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: На какой системе вы пользуетесь YaShuz?
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - Несколько систем
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Что хочется добавить?
+      placeholder: Например, мини-виджет текста песни, импорт плейлиста или горячую клавишу для...
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Зачем это нужно (сценарий использования)
+      placeholder: Часто слушаю музыку в фоне во время работы и хочется...

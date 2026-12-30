@@ -1,0 +1,56 @@
+name: Сообщить о баге
+description: Что-то сломалось, вылетает или работает не так — расскажите, поправим
+title: "[Баг]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо, что помогаете сделать **YaShuz** лучше! Заполните пару полей ниже — так мы сможем быстрее воспроизвести и починить проблему.
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Система и архитектура
+      options:
+        - macOS (Apple Silicon — M1/M2/M3/M4)
+        - macOS (Intel x86_64)
+        - Windows (x86_64)
+        - Linux (.deb — Ubuntu / Debian)
+        - Linux (.rpm — Fedora / openSUSE)
+        - Собрано из исходников
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Версия YaShuz
+      placeholder: например, v1.7.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Что произошло?
+      description: Опишите проблему своими словами — что вы сделали и что пошло не так.
+      placeholder: Нажал на переключение на Яндекс Станцию, появилось уведомление...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести (если повторяется)
+      placeholder: |
+        1. Открыть YaShuz
+        2. Включить трек...
+        3. Нажать...
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Скриншот или лог (по желанию)
+      description: На macOS лог лежит в `~/Library/Application Support/YaShuz/yashuz.log`, на Windows — в `%APPDATA%\YaShuz\`, на Linux — в `~/.config/YaShuz/`.
+      render: text

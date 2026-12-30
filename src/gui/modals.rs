@@ -345,7 +345,7 @@ impl Ctx {
                             });
                         }
                         Ok(devs) => {
-                            let chosen = devs
+                            let Some(chosen) = devs
                                 .iter()
                                 .find(|d| {
                                     let k = d.kind.to_ascii_lowercase();
@@ -354,7 +354,9 @@ impl Ctx {
                                 })
                                 .or_else(|| devs.first())
                                 .cloned()
-                                .unwrap();
+                            else {
+                                return;
+                            };
                             let title = chosen.title.clone();
                             let w2 = w.clone();
                             player.send(yamusic_core::player::Cmd::TransferDevice(
