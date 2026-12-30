@@ -129,7 +129,88 @@ fn mdns_discover() -> HashMap<String, (String, u16)> {
             Err(_) => {}
         }
     }
+    #[cfg(target_os = "macos")]
+    if found.is_empty() {
+        mdns_discover_macos(&mut found);
+    }
     found
+}
+
+/// На macOS системный mDNSResponder через `dns-sd` надёжнее сырого UDP multicast на Wi-Fi интерфейсах.
+#[cfg(target_os = "macos")]
+fn run_dnssd_timeout(args: &[&str], wait_ms: u64) -> String {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+    let Ok(mut child) = Command::new("/usr/bin/dns-sd")
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return String::new();
+    };
+    std::thread::sleep(Duration::from_millis(wait_ms));
+    let _ = child.kill();
+    let mut out = String::new();
+    if let Some(mut stdout) = child.stdout.take() {
+        let _ = stdout.read_to_string(&mut out);
+    }
+    let _ = child.wait();
+    out
+}
+
+#[cfg(target_os = "macos")]
+fn mdns_discover_macos(found: &mut HashMap<String, (String, u16)>) {
+    let browse = run_dnssd_timeout(&["-B", "_yandexio._tcp", "local."], 900);
+    let mut instances = Vec::new();
+    for line in browse.lines() {
+        if let Some(idx) = line.find("_yandexio._tcp.") {
+            let name = line[idx + "_yandexio._tcp.".len()..].trim();
+            if !name.is_empty() && !instances.iter().any(|n| n == name) {
+                instances.push(name.to_string());
+            }
+        }
+    }
+    for inst in instances.into_iter().take(6) {
+        let lookup = run_dnssd_timeout(&["-L", &inst, "_yandexio._tcp", "local."], 700);
+        let mut host = String::new();
+        let mut port: u16 = 1961;
+        let mut dev_id = inst.strip_prefix("YandexIOReceiver-").unwrap_or("").to_string();
+        for line in lookup.lines() {
+            if let Some(at) = line.find("can be reached at ") {
+                let rest = &line[at + "can be reached at ".len()..];
+                if let Some(hp) = rest.split_whitespace().next() {
+                    if let Some((h, p)) = hp.rsplit_once(':') {
+                        host = h.trim_end_matches('.').to_string();
+                        if let Ok(pv) = p.parse::<u16>() {
+                            if pv > 0 {
+                                port = pv;
+                            }
+                        }
+                    }
+                }
+            }
+            for tok in line.split_whitespace() {
+                if let Some(id) = tok.strip_prefix("deviceId=") {
+                    if !id.is_empty() {
+                        dev_id = id.to_string();
+                    }
+                }
+            }
+        }
+        if dev_id.is_empty() || host.is_empty() {
+            continue;
+        }
+        let resolved = run_dnssd_timeout(&["-G", "v4", &host], 600);
+        for line in resolved.lines() {
+            for tok in line.split_whitespace() {
+                if tok.parse::<Ipv4Addr>().is_ok() && !tok.starts_with("127.") {
+                    found.entry(dev_id.clone()).or_insert((tok.to_string(), port));
+                    break;
+                }
+            }
+        }
+    }
 }
 
 fn skip_dns_name(pkt: &[u8], mut off: usize) -> Option<usize> {
