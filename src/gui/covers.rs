@@ -240,6 +240,20 @@ pub(super) struct CoverModel<T> {
 }
 
 /// Сколько строк длинного списка держат обложки.
+const RECENT: usize = 160;
+
+/// Строки с обложками в порядке показа.
+#[derive(Default)]
+pub(super) struct Recent(VecDeque<usize>);
+
+impl Recent {
+    /// Отметить показанную строку и назвать ту, у которой обложку пора убрать.
+    pub fn touch(&mut self, row: usize) -> Option<usize> {
+        self.0.retain(|&r| r != row);
+        self.0.push_back(row);
+        if self.0.len() > RECENT { self.0.pop_front() } else { None }
+    }
+}
 
 /// Запрос обложки. Снятый с очереди забывается, и строка спросит её снова.
 struct Asked<T> {
