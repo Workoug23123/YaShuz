@@ -1,5 +1,0 @@
-cd ~/YaShuz-v1.8.0-tmp
-pbpaste > patch.txt
-head -n 1 patch.txt
-git tag -d v1.8.0 2>/dev/null || true
-git am patch.txt && git tag v1.8.0 && git push origin main v1.8.0

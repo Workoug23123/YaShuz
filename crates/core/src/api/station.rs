@@ -365,7 +365,7 @@ fn send_glagol(token: &str, st: &Station, payload: Value) -> Res<()> {
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(StationCertVerifier { pinned_der }))
         .with_no_client_auth();
-    let connector = Connector::Rustls(Arc::new(tls_cfg));
+    let tls_cfg = Arc::new(tls_cfg);
 
     let mut last_err = "не удалось подключиться к Станции в локальной сети".to_string();
     for ip in &st.ips {
@@ -389,7 +389,7 @@ fn send_glagol(token: &str, st: &Station, payload: Value) -> Res<()> {
                 continue;
             }
         };
-        let mut ws = match tungstenite::client_tls_with_config(req, tcp, None, Some(connector.clone())) {
+        let mut ws = match tungstenite::client_tls_with_config(req, tcp, None, Some(Connector::Rustls(tls_cfg.clone()))) {
             Ok((ws, _)) => ws,
             Err(e) => {
                 last_err = format!("wss {addr}: {e}");
