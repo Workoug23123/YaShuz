@@ -1,6 +1,6 @@
 [package]
 name = "yashuz"
-version = "1.8.0"
+version = "1.8.1"
 edition = "2021"
 rust-version = "1.101"
 license = "GPL-3.0-only"
@@ -91,8 +91,8 @@ i-slint-renderer-skia = { path = "vendor/i-slint-renderer-skia" }
 
 [profile.release]
 opt-level = 3
-lto = "thin"
-codegen-units = 8
+lto = false
+codegen-units = 16
 strip = true
 panic = "abort"
 trim-paths = "object"
