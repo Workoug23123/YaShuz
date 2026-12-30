@@ -1,4 +1,4 @@
-//! Проверка обновлений через релизы GitHub, общая для десктопа и Android.
+//! Проверка обновлений через релизы GitHub.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -23,7 +23,7 @@ pub struct AppInfo<'a> {
 #[derive(Clone, Debug)]
 pub struct Release {
     pub version: String,
-    /// Страница релиза на GitHub (или ссылка на APK для Android).
+    /// Страница релиза на GitHub.
     pub page: String,
     /// Exe: адрес, размер и SHA-256. Нет — обновить можно только руками.
     pub exe: Option<(String, u64, String)>,
@@ -113,7 +113,6 @@ pub fn check(app: AppInfo<'_>) -> Result<Option<Release>, String> {
         return Ok(None);
     }
     let exe_asset = format!("{}.exe", app.name);
-    let apk_asset = format!("{}-arm64-v8a.apk", app.name);
     // На Linux exe не нужен: новый пакет ставится со страницы релиза.
     let assets = v.get("assets").and_then(|a| a.as_array()).filter(|_| cfg!(windows));
     let exe = assets.and_then(|assets| {
@@ -123,17 +122,10 @@ pub fn check(app: AppInfo<'_>) -> Result<Option<Release>, String> {
         let sha = a.get("digest")?.as_str()?.strip_prefix("sha256:")?.to_ascii_lowercase();
         Some((url, size, sha))
     });
-    let apk = v
-        .get("assets")
-        .and_then(|a| a.as_array())
-        .filter(|_| cfg!(target_os = "android"))
-        .and_then(|assets| assets.iter().find(|a| a.get("name").and_then(|n| n.as_str()) == Some(apk_asset.as_str())))
-        .and_then(|a| a.get("browser_download_url")?.as_str());
     Ok(Some(Release {
         version: tag.trim_start_matches('v').to_string(),
         // Страницу откроет браузер системы: адрес из ответа берём, только если это https.
-        page: apk
-            .or_else(|| v.get("html_url").and_then(|u| u.as_str()))
+        page: v.get("html_url").and_then(|u| u.as_str())
             .and_then(crate::api::client::browser_url)
             .unwrap_or_else(|| app.repository.to_string()),
         exe,

@@ -267,7 +267,6 @@ pub fn seal(name: &str, plain: &str) -> Option<String> {
     {
         keyring::store(name, plain).then(|| format!("{IN_KEYRING}{name}"))
     }
-    // Android: config.json и так лежит в личной папке приложения, другим приложениям её не прочесть.
     #[cfg(target_os = "macos")]
     {
         keychain::store(name, plain).then(|| format!("{IN_KEYCHAIN}{name}"))

@@ -10,7 +10,6 @@ repository = "https://github.com/Workoug23123/YaShuz"
 [workspace]
 members = [".", "crates/core"]
 default-members = [".", "crates/core"]
-exclude = ["android"]
 
 [dependencies]
 yamusic-core = { path = "crates/core", features = ["socks"] }

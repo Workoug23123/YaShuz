@@ -39,7 +39,7 @@
 | Платформа | Файл | Как установить |
 |---|---|---|
 | **macOS** (Apple Silicon M1–M4) | `YaShuz-*-aarch64.dmg` | Перетащите `YaShuz.app` в `Программы` (`/Applications`) |
-| **Windows** (64-bit) | `yashuz.exe` или `.zip` | Запустите `yashuz.exe` — установка не требуется |
+| **Windows** (64-bit) | `YaShuz-*-windows-x86_64-setup.exe` | Запустите установщик (создаст ярлыки в Пуск и на рабочем столе) |
 | **Linux** (Ubuntu / Debian) | `yashuz_*_amd64.deb` | `sudo apt install ./yashuz_*_amd64.deb` |
 | **Linux** (Fedora / openSUSE) | `yashuz-*.x86_64.rpm` | `sudo dnf install ./yashuz-*.x86_64.rpm` |
 
