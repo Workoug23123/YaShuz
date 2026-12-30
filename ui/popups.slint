@@ -534,7 +534,7 @@ component QualityItem inherits Rectangle {
 // «Настройки звука»: выбор качества и эквалайзер.
 component SoundSettingsContent inherits Rectangle {
     width: 430px;
-    height: 405px + eq-block.height;
+    height: 447px + eq-block.height;
     property <bool> presets-open;
     in property <length> visible-top;
     in property <length> visible-height;
@@ -647,9 +647,58 @@ component SoundSettingsContent inherits Rectangle {
         }
     }
 
+    // Перевод воспроизведения на Яндекс Станцию / возврат в YaShuz (Ynison)
+    HorizontalLayout {
+        x: 25px;
+        y: 336px;
+        width: 380px;
+        height: 34px;
+        spacing: 8px;
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 17px;
+            border-width: 1px;
+            border-color: station-ta.has-hover ? Theme.controls-color-primary-default-enabled : Theme.outline-color-primary-disabled;
+            background: station-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+            animate background, border-color { duration: App.motion ? 140ms : 0ms; }
+            Label {
+                text: T.t("На Яндекс Станцию");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-size: Theme.font-size-label-s;
+                font-weight: 500;
+                color: Theme.controls-color-primary-text-enabled-variant;
+            }
+            station-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { App.setting("yandex-station"); }
+            }
+        }
+        Rectangle {
+            width: 136px;
+            border-radius: 17px;
+            border-width: 1px;
+            border-color: claim-ta.has-hover ? Theme.controls-color-secondary-outline-hovered-stroke : Theme.outline-color-primary-disabled;
+            background: claim-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+            animate background, border-color { duration: App.motion ? 140ms : 0ms; }
+            Label {
+                text: T.t("Вернуть сюда");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-size: Theme.font-size-label-s;
+                font-weight: 500;
+                color: Theme.controls-color-primary-text-enabled-variant;
+            }
+            claim-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { App.setting("yandex-station-claim"); }
+            }
+        }
+    }
+
     Label {
         x: 25px;
-        y: 351px;
+        y: 393px;
         text: T.t("Эквалайзер");
         font-size: Theme.font-size-label-l;
         font-weight: 500;
@@ -657,7 +706,7 @@ component SoundSettingsContent inherits Rectangle {
     }
     Rectangle {
         x: 373px;
-        y: 353px;
+        y: 395px;
         width: 32px;
         height: 20px;
         border-radius: 10px;
@@ -682,7 +731,7 @@ component SoundSettingsContent inherits Rectangle {
 
     // Как у оригинала: выключенный эквалайзер сворачивается за 0,2 с, окно становится ниже.
     eq-block := Rectangle {
-        y: 377px;
+        y: 419px;
         height: App.eq-on ? 259px : 0;
         clip: true;
         opacity: App.eq-on ? 1 : 0;

@@ -25,6 +25,8 @@ fn yashuz_en(s: &str) -> Option<&'static str> {
         "Промотать вперёд" => Some("Seek forward"),
         "Проверяем…" => Some("Checking…"),
         "Открыть трек" => Some("Open track"),
+        "На Яндекс Станцию" => Some("Cast to Yandex Station"),
+        "Вернуть сюда" => Some("Play here"),
         _ => None,
     }
 }

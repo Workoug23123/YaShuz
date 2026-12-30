@@ -326,6 +326,80 @@ impl Ctx {
                 app.set_playback_speed(label.clone().into());
                 self.toast(format!("Скорость воспроизведения: {label}"));
             }
+            "yandex-station" => {
+                let Some(token) = self.st.borrow().cfg.token.clone() else {
+                    self.toast("Сначала войдите в аккаунт Яндекса");
+                    return;
+                };
+                self.toast("Ищем Яндекс Станцию и устройства…");
+                let player = self.player.clone();
+                let w = self.ui.clone();
+                std::thread::spawn(move || {
+                    let my_id = yamusic_core::api::ynison::device_id();
+                    match yamusic_core::api::ynison::devices(&token, &my_id) {
+                        Ok(devs) if devs.is_empty() => {
+                            let _ = slint::invoke_from_event_loop(move || {
+                                if let Some(ui) = w.upgrade() {
+                                    ui.global::<App>().set_toast("Яндекс Станция и другие устройства не найдены в сети".into());
+                                }
+                            });
+                        }
+                        Ok(devs) => {
+                            let chosen = devs
+                                .iter()
+                                .find(|d| {
+                                    let k = d.kind.to_ascii_lowercase();
+                                    let t = d.title.to_lowercase();
+                                    k.contains("speaker") || k.contains("station") || t.contains("станц") || t.contains("station")
+                                })
+                                .or_else(|| devs.first())
+                                .cloned()
+                                .unwrap();
+                            let title = chosen.title.clone();
+                            let w2 = w.clone();
+                            player.send(yamusic_core::player::Cmd::TransferDevice(
+                                Some(chosen.id),
+                                Box::new(move |res| {
+                                    let msg = match res {
+                                        Ok(()) => format!("Переведено на {title}"),
+                                        Err(e) => format!("Не удалось перевести на {title}: {e}"),
+                                    };
+                                    let _ = slint::invoke_from_event_loop(move || {
+                                        if let Some(ui) = w2.upgrade() {
+                                            ui.global::<App>().set_toast(msg.into());
+                                        }
+                                    });
+                                }),
+                            ));
+                        }
+                        Err(e) => {
+                            let msg = format!("Ошибка поиска устройств: {e}");
+                            let _ = slint::invoke_from_event_loop(move || {
+                                if let Some(ui) = w.upgrade() {
+                                    ui.global::<App>().set_toast(msg.into());
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+            "yandex-station-claim" => {
+                let w = self.ui.clone();
+                self.player.send(yamusic_core::player::Cmd::TransferDevice(
+                    None,
+                    Box::new(move |res| {
+                        let msg = match res {
+                            Ok(()) => "Воспроизведение возвращено в YaShuz".to_string(),
+                            Err(e) => format!("Не удалось забрать воспроизведение: {e}"),
+                        };
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(ui) = w.upgrade() {
+                                ui.global::<App>().set_toast(msg.into());
+                            }
+                        });
+                    }),
+                ));
+            }
             "sleep-timer" => {
                 let label = super::shell::cycle_sleep_timer(&self.player);
                 app.set_sleep_timer_label(label.clone().into());

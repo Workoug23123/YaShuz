@@ -36,6 +36,11 @@ jobs:
         run: |
           cargo install --locked cargo-deb cargo-generate-rpm
 
+      - name: Выравнивание prettyplease/syn для bindgen 0.73
+        run: |
+          cargo update -p syn@3.0.10 -p proc-macro2 || true
+          cargo update -p prettyplease --precise 0.3.2 || true
+
       - name: Сборка Release (x86_64-unknown-linux-gnu)
         run: cargo build --release
 

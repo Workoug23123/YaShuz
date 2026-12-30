@@ -24,6 +24,11 @@ jobs:
       - name: Кэш Cargo и target
         uses: Swatinem/rust-cache@v2
 
+      - name: Выравнивание prettyplease/syn для bindgen 0.73
+        run: |
+          cargo update -p syn@3.0.10 -p proc-macro2 || true
+          cargo update -p prettyplease --precise 0.3.2 || true
+
       - name: Сборка Release (x86_64-pc-windows-msvc)
         run: cargo build --release --target x86_64-pc-windows-msvc
 
