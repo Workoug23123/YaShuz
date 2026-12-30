@@ -60,6 +60,10 @@ pub struct Config {
     pub download_flac: bool,
     /// Громкость в децибелах, а не квадратом положения ползунка.
     pub log_volume: bool,
+    /// Выравнивание громкости треков по EBU R128 (-14 LUFS) без сжатия динамики.
+    pub normalize_loudness: bool,
+    /// Показывать текущую строку синхронного текста в Menu Bar на macOS.
+    pub menubar_lyrics: bool,
     /// Блоки главной и «Книг и подкастов», которые скрыл пользователь.
     pub hidden_blocks: Vec<HiddenBlock>,
     /// Раз в полчаса спрашивать GitHub о новой версии.
@@ -135,6 +139,8 @@ impl Default for Config {
             download_dir: String::new(),
             download_flac: false,
             log_volume: cfg!(target_os = "macos"),
+            normalize_loudness: true,
+            menubar_lyrics: true,
             hidden_blocks: Vec::new(),
             check_updates: true,
             update_notify_only: false,

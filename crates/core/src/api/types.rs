@@ -79,7 +79,6 @@ pub struct Track {
     pub duration_ms: u64,
     pub cover: Option<String>,
     /// Фото без фона, выпущенное к самому релизу (`cutoutCover` трека); есть не у всех.
-    #[cfg_attr(target_os = "android", allow(dead_code))]
     pub cutout: Option<String>,
     pub explicit: bool,
     pub lyrics: bool,
@@ -92,9 +91,11 @@ pub struct Track {
     pub position: Option<u32>,
     /// Пакет волны, из которого пришёл трек: с ним уходит фидбек по этому треку.
     pub batch_id: String,
-    /// Оттенок и энергия трека: по ним «Моя волна» на телефоне красит фон.
-    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    /// Оттенок и энергия трека (palette / energy).
+    #[allow(dead_code)]
     pub mood: Option<Mood>,
+    /// Громкость трека по EBU R128 из API Яндекса: `(integrated_lufs, true_peak_db)`.
+    pub r128: Option<(f32, f32)>,
     /// `type` трека: music, podcast-episode, audiobook, fairy-tale… Пусто — music.
     pub kind: String,
     /// Первый трек тома в альбоме из нескольких томов: номер диска для заголовка «Диск N».
@@ -117,6 +118,13 @@ pub struct Mood {
 }
 
 impl Track {
+    /// Линейный множитель выравнивания громкости (EBU R128 -> -14 LUFS) с защитой от клиппинга по True Peak.
+    pub fn replay_gain(&self) -> f32 {
+        let Some((i, tp)) = self.r128 else { return 1.0 };
+        let db = (-14.0 - i).min(-1.0 - tp).clamp(-12.0, 6.0);
+        10f32.powf(db / 20.0)
+    }
+
     /// Проверить трек фильтром списка; `query` уже в нижнем регистре.
     pub fn matches(&self, query: &str) -> bool {
         query.is_empty() || self.title.to_lowercase().contains(query) || self.artists.to_lowercase().contains(query)
@@ -651,6 +659,11 @@ pub fn parse_track(v: &Value) -> Option<Track> {
         position: album.and_then(|a| a.pointer("/trackPosition/index")).and_then(|y| y.as_u64()).map(|y| y as u32),
         batch_id: String::new(),
         mood: mood_of(v),
+        r128: v.get("r128").and_then(|r| {
+            let i = r.get("i")?.as_f64()? as f32;
+            let tp = r.get("tp").and_then(|x| x.as_f64()).unwrap_or(0.0) as f32;
+            (i.is_finite() && tp.is_finite() && (-60.0..=0.0).contains(&i)).then_some((i, tp))
+        }),
         kind: str_of(v, "type"),
         disk: None,
         pub_date: v.get("pubDate").and_then(Value::as_str).and_then(local_day),

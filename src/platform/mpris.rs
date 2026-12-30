@@ -141,8 +141,12 @@ async fn follow(server: &Server, player: &Player) {
         let _ = server.set_loop_status(loop_status(s.repeat)).await;
         let _ = server.set_shuffle(s.shuffle).await;
         server.set_position(time(s.position));
-        let expected = last.map(|(at, pos)| if s.playing { pos + at.elapsed().as_secs_f32() } else { pos });
-        if expected.is_some_and(|e| (e - s.position).abs() > 2.0) {
+        let jumped = last.is_some_and(|(at, pos)| {
+            let elapsed = at.elapsed().as_secs_f32();
+            let expected = if s.playing { pos + elapsed } else { pos };
+            (expected - s.position).abs() > 2.0 || (s.playing && (s.speed - 1.0).abs() > 0.05 && elapsed >= 2.0)
+        });
+        if jumped {
             let _ = server.seeked(time(s.position)).await;
         }
         last = Some((Instant::now(), s.position));

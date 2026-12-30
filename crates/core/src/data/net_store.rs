@@ -206,7 +206,7 @@ impl Net {
 
     /// None — ещё грузится.
     pub fn get(&self, key: &str) -> Option<Result<Arc<Data>, String>> {
-        let mut st = self.store.lock().unwrap();
+        let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(s) = st.get_mut(key) {
             s.at = Instant::now();
             return s.data.clone();
@@ -225,11 +225,11 @@ impl Net {
 
     /// Есть ли ключ в кэше (загружен или грузится), без запроса.
     pub fn peek(&self, key: &str) -> Option<()> {
-        self.store.lock().unwrap().contains_key(key).then_some(())
+        self.store.lock().unwrap_or_else(|e| e.into_inner()).contains_key(key).then_some(())
     }
 
     pub fn refresh(&self, key: &str) {
-        let mut st = self.store.lock().unwrap();
+        let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
         match st.get_mut(key) {
             Some(s) if s.loading => { s.refresh_again = true; return; }
             Some(s) => s.loading = true,
@@ -246,7 +246,7 @@ impl Net {
 
     /// Выкинуть ключ из кэша: при следующем открытии загрузится заново.
     pub fn forget(&self, key: &str) {
-        self.store.lock().unwrap().remove(key);
+        self.store.lock().unwrap_or_else(|e| e.into_inner()).remove(key);
     }
 
     pub fn dislike_saved(&self, track: &Track) {
@@ -256,7 +256,7 @@ impl Net {
     }
 
     fn update_likes(&self, track: &Track, liked: bool, toggled_like: bool) {
-        let mut store = self.store.lock().unwrap();
+        let mut store = self.store.lock().unwrap_or_else(|e| e.into_inner());
         for key in ["likes", "collection"] {
             if store.get(key).is_some_and(|s| !s.loading && matches!(s.data, Some(Err(_)))) {
                 store.remove(key);
@@ -290,7 +290,7 @@ impl Net {
         (self.notify)();
         if refill {
             if let Ok((count, tracks)) = self.api.collection_likes() {
-                let mut store = self.store.lock().unwrap();
+                let mut store = self.store.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(Data::Collection(c)) = store.get_mut("collection").and_then(Slot::edit) {
                     c.likes_count = count;
                     c.likes_preview = tracks;
@@ -312,7 +312,7 @@ impl Net {
                     auth_failed.store(true, Ordering::Release);
                 }
             }
-            let mut st = store.lock().unwrap();
+            let mut st = store.lock().unwrap_or_else(|e| e.into_inner());
             let slot = st.entry(key.clone()).or_insert(Slot { data: None, loading: true, refresh_again: false, at: Instant::now() });
             if std::mem::take(&mut slot.refresh_again) { continue; }
             match (&slot.data, res) {
@@ -327,7 +327,7 @@ impl Net {
     }
 
     pub fn say(&self, msg: impl Into<String>) {
-        *self.toast.lock().unwrap() = Some((msg.into(), Instant::now()));
+        *self.toast.lock().unwrap_or_else(|e| e.into_inner()) = Some((msg.into(), Instant::now()));
         (self.notify)();
     }
 
@@ -373,7 +373,7 @@ impl Net {
         std::thread::spawn(move || match me.api.clear_search_history(&me.uid) {
             Ok(()) => {
                 {
-                    let mut store = me.store.lock().unwrap();
+                    let mut store = me.store.lock().unwrap_or_else(|e| e.into_inner());
                     if let Some(Data::SearchLanding(l)) = store.get_mut("search-landing").and_then(Slot::edit) {
                         l.history.clear();
                     }

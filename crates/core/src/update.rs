@@ -113,13 +113,33 @@ pub fn check(app: AppInfo<'_>) -> Result<Option<Release>, String> {
         return Ok(None);
     }
     let exe_asset = format!("{}.exe", app.name);
-    // На Linux exe не нужен: новый пакет ставится со страницы релиза.
-    let assets = v.get("assets").and_then(|a| a.as_array()).filter(|_| cfg!(windows));
+    // На Linux пакет ставится через .deb/.rpm со страницы релиза; на macOS и Windows умеем ставить сами.
+    let assets = v.get("assets").and_then(|a| a.as_array()).filter(|_| cfg!(windows) || cfg!(target_os = "macos"));
     let exe = assets.and_then(|assets| {
-        let a = assets.iter().find(|a| a.get("name").and_then(|n| n.as_str()) == Some(exe_asset.as_str()))?;
+        let a = if cfg!(target_os = "macos") {
+            assets.iter().find(|a| {
+                a.get("name").and_then(|n| n.as_str()).is_some_and(|n| {
+                    if cfg!(target_arch = "aarch64") {
+                        n.ends_with("-aarch64.dmg")
+                    } else {
+                        n.ends_with(".dmg")
+                    }
+                })
+            })
+        } else {
+            assets
+                .iter()
+                .find(|a| a.get("name").and_then(|n| n.as_str()).is_some_and(|n| n.ends_with("-setup.exe")))
+                .or_else(|| assets.iter().find(|a| a.get("name").and_then(|n| n.as_str()) == Some(exe_asset.as_str())))
+        }?;
         let url = crate::api::client::browser_url(a.get("browser_download_url")?.as_str()?)?;
         let size = a.get("size")?.as_u64()?;
-        let sha = a.get("digest")?.as_str()?.strip_prefix("sha256:")?.to_ascii_lowercase();
+        let sha = a
+            .get("digest")
+            .and_then(|d| d.as_str())
+            .and_then(|d| d.strip_prefix("sha256:"))
+            .map(|s| s.to_ascii_lowercase())
+            .unwrap_or_default();
         Some((url, size, sha))
     });
     Ok(Some(Release {

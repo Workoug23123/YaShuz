@@ -112,6 +112,10 @@ impl Decoded {
         if !d.decode_next() {
             return Err("в треке нет звука".into());
         }
+        if d.bits_per_sample.is_none() {
+            let p = d.decoder.codec_params();
+            d.bits_per_sample = p.bits_per_sample.or(p.bits_per_coded_sample);
+        }
         Ok(d)
     }
 

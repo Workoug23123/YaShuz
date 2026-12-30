@@ -95,8 +95,9 @@ pub fn spawn(player: Player, on_event: impl Fn(Event) + Send + 'static) {
             }
 
             let jumped = last_pos_sync.is_none_or(|(at, prev)| {
-                let expected = if s.playing { prev + at.elapsed().as_secs_f32() } else { prev };
-                (s.position - expected).abs() > 1.5
+                let elapsed = at.elapsed().as_secs_f32();
+                let expected = if s.playing { prev + elapsed } else { prev };
+                (s.position - expected).abs() > 1.5 || (s.playing && (s.speed - 1.0).abs() > 0.05 && elapsed >= 2.0)
             });
 
             if last_playing != Some(s.playing) || jumped {

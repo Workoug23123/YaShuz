@@ -172,10 +172,16 @@ impl Engine {
 
     pub(super) fn gain(&self) -> f32 {
         let v = self.volume;
-        match self.loudness {
+        let base = match self.loudness {
             Loudness::Square => v * v,
             Loudness::Decibels if v <= 0.0 => 0.0,
             Loudness::Decibels => 10f32.powf((v - 1.0) * 50.0 / 20.0),
+        };
+        if self.normalize_loudness {
+            let rg = self.q.current.as_ref().map_or(1.0, |t| t.replay_gain());
+            (base * rg).min(1.5)
+        } else {
+            base
         }
     }
 
@@ -205,7 +211,7 @@ impl Engine {
             (Some(next), Some((key, _))) => key.matches(&next.id),
             _ => false,
         };
-        let fade = self.crossfade.as_secs_f32();
+        let fade = self.crossfade.as_secs_f32() * self.speed.clamp(0.5, 2.0);
         let duration = self.sh().duration;
         next_ready && duration > 3.0 * fade && duration - self.pos() <= fade
     }

@@ -46,7 +46,7 @@ impl Engine {
         {
             let mut s = self.sh();
             s.track_generation = self.gen;
-            s.disliked = self.dislikes.lock().unwrap().contains(&t.id);
+            s.disliked = self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).contains(&t.id);
             s.track = Some(t.clone());
             s.position = 0.0;
             s.duration = t.duration_ms as f32 / 1000.0;
@@ -79,7 +79,7 @@ impl Engine {
 
     pub(super) fn prefetch_next(&mut self) {
         let near_end = {
-            let s = self.shared.lock().unwrap();
+            let s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
             s.duration > 0.0 && s.duration - s.position <= 45.0
         };
         if !near_end {

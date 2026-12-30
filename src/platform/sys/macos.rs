@@ -323,20 +323,28 @@ pub fn claim_instance() -> bool {
     true
 }
 
-pub fn wake_existing() {
+pub fn send_command(cmd: &str) -> bool {
     use std::io::Write;
     if let Ok(mut s) = UnixStream::connect(socket_path()) {
-        let _ = s.write_all(b"show");
+        return s.write_all(cmd.as_bytes()).is_ok();
     }
+    false
 }
 
-pub fn on_wake(f: impl Fn() + Send + 'static) {
+pub fn wake_existing() {
+    let _ = send_command("show");
+}
+
+pub fn on_wake(f: impl Fn(String) + Send + 'static) {
     let Some(listener) = LISTENER.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
     std::thread::spawn(move || {
         for mut s in listener.incoming().flatten() {
-            let mut buf = [0u8; 4];
-            if s.read(&mut buf).is_ok_and(|n| n > 0) {
-                f();
+            let mut buf = [0u8; 64];
+            if let Ok(n) = s.read(&mut buf) {
+                if n > 0 {
+                    let cmd = String::from_utf8_lossy(&buf[..n]).trim().to_ascii_lowercase();
+                    f(if cmd.is_empty() { "show".into() } else { cmd });
+                }
             }
         }
     });

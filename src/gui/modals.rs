@@ -324,7 +324,7 @@ impl Ctx {
                     0.75
                 };
                 self.player.send(yamusic_core::player::Cmd::Speed(next));
-                let label = format!("{next:.2}×").replace(".00×", ".0×").replace("50×", "5×");
+                let label = super::format_speed(next);
                 app.set_playback_speed(label.clone().into());
                 self.toast(format!("Скорость воспроизведения: {label}"));
             }
@@ -333,15 +333,85 @@ impl Ctx {
                     self.toast("Сначала войдите в аккаунт Яндекса");
                     return;
                 };
-                self.toast("Ищем Яндекс Станцию и устройства…");
+                let st_state = self.player.state();
+                let track_id = st_state.track.as_ref().map(|t| t.id.clone());
+                let pos_secs = st_state.position;
+                let was_playing = st_state.playing;
+                self.toast("Ищем Яндекс Станцию в сети…");
                 let player = self.player.clone();
                 std::thread::spawn(move || {
+                    static LAST_STATION: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
                     static LAST_DEVICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+                    // 1) Сначала прямой локальный протокол Яндекс Станций (Glagol API):
+                    // находит все колонки аккаунта даже в режиме ожидания (когда Ynison их не видит).
+                    let mut glagol_note: Option<String> = None;
+                    match yamusic_core::api::station::discover(&token) {
+                        Ok(stations) if !stations.is_empty() => {
+                            let local: Vec<_> = stations.iter().filter(|s| !s.ips.is_empty()).cloned().collect();
+                            if local.is_empty() {
+                                glagol_note = Some(format!(
+                                    "Станция «{}» найдена в аккаунте, но сейчас офлайн",
+                                    stations[0].name
+                                ));
+                            } else if let Some(tid) = track_id.as_deref() {
+                                let mut last = LAST_STATION.lock().unwrap_or_else(|e| e.into_inner());
+                                let idx = last
+                                    .as_deref()
+                                    .and_then(|id| local.iter().position(|s| s.id == id))
+                                    .map_or(0, |i| (i + 1) % local.len());
+                                let chosen = local[idx].clone();
+                                *last = Some(chosen.id.clone());
+                                drop(last);
+
+                                match yamusic_core::api::station::play_track(&token, &chosen, tid, pos_secs) {
+                                        Ok(()) => {
+                                            if was_playing {
+                                                player.send(yamusic_core::player::Cmd::PlayPause);
+                                            }
+                                            let count = local.len();
+                                            let msg = if count > 1 {
+                                                format!("Играет на {} ({}/{count})", chosen.name, idx + 1)
+                                            } else {
+                                                format!("Играет на {}", chosen.name)
+                                            };
+                                            let _ = slint::invoke_from_event_loop(move || {
+                                                super::with_ctx(move |c| c.toast(msg));
+                                            });
+                                            return;
+                                        }
+                                        Err(e) => {
+                                            yamusic_core::config::log(format!("glagol {}: {e}", chosen.name));
+                                            glagol_note = Some(format!(
+                                                "Станция «{}» найдена, но недоступна в локальной сети (проверьте общий Wi-Fi)",
+                                                chosen.name
+                                            ));
+                                        }
+                                    }
+                            } else {
+                                let msg = format!(
+                                    "Найдена Станция «{}» — включите трек, чтобы перевести его на колонку",
+                                    local[0].name
+                                );
+                                let _ = slint::invoke_from_event_loop(move || {
+                                    super::with_ctx(move |c| c.toast(msg));
+                                });
+                                return;
+                            }
+                        }
+                        Ok(_) => {}
+                        Err(e) => yamusic_core::config::log(format!("glagol discover: {e}")),
+                    }
+
+                    // 2) Fallback: облачный Ynison (телефон, ТВ, другой ПК или активная колонка).
                     let my_id = yamusic_core::api::ynison::device_id();
                     match yamusic_core::api::ynison::devices(&token, &my_id) {
                         Ok(devs) if devs.is_empty() => {
-                            let _ = slint::invoke_from_event_loop(|| {
-                                super::with_ctx(|c| c.toast("Яндекс Станция и другие устройства не найдены в сети"));
+                            let msg = glagol_note.unwrap_or_else(|| {
+                                "Яндекс Станция и другие устройства не найдены в сети".to_string()
+                            });
+                            let _ = slint::invoke_from_event_loop(move || {
+                                super::with_ctx(move |c| c.toast(msg));
                             });
                         }
                         Ok(devs) => {
@@ -353,10 +423,17 @@ impl Ctx {
                                     k.contains("speaker")
                                         || k.contains("station")
                                         || k.contains("smart")
+                                        || k.contains("tv")
                                         || t.contains("станц")
                                         || t.contains("алис")
                                         || t.contains("колонк")
                                         || t.contains("station")
+                                        || t.contains("яндекс")
+                                        || t.contains("yandex")
+                                        || t.contains("миди")
+                                        || t.contains("дуо")
+                                        || t.contains("мини")
+                                        || t.contains("лайт")
                                 })
                                 .cloned()
                                 .collect();
@@ -388,7 +465,7 @@ impl Ctx {
                             ));
                         }
                         Err(e) => {
-                            let msg = format!("Ошибка поиска устройств: {e}");
+                            let msg = glagol_note.unwrap_or_else(|| format!("Ошибка поиска устройств: {e}"));
                             let _ = slint::invoke_from_event_loop(move || {
                                 super::with_ctx(move |c| c.toast(msg));
                             });
@@ -397,6 +474,16 @@ impl Ctx {
                 });
             }
             "yandex-station-claim" => {
+                // Если музыка играла на локальной Станции — мягко останавливаем её в фоне.
+                if let Some(token) = self.st.borrow().cfg.token.clone() {
+                    std::thread::spawn(move || {
+                        if let Ok(stations) = yamusic_core::api::station::discover(&token) {
+                            for st in stations.into_iter().filter(|s| !s.ips.is_empty()).take(3) {
+                                let _ = yamusic_core::api::station::stop(&token, &st);
+                            }
+                        }
+                    });
+                }
                 self.player.send(yamusic_core::player::Cmd::TransferDevice(
                     None,
                     Box::new(move |res| {
@@ -511,6 +598,21 @@ impl Ctx {
                 self.player.send(Cmd::Loudness(if on { Loudness::Decibels } else { Loudness::Square }));
                 let mut st = self.st.borrow_mut();
                 st.cfg.log_volume = on;
+                st.cfg.save();
+            }
+            "normalize-loudness" => {
+                let on = !app.get_normalize_loudness();
+                app.set_normalize_loudness(on);
+                self.player.send(Cmd::Normalize(on));
+                let mut st = self.st.borrow_mut();
+                st.cfg.normalize_loudness = on;
+                st.cfg.save();
+            }
+            "menubar-lyrics" => {
+                let on = !app.get_menubar_lyrics();
+                app.set_menubar_lyrics(on);
+                let mut st = self.st.borrow_mut();
+                st.cfg.menubar_lyrics = on;
                 st.cfg.save();
             }
             "crossfade" => {

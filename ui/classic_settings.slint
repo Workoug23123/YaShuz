@@ -289,6 +289,18 @@ export component ClassicSettings inherits Rectangle {
                         clicked => { App.setting("log-volume"); }
                     }
                     SwitchItem {
+                        title: T.t("Выравнивание громкости (EBU R128)");
+                        desc: T.t("Один комфортный уровень треков без сжатия динамики");
+                        on: App.normalize-loudness;
+                        clicked => { App.setting("normalize-loudness"); }
+                    }
+                    if App.is-macos: SwitchItem {
+                        title: T.t("Текст песни в строке меню");
+                        desc: T.t("Показывать текущую строку синхронного текста в Menu Bar");
+                        on: App.menubar-lyrics;
+                        clicked => { App.setting("menubar-lyrics"); }
+                    }
+                    SwitchItem {
                         title: T.t("Плавный переход между треками");
                         desc: T.t("Конец трека затихает, а следующий звучит поверх него");
                         on: App.crossfade;

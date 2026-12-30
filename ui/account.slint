@@ -481,7 +481,7 @@ export component SettingsPage inherits Rectangle {
             }
             SettingItem {
                 title: T.t("Таймер сна");
-                desc: App.sleep-timer-label != "" ? App.sleep-timer-label : T.t("Выключен · нажмите, чтобы задать (15 / 30 / 60 мин)");
+                desc: App.sleep-timer-label != "" ? App.sleep-timer-label : T.t("Выключен · нажмите, чтобы задать (15 / 30 / 60 мин или до конца трека)");
                 clicked => { App.setting("sleep-timer"); }
             }
             SettingItem { title: T.t("Очистить память"); clicked => { App.setting("clear"); } }
@@ -526,6 +526,20 @@ export component SettingsPage inherits Rectangle {
                 title: T.t("Эквалайзер");
                 desc: App.eq-on ? T.t("Включен") : T.t("Выключен");
                 clicked => { App.eq-open = true; }
+            }
+            SettingItem {
+                title: T.t("Выравнивание громкости (EBU R128)");
+                desc: T.t("Один комфортный уровень треков без сжатия динамики");
+                toggle: true;
+                on: App.normalize-loudness;
+                clicked => { App.setting("normalize-loudness"); }
+            }
+            if App.is-macos: SettingItem {
+                title: T.t("Текст песни в строке меню");
+                desc: T.t("Показывать текущую строку синхронного текста в Menu Bar");
+                toggle: true;
+                on: App.menubar-lyrics;
+                clicked => { App.setting("menubar-lyrics"); }
             }
             VerticalLayout {
                 spacing: 16px;
@@ -715,6 +729,33 @@ export component LoginScreen inherits Rectangle {
     animate appear { duration: App.motion ? 280ms : 0ms; easing: ease-out; }
     TouchArea { }
 
+    // Быстрое переключение темы прямо на экране входа
+    Rectangle {
+        x: parent.width - self.width - 24px;
+        y: 24px;
+        width: 40px;
+        height: 40px;
+        border-radius: 20px;
+        border-width: 1px;
+        border-color: Theme.dark ? #ffffff1a : #00000014;
+        background: ls-theme-ta.has-hover
+            ? (Theme.dark ? #ffffff20 : #00000012)
+            : (Theme.dark ? #14151bcc : #ffffffcc);
+        animate background { duration: App.motion ? 150ms : 0ms; }
+        Image {
+            x: 10px;
+            y: 10px;
+            width: 20px;
+            height: 20px;
+            source: Theme.dark ? Icons.id-appearance : Icons.id-dark;
+            colorize: root.ink;
+        }
+        ls-theme-ta := TouchArea {
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { App.account-action(Theme.dark ? "theme:light" : "theme:dark"); }
+        }
+    }
+
     card-shell := Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2 + (1 - root.appear) * 14px;
@@ -784,6 +825,10 @@ export component LoginScreen inherits Rectangle {
                     font-size: 30px;
                     font-weight: 700;
                     color: root.ink2;
+                }
+                if App.login-code != "": TouchArea {
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { App.login-copy(); }
                 }
                 if App.login-code != "": HorizontalLayout {
                     alignment: center;

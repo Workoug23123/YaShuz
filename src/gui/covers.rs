@@ -104,6 +104,9 @@ impl Images {
         }) {
             inner.tick = next_tick;
             inner.lru.push_back((url.to_owned(), px, next_tick));
+            if inner.lru.len() > inner.count * 4 + 128 {
+                Self::compact_lru(&mut inner);
+            }
             drop(inner);
             f(&image);
             return;

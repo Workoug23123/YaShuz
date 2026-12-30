@@ -127,9 +127,10 @@ pub enum Cmd {
     Speed(f32),
     ReopenOutput,
     /// Уровень мультимедиа на телефоне. Звук уже регулирует сама система.
-    #[cfg(any(target_os = "android", test))]
+    #[cfg(test)]
     SystemVolume(i32, i32),
     Loudness(Loudness),
+    Normalize(bool),
     LikeTrack(Track, Option<LikeCompleted>),
     Dislike(Option<LikeCompleted>),
     /// Дизлайк трека из меню или снять его, если уже стоит; трек не пропускается.
@@ -237,12 +238,12 @@ impl Player {
     pub fn send(&self, c: Cmd) {
         match &c {
             Cmd::Login(_) => {
-                let mut s = self.shared.lock().unwrap();
+                let mut s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
                 s.status = Status::Connecting;
                 s.error = None;
             }
             Cmd::Logout => {
-                let mut s = self.shared.lock().unwrap();
+                let mut s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
                 s.status = Status::LoggedOut;
                 s.error = None;
             }
@@ -260,7 +261,7 @@ impl Player {
 
     /// Сразу запоминаем выбранное время, иначе бегунок на миг вернётся к старой позиции.
     pub fn seek(&self, seconds: f32) -> Option<f32> {
-        let mut s = self.shared.lock().unwrap();
+        let mut s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
         if !seconds.is_finite() || s.loading || s.track.is_none() || s.duration <= 0.0 {
             return None;
         }
@@ -273,14 +274,14 @@ impl Player {
     }
 
     pub fn state(&self) -> Shared {
-        self.shared.lock().unwrap().clone()
+        self.shared.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub fn is_liked(&self, id: &str) -> bool {
-        self.likes.lock().unwrap().contains(id)
+        self.likes.lock().unwrap_or_else(|e| e.into_inner()).contains(id)
     }
 
     pub fn is_disliked(&self, id: &str) -> bool {
-        self.dislikes.lock().unwrap().contains(id)
+        self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).contains(id)
     }
 }

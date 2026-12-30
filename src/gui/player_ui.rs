@@ -134,7 +134,10 @@ impl Ctx {
             self.refresh_token_if_needed();
         }
         if app.get_page() == Page::Settings {
-            app.set_discord_status(self.platform.discord_status().into());
+            let ds = self.platform.discord_status();
+            if app.get_discord_status().as_str() != ds {
+                app.set_discord_status(ds.into());
+            }
         }
         // Ошибка плеера — тостом, иначе сбой проходит молча: одно и то же сообщение один раз.
         if let Some((e, _)) = &s.error {
@@ -205,7 +208,9 @@ impl Ctx {
             self.st.borrow_mut().lyrics.track = tid;
             self.reset_lyrics();
         }
-        self.update_lyric_current(s.position);
+        if !self.st.borrow().lyrics.lines.is_empty() {
+            self.update_lyric_current(s.position);
+        }
         if app.get_fullscreen() && app.get_fs_mode() == 2 {
             self.sync_lyrics();
         }

@@ -25,6 +25,16 @@ fn main() -> Result<(), slint::PlatformError> {
     platform::init_config();
     log_panics();
     platform::init_process();
+    // Быстрые CLI-команды для Apple Shortcuts, Raycast и глобальных хоткеев без переключения фокуса:
+    // yashuz play | pause | toggle | next | prev | like | dislike | mute | show
+    #[cfg(not(windows))]
+    if let Some(cmd) = std::env::args().nth(1) {
+        let lower = cmd.to_ascii_lowercase();
+        if matches!(lower.as_str(), "play" | "pause" | "toggle" | "next" | "prev" | "like" | "dislike" | "mute" | "show") {
+            let _ = platform::sys::send_command(&lower);
+            return Ok(());
+        }
+    }
     // После обновления старая версия ещё закрывается: ждём её до 15 секунд.
     let after_update = std::env::args().any(|a| a == platform::update::AFTER_UPDATE);
     let mut claimed = platform::sys::claim_instance();

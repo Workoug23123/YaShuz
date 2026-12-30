@@ -271,9 +271,11 @@ fn run(
 
         let dur = effective_duration(&s);
         let dur_changed = (dur - last_duration).abs() > 0.5;
-        let expected = last_pos
-            .map(|(at, pos)| if s.playing { pos + at.elapsed().as_secs_f32() } else { pos });
-        let jumped = expected.is_some_and(|e| (e - s.position).abs() > 1.5);
+        let jumped = last_pos.is_some_and(|(at, pos)| {
+            let elapsed = at.elapsed().as_secs_f32();
+            let expected = if s.playing { pos + elapsed } else { pos };
+            (expected - s.position).abs() > 1.5 || (s.playing && (s.speed - 1.0).abs() > 0.05 && elapsed >= 2.0)
+        });
 
         if s.track.is_some() && dur > 0.0 && (track_changed || status_changed || dur_changed || jumped)
         {

@@ -376,7 +376,7 @@ fn check_updates(weak: &slint::Weak<AppWindow>) {
         app.set_update_failed(res.is_err());
         let status = match res {
             Ok(Some(r)) => {
-                app.set_update_can_install(cfg!(windows) && r.exe.is_some());
+                app.set_update_can_install((cfg!(windows) || cfg!(target_os = "macos")) && r.exe.is_some());
                 app.set_update_version(r.version.clone().into());
                 let status = format!("Проверено в {time}: доступна версия {}", r.version);
                 UPDATE.with(|u| *u.borrow_mut() = Some(r));
@@ -430,7 +430,7 @@ pub(super) fn start_updates(ui: &AppWindow) {
         let notify_only = CTX.with(|c| {
             c.borrow().as_ref().is_some_and(|c| c.st.borrow().cfg.update_notify_only)
         });
-        if notify_only || !cfg!(windows) || r.exe.is_none() {
+        if notify_only || !(cfg!(windows) || cfg!(target_os = "macos")) || r.exe.is_none() {
             sys::open_url(&r.page);
             return;
         }
@@ -457,9 +457,10 @@ pub(super) fn start_updates(ui: &AppWindow) {
 pub(super) fn load_id_icons(ui: &AppWindow) {
     fn apply(ui: &AppWindow, svgs: &crate::yandex_id::Svgs) {
         let icons = ui.global::<Icons>();
-        let img = |name: &str| {
-            svgs.get(name).and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok()).unwrap_or_default()
+        let try_img = |name: &str| {
+            svgs.get(name).and_then(|s| Image::load_from_svg_data(s.as_bytes()).ok())
         };
+        let img = |name: &str| try_img(name).unwrap_or_default();
         icons.set_id_logo(img("logo"));
         icons.set_id_logo_dark(img("logo-dark"));
         icons.set_id_check(img("check"));
@@ -468,9 +469,10 @@ pub(super) fn load_id_icons(ui: &AppWindow) {
         icons.set_id_settings(img("settings"));
         icons.set_id_support(img("support"));
         icons.set_id_language(img("language"));
-        icons.set_id_appearance(img("appearance"));
-        icons.set_id_dark(img("dark"));
-        icons.set_id_system(img("system"));
+        // Не затираем встроенные SVG-иконки темы пустым Image, если их нет в спрайте Яндекс ID.
+        if let Some(i) = try_img("appearance") { icons.set_id_appearance(i); }
+        if let Some(i) = try_img("dark") { icons.set_id_dark(i); }
+        if let Some(i) = try_img("system") { icons.set_id_system(i); }
     }
     if let Some(svgs) = crate::yandex_id::cached() {
         apply(ui, &svgs);
@@ -735,6 +737,22 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                     now_playing,
                     #[cfg(target_os = "macos")]
                     sleep_timer: weak.upgrade().map(|ui| ui.global::<App>().get_sleep_timer_label().to_string()).unwrap_or_default(),
+                    #[cfg(target_os = "macos")]
+                    menubar_text: if s.playing {
+                        let mut line = String::new();
+                        with_ctx(|c| {
+                            let st = c.st.borrow();
+                            if st.cfg.menubar_lyrics && !st.lyrics.is_static && !st.lyrics.lines.is_empty() {
+                                let pos = s.position;
+                                if let Some(l) = st.lyrics.lines.iter().find(|l| pos >= l.from && l.to.is_none_or(|to| to >= pos) && !l.text.trim().is_empty()) {
+                                    line = l.text.clone();
+                                }
+                            }
+                        });
+                        line
+                    } else {
+                        String::new()
+                    },
                 }
             }
         },
@@ -755,10 +773,11 @@ struct SleepTimer {
     mode: SleepMode,
     deadline: Option<std::time::Instant>,
     track_id: Option<String>,
+    last_mins: u64,
 }
 
 thread_local! {
-    static SLEEP: RefCell<SleepTimer> = const { RefCell::new(SleepTimer { mode: SleepMode::Off, deadline: None, track_id: None }) };
+    static SLEEP: RefCell<SleepTimer> = const { RefCell::new(SleepTimer { mode: SleepMode::Off, deadline: None, track_id: None, last_mins: 0 }) };
 }
 
 pub(super) fn cycle_sleep_timer(player: &Player) -> String {
@@ -780,7 +799,8 @@ pub(super) fn cycle_sleep_timer(player: &Player) -> String {
             SleepMode::Minutes(m) => {
                 st.deadline = Some(std::time::Instant::now() + Duration::from_secs(m * 60));
                 st.track_id = None;
-                format!("{m} мин")
+                st.last_mins = m;
+                format!("Осталось {m} мин")
             }
             SleepMode::EndOfTrack => {
                 st.deadline = None;
@@ -792,9 +812,17 @@ pub(super) fn cycle_sleep_timer(player: &Player) -> String {
 }
 
 fn tick_sleep_timer() {
+    let mode = SLEEP.with(|cell| cell.borrow().mode);
+    if mode == SleepMode::Off {
+        return;
+    }
     let mut fired = false;
     let mut label = None;
-    let cur_track = CTX.with(|c| c.borrow().as_ref().and_then(|c| c.player.state().track.map(|t| t.id)));
+    let cur_track = if mode == SleepMode::EndOfTrack {
+        CTX.with(|c| c.borrow().as_ref().and_then(|c| c.player.state().track.map(|t| t.id)))
+    } else {
+        None
+    };
     SLEEP.with(|cell| {
         let mut st = cell.borrow_mut();
         match st.mode {
@@ -805,12 +833,16 @@ fn tick_sleep_timer() {
                     if now >= dl {
                         st.mode = SleepMode::Off;
                         st.deadline = None;
+                        st.last_mins = 0;
                         fired = true;
                         label = Some(String::new());
                     } else {
                         let rem = dl.duration_since(now).as_secs();
                         let mins = (rem + 59) / 60;
-                        label = Some(format!("Осталось {mins} мин"));
+                        if mins != st.last_mins {
+                            st.last_mins = mins;
+                            label = Some(format!("Осталось {mins} мин"));
+                        }
                     }
                 }
             }
@@ -1028,8 +1060,25 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
     #[cfg(not(windows))]
     {
         let weak = ui.as_weak();
-        sys::on_wake(move || {
-            let _ = weak.upgrade_in_event_loop(|ui| reveal(&ui));
+        let p = player.clone();
+        sys::on_wake(move |cmd| {
+            let p = p.clone();
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                let app = ui.global::<App>();
+                let playing = p.state().playing;
+                match cmd.as_str() {
+                    "toggle" => app.invoke_play_pause(),
+                    "play" if !playing => app.invoke_play_pause(),
+                    "pause" if playing => app.invoke_play_pause(),
+                    "play" | "pause" => {}
+                    "next" => p.send(Cmd::Next),
+                    "prev" => p.send(Cmd::Prev),
+                    "like" => app.invoke_like(),
+                    "dislike" => app.invoke_dislike(),
+                    "mute" => app.invoke_toggle_mute(),
+                    _ => reveal(&ui),
+                }
+            });
         });
     }
     install_media(ui, player);
@@ -1158,7 +1207,7 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
     // gdbus, запускать его каждые пару секунд не стоит.
     #[cfg(any(windows, target_os = "macos"))]
     let theme_tick = Timer::default();
-    #[cfg(any(windows, target_os = "macos"))]
+    #[cfg(windows)]
     theme_tick.start(TimerMode::Repeated, Duration::from_secs(5), || {
         with_ctx(|c| {
             if c.st.borrow().cfg.theme != "system" || !sys::is_shown(c.ui().window()) {
@@ -1173,6 +1222,32 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
             ui.global::<Theme>().set_dark(c.page_dark(ui.global::<App>().get_page()));
             sync_titlebar(&ui);
         })
+    });
+    // На macOS `defaults read` запускает подпроцесс: проверяем раз в 30 с и вне UI-потока.
+    #[cfg(target_os = "macos")]
+    theme_tick.start(TimerMode::Repeated, Duration::from_secs(30), || {
+        let should_check = CTX.with(|c| {
+            c.borrow()
+                .as_ref()
+                .is_some_and(|c| c.st.borrow().cfg.theme == "system" && sys::is_shown(c.ui().window()))
+        });
+        if !should_check {
+            return;
+        }
+        std::thread::spawn(|| {
+            let dark = !sys::system_light_theme();
+            let _ = slint::invoke_from_event_loop(move || {
+                with_ctx(|c| {
+                    if c.st.borrow().cfg.theme != "system" || c.st.borrow().dark == dark {
+                        return;
+                    }
+                    c.st.borrow_mut().dark = dark;
+                    let ui = c.ui();
+                    ui.global::<Theme>().set_dark(c.page_dark(ui.global::<App>().get_page()));
+                    sync_titlebar(&ui);
+                });
+            });
+        });
     });
 
     let weak = ui.as_weak();

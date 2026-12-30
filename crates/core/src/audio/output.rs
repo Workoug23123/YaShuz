@@ -33,8 +33,6 @@ pub static TAP: Tap = Tap {
     rate: AtomicU32::new(44_100),
 };
 
-// Слушает только пятно на ПК, на Android его нет.
-#[cfg_attr(target_os = "android", allow(dead_code))]
 impl Tap {
     pub fn listen(&self, on: bool) {
         self.on.store(on, Ordering::Relaxed);
@@ -102,10 +100,7 @@ pub struct Output {
 /// Частота, на которой микширует само устройство. 0 — открывать так, как выбрал cpal.
 static DEVICE_RATE: AtomicU32 = AtomicU32::new(0);
 
-/// На Android cpal выбирает 44,1 кГц, потому что эта частота есть в списке. Файл тоже
-/// 44,1 кГц, оконный sinc видит равные частоты и не работает, а микшер телефона
-/// (обычно 48 кГц) пересчитывает поток своим быстрым ресемплером. Сюда кладётся
-/// `AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE`, и выход открывается на ней.
+/// Явная частота дискретизации выхода (если задана платформой; 0 — автовыбор cpal).
 
 /// Имя выбранного пользователем аудиоустройства (пусто — системное по умолчанию).
 static PREFERRED_DEVICE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());

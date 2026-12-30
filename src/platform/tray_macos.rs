@@ -33,6 +33,20 @@ pub struct MenuState {
     pub can_next: bool,
     pub now_playing: String,
     pub sleep_timer: String,
+    pub menubar_text: String,
+}
+
+fn clip_menubar(s: &str) -> String {
+    let clean: String = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut chars = clean.chars();
+    let prefix: String = chars.by_ref().take(38).collect();
+    if chars.next().is_some() {
+        format!(" {prefix}…")
+    } else if prefix.is_empty() {
+        String::new()
+    } else {
+        format!(" {prefix}")
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -279,6 +293,14 @@ pub fn refresh() {
             let np = if state.now_playing.is_empty() { env!("APP_NAME") } else { state.now_playing.as_str() };
             t.items.now_playing.set_text(np);
             let _ = t.icon.set_tooltip(Some(np));
+        }
+        if state.menubar_text != t.last_state.menubar_text {
+            let clipped = clip_menubar(&state.menubar_text);
+            if clipped.is_empty() {
+                t.icon.set_title(None::<&str>);
+            } else {
+                t.icon.set_title(Some(clipped));
+            }
         }
         t.last_state = state;
         t.last_labels = labels;

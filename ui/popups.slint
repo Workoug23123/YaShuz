@@ -624,7 +624,7 @@ component SoundSettingsContent inherits Rectangle {
             }
         }
         Rectangle {
-            width: 120px;
+            width: 78px;
             border-radius: 17px;
             border-width: 1px;
             border-color: (App.playback-speed != "" && App.playback-speed != "1.0×")
@@ -643,6 +643,28 @@ component SoundSettingsContent inherits Rectangle {
             speed-ta := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
                 clicked => { App.setting("playback-speed"); }
+            }
+        }
+        Rectangle {
+            width: 66px;
+            border-radius: 17px;
+            border-width: 1px;
+            border-color: App.normalize-loudness
+                ? Theme.controls-color-primary-default-enabled
+                : (r128-ta.has-hover ? Theme.controls-color-secondary-outline-hovered-stroke : Theme.outline-color-primary-disabled);
+            background: r128-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+            animate background, border-color { duration: App.motion ? 140ms : 0ms; }
+            Label {
+                text: "R128";
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-size: Theme.font-size-label-s;
+                font-weight: 600;
+                color: App.normalize-loudness ? Theme.controls-color-primary-default-enabled : Theme.controls-color-primary-text-enabled-variant;
+            }
+            r128-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { App.setting("normalize-loudness"); }
             }
         }
     }

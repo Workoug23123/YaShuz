@@ -114,7 +114,7 @@ impl LastFm {
                     } else {
                         if s.playing {
                             if let Some(prev) = last_tick {
-                                played_secs += prev.elapsed().as_secs_f32();
+                                played_secs += prev.elapsed().as_secs_f32() * s.speed.clamp(0.5, 2.0);
                             }
                             last_tick = Some(std::time::Instant::now());
                         } else {

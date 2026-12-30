@@ -87,6 +87,7 @@ pub(super) struct Engine {
     volume: f32,
     speed: f32,
     loudness: Loudness,
+    pub(super) normalize_loudness: bool,
     prefetch: Option<(PrefetchKey, Audio)>,
     prefetching: Option<PrefetchKey>,
     prefetch_request: u64,
@@ -142,6 +143,7 @@ impl Engine {
             volume: 0.6,
             speed: 1.0,
             loudness: Loudness::Square,
+            normalize_loudness: true,
             prefetch: None,
             prefetching: None,
             prefetch_request: 0,
@@ -641,7 +643,7 @@ impl Engine {
                     self.ynison.seek_due = Some(Instant::now() + Duration::from_millis(200));
                 }
             }
-            #[cfg(any(target_os = "android", test))]
+            #[cfg(test)]
             Cmd::SystemVolume(level, max) => {
                 if max <= 0 {
                     return;
@@ -676,6 +678,10 @@ impl Engine {
             }
             Cmd::Loudness(l) => {
                 self.loudness = l;
+                self.apply_volume();
+            }
+            Cmd::Normalize(on) => {
+                self.normalize_loudness = on;
                 self.apply_volume();
             }
             Cmd::LikeTrack(t, saved) => self.toggle_like(t, saved),

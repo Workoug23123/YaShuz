@@ -195,6 +195,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     player.send(Cmd::Volume(cfg.volume));
     if cfg.log_volume {
         player.send(Cmd::Loudness(Loudness::Decibels));
+    player.send(Cmd::Normalize(cfg.normalize_loudness));
     }
     player.send(Cmd::Crossfade(cfg.crossfade()));
     if let Some(t) = cfg.token.clone() {
@@ -233,7 +234,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_discord_on(cfg.discord_enabled);
     app.set_autostart(sys::autostart_enabled());
     app.set_check_updates(cfg.check_updates);
-    app.set_update_install_supported(cfg!(windows));
+    app.set_update_install_supported(cfg!(windows) || cfg!(target_os = "macos"));
     app.set_update_notify_only(cfg.update_notify_only);
     app.set_allow_explicit(cfg.allow_explicit);
     app.set_linux(cfg!(not(windows)));
@@ -242,6 +243,9 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_download_flac(cfg.download_flac);
     keys::init(&app, &cfg.hotkeys);
     app.set_log_volume(cfg.log_volume);
+    app.set_normalize_loudness(cfg.normalize_loudness);
+    app.set_menubar_lyrics(cfg.menubar_lyrics);
+    app.set_is_macos(cfg!(target_os = "macos"));
     app.set_wave_motion(cfg.wave_motion);
     app.set_audio_device(cfg.audio_device.clone().into());
     app.set_notify_track(cfg.notify_track);
@@ -315,4 +319,8 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     // Фоновые потоки (аудио, сеть, обложки) не ждём: иначе процесс может остаться
     // без окна и держать мьютекс, и следующий запуск молча закроется.
     std::process::exit(0)
+}
+
+pub(super) fn format_speed(speed: f32) -> String {
+    format!("{speed:.2}×").replace(".00×", ".0×").replace("50×", "5×")
 }

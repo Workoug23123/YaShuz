@@ -19,7 +19,7 @@ impl Engine {
     }
 
     pub(super) fn merge_reactions(&mut self, ids: Vec<String>, kind: Reaction) {
-        let mut likes = self.likes.lock().unwrap();
+        let mut likes = self.likes.lock().unwrap_or_else(|e| e.into_inner());
         let mut changed = false;
         for id in ids {
             if let Some(write) = self.reaction_writes.get_mut(&id) {
@@ -30,12 +30,12 @@ impl Engine {
             }
             match kind {
                 Reaction::Like => {
-                    self.dislikes.lock().unwrap().remove(&id);
+                    self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
                     changed |= likes.insert(id);
                 }
                 Reaction::Dislike => {
                     changed |= likes.remove(&id);
-                    self.dislikes.lock().unwrap().insert(id);
+                    self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).insert(id);
                 }
             }
         }
@@ -43,11 +43,11 @@ impl Engine {
         if changed {
             self.likes_changed();
         }
-        self.sh().disliked = self.q.current.as_ref().is_some_and(|t| self.dislikes.lock().unwrap().contains(&t.id));
+        self.sh().disliked = self.q.current.as_ref().is_some_and(|t| self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).contains(&t.id));
     }
 
     fn show_reaction(&mut self, id: &str, state: Option<Reaction>) {
-        let mut likes = self.likes.lock().unwrap();
+        let mut likes = self.likes.lock().unwrap_or_else(|e| e.into_inner());
         let changed = if state == Some(Reaction::Like) { likes.insert(id.to_string()) } else { likes.remove(id) };
         drop(likes);
         if changed {
@@ -55,9 +55,9 @@ impl Engine {
         }
         let disliked = state == Some(Reaction::Dislike);
         if disliked {
-            self.dislikes.lock().unwrap().insert(id.to_string());
+            self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).insert(id.to_string());
         } else {
-            self.dislikes.lock().unwrap().remove(id);
+            self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
         }
         if self.q.current.as_ref().is_some_and(|t| t.id == id) {
             self.sh().disliked = disliked;
@@ -66,9 +66,9 @@ impl Engine {
 
     pub(super) fn write_reaction(&mut self, track: &Track, kind: Reaction, remove: bool, done: Option<LikeCompleted>) {
         let Some(api) = self.api.clone() else { return };
-        let old = if self.likes.lock().unwrap().contains(&track.id) {
+        let old = if self.likes.lock().unwrap_or_else(|e| e.into_inner()).contains(&track.id) {
             Some(Reaction::Like)
-        } else if self.dislikes.lock().unwrap().contains(&track.id) {
+        } else if self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).contains(&track.id) {
             Some(Reaction::Dislike)
         } else {
             None
@@ -95,7 +95,7 @@ impl Engine {
     }
 
     pub(super) fn toggle_like(&mut self, t: Track, done: Option<LikeCompleted>) {
-        let remove = self.likes.lock().unwrap().contains(&t.id);
+        let remove = self.likes.lock().unwrap_or_else(|e| e.into_inner()).contains(&t.id);
         self.write_reaction(&t, Reaction::Like, remove, done);
         if self.wave.session.is_empty() {
             return;

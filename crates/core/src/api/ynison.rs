@@ -19,7 +19,7 @@ mod session;
 pub(crate) use session::{Change, Event, Session, Update};
 
 const APP: &str = "yashuz";
-const DEVICE: (&str, u8) = if cfg!(target_os = "android") { ("ANDROID", 2) } else { ("WEB_DESKTOP", 9) };
+const DEVICE: (&str, u8) = ("WEB_DESKTOP", 9);
 
 const REDIRECT: &str = "wss://ynison.music.yandex.ru/redirector.YnisonRedirectService/GetRedirectToYnison";
 

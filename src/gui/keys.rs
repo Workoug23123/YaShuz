@@ -38,6 +38,8 @@ enum Action {
     Repeat,
     Shuffle,
     Fullscreen,
+    SpeedUp,
+    SpeedDown,
     Close,
 }
 
@@ -49,7 +51,7 @@ impl Action {
 
 /// Строки окна «Горячие клавиши» в порядке оригинала: действие, имя в config.json, подпись и
 /// клавиши по умолчанию. Сколько клавиш по умолчанию, столько ячеек в строке. Esc не меняется.
-const LISTED: [(Action, &str, &str, &[KeyCode]); 13] = [
+const LISTED: [(Action, &str, &str, &[KeyCode]); 15] = [
     (Action::TogglePlay, "play", "Включить музыку/поставить на паузу", &[KeyCode::KeyK]),
     (Action::ToggleMute, "mute", "Отключить/включить звук", &[KeyCode::KeyM]),
     (Action::Forward, "forward", "Промотать вперёд", &[KeyCode::ArrowRight, KeyCode::KeyL]),
@@ -63,6 +65,8 @@ const LISTED: [(Action, &str, &str, &[KeyCode]); 13] = [
     (Action::Next, "next", "Переключить на следующий трек", &[KeyCode::KeyN]),
     (Action::Prev, "prev", "Переключить на предыдущий трек", &[KeyCode::KeyP]),
     (Action::Fullscreen, "fullscreen", "Открыть / закрыть полноэкранный плеер", &[KeyCode::KeyW]),
+    (Action::SpeedUp, "speed_up", "Ускорить воспроизведение", &[KeyCode::BracketRight]),
+    (Action::SpeedDown, "speed_down", "Замедлить воспроизведение", &[KeyCode::BracketLeft]),
 ];
 
 /// Клавиши, которые можно назначить: имя в config.json и подпись на кнопке.
@@ -521,6 +525,16 @@ impl Ctx {
                     // Как кнопка полноэкранного режима в плеере.
                     app.invoke_open_fullscreen(0);
                 }
+            }
+            Action::SpeedUp | Action::SpeedDown => {
+                let cur = if s.speed <= 0.0 { 1.0 } else { s.speed };
+                let step = if a == Action::SpeedUp { 0.25 } else { -0.25 };
+                let next = ((cur + step) * 4.0).round() / 4.0;
+                let next = next.clamp(0.75, 2.0);
+                self.player.send(yamusic_core::player::Cmd::Speed(next));
+                let label = super::format_speed(next);
+                app.set_playback_speed(label.clone().into());
+                self.toast(format!("Скорость воспроизведения: {label}"));
             }
             Action::Close => return self.close_top(),
         }

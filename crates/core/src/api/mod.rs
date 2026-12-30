@@ -10,6 +10,7 @@ pub mod links;
 pub mod target;
 pub mod types;
 pub mod wave;
+pub mod station;
 pub mod ynison;
 
 pub mod landing_classic;
