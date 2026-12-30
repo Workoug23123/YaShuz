@@ -281,7 +281,6 @@ pub(super) fn apply_mode(ui: &AppWindow, lite: bool) {
     // Кэш глифов по умолчанию 2 МБ. В «Плавном» крупный текст песни и анимация масштаба
     // строки его вытесняют, и тогда весь текст растеризуется заново в каждом кадре.
     skia_safe::graphics::set_font_cache_limit(if lite { 2 << 20 } else { 4 << 20 });
-    #[cfg(target_os = "macos")]
     skia_safe::graphics::set_resource_cache_total_bytes_limit(if lite { 6 << 20 } else { 12 << 20 });
 }
 

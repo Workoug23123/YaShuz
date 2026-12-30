@@ -112,7 +112,7 @@ component QueueRow inherits Rectangle {
 // Обложка 400 с подписью и прогрессом; при наведении — кнопки управления поверх.
 component Poster inherits Rectangle {
     width: 400px;
-    height: 508px;
+    height: 526px;
     property <float> progress: App.duration > 0 ? App.position / App.duration : 0;
     property <float> drag: -1;
     property <float> shown: drag >= 0 ? drag : progress;
@@ -220,7 +220,7 @@ component Poster inherits Rectangle {
     }
 
     if App.track-format != "" || (App.playback-speed != "" && App.playback-speed != "1.0×") || App.sleep-timer-label != "": HorizontalLayout {
-        y: 394px;
+        y: 412px;
         height: 22px;
         alignment: center;
         spacing: 6px;
@@ -292,7 +292,7 @@ component Poster inherits Rectangle {
     }
 
     HorizontalLayout {
-        y: 424px;
+        y: 444px;
         height: 24px;
         alignment: center;
         spacing: 4px;
@@ -323,7 +323,7 @@ component Poster inherits Rectangle {
         if App.track-explicit: ExplicitMark { y: 0; size: 24px; ink: #ffffff80; }
     }
     if App.artist-list.length > 0: ArtistLinks {
-        y: 448px;
+        y: 470px;
         width: min(self.content-width, parent.width);
         x: (parent.width - self.width) / 2;
         height: 24px;
@@ -334,7 +334,7 @@ component Poster inherits Rectangle {
         clicked(i) => { App.open-current-artist(i); }
     }
     if App.artist-list.length == 0: Label {
-        y: 448px;
+        y: 470px;
         width: min(self.preferred-width, parent.width);
         x: (parent.width - self.width) / 2;
         height: 24px;
@@ -348,7 +348,7 @@ component Poster inherits Rectangle {
 
     // Прогресс под обложкой, время слева и справа при наведении.
     Rectangle {
-        y: 493px;
+        y: 512px;
         height: 4px;
         border-radius: 2px;
         background: #ffffff29;
@@ -358,12 +358,12 @@ component Poster inherits Rectangle {
             border-radius: 2px;
             background: seek.has-hover || seek.pressed ? Theme.controls-color-primary-default-enabled : #ffffffcc;
             animate background { duration: App.motion ? 150ms : 0ms; }
-            animate width { duration: App.motion && root.drag < 0 ? 200ms : 0ms; easing: ease-out; }
+            animate width { duration: App.motion && root.drag < 0 ? 250ms : 0ms; easing: linear; }
         }
     }
     if seek.has-hover || seek.pressed: Label {
         x: -self.preferred-width - 8px;
-        y: 487px;
+        y: 506px;
         text: App.format-time(shown * App.duration);
         font-size: Theme.font-size-label-s;
         font-weight: 500;
@@ -371,14 +371,14 @@ component Poster inherits Rectangle {
     }
     if seek.has-hover || seek.pressed: Label {
         x: 408px;
-        y: 487px;
+        y: 506px;
         text: App.format-time(App.duration);
         font-size: Theme.font-size-label-s;
         font-weight: 500;
         color: #ffffff80;
     }
     seek := TouchArea {
-        y: 487px;
+        y: 506px;
         height: 16px;
         mouse-cursor: MouseCursor.pointer;
         pointer-event(e) => {
@@ -616,7 +616,7 @@ export component FullscreenPlayer inherits Rectangle {
     Rectangle {
         background: @linear-gradient(160deg, App.tint.transparentize(0.28) 0%, #09090d.transparentize(0.20) 100%);
     }
-    property <length> py: (self.height - 510px) / 2;
+    property <length> py: max(24px, (self.height - 526px) / 2);
 
     FocusScope {
         init => { self.focus(); }

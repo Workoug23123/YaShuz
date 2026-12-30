@@ -40,14 +40,20 @@ export component PlayerBar inherits Rectangle {
     animate rail-alpha { duration: App.motion && !dragging ? Theme.duration-transition : 0ms; easing: ease; }
     property <float> hover-progress: max(0, min(1, seek-ta.mouse-x / root.width));
 
+    // Статичная тень отдельным слоем под inner: тики прогресса больше не перерисовывают blur 18px на каждом кадре.
+    Rectangle {
+        border-radius: Theme.radius-size-l;
+        background: Theme.background-color-primary-enabled-player;
+        drop-shadow-blur: 18px;
+        drop-shadow-offset-y: 5px;
+        drop-shadow-color: Theme.dark ? #00000066 : #0000001f;
+    }
+
     inner := Rectangle {
         border-radius: Theme.radius-size-l;
         border-width: 1px;
         border-color: on ? App.accent.transparentize(!Theme.dark ? 0.80 : 0.72) : Theme.outline-color-primary-disabled;
         background: Theme.background-color-primary-enabled-player;
-        drop-shadow-blur: 24px;
-        drop-shadow-offset-y: 6px;
-        drop-shadow-color: Theme.dark ? #00000066 : #0000001f;
         clip: true;
         animate background, border-color { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease-out; }
 
@@ -61,7 +67,7 @@ export component PlayerBar inherits Rectangle {
             width: parent.width * shown;
             height: parent.height;
             background: light-bar ? #0000000a : #ffffff0f;
-            animate width { duration: App.motion && !dragging ? 200ms : 0ms; easing: ease-out; }
+            animate width { duration: App.motion && !dragging ? 250ms : 0ms; easing: linear; }
         }
         // Полоса прогресса сверху: видна при наведении на плеер.
         if rail-alpha > 0: Rectangle {
@@ -73,7 +79,7 @@ export component PlayerBar inherits Rectangle {
                 width: parent.width * shown;
                 background: seek-ta.has-hover || dragging ? Theme.controls-color-primary-default-enabled : (light-bar ? #0000002e : #ffffff29);
                 opacity: root.rail-alpha;
-                animate width { duration: App.motion && !dragging ? 200ms : 0ms; easing: ease-out; }
+                animate width { duration: App.motion && !dragging ? 250ms : 0ms; easing: linear; }
             }
         }
 
@@ -294,7 +300,7 @@ export component PlayerBar inherits Rectangle {
         opacity: root.rail-alpha;
         // Середина — на краю закраски, но за концы полосы бегунок не выходит.
         x: max(0px, min(root.width - self.width, root.width * root.shown - self.width / 2));
-        animate x { duration: App.motion && !dragging ? 200ms : 0ms; easing: ease-out; }
+        animate x { duration: App.motion && !dragging ? 250ms : 0ms; easing: linear; }
         y: 2px - self.height / 2;
         width: 12px;
         height: self.width;
@@ -363,7 +369,7 @@ export component MiniPlayer inherits Rectangle {
             width: parent.width * root.shown;
             height: seek.has-hover || root.seeking ? 4px : 2px;
             animate height { duration: App.motion ? 120ms : 0ms; easing: ease-out; }
-            animate width { duration: App.motion && !root.seeking ? 200ms : 0ms; easing: ease-out; }
+            animate width { duration: App.motion && !root.seeking ? 250ms : 0ms; easing: linear; }
             background: Theme.controls-color-primary-default-enabled;
         }
         if on: Cover {

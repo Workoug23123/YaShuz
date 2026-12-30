@@ -698,14 +698,16 @@ impl Backend {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
     ) -> Option<skia_safe::gpu::DirectContext> {
-        match self {
+        let mut ctx = match self {
             #[cfg(target_vendor = "apple")]
             Self::Metal => metal::make_metal_context(device, queue),
             #[cfg(target_family = "windows")]
             Self::Dx12 => unsafe { dx12::make_dx12_context(&_adapter, &device, &queue) },
             #[cfg(skia_wgpu_vulkan)]
             Self::Vulkan { .. } => unsafe { vulkan::make_vulkan_context(device, queue) },
-        }
+        }?;
+        ctx.set_resource_cache_limit(24 * 1024 * 1024);
+        Some(ctx)
     }
 
     /// Wraps `texture` for Skia to draw into, as the color target

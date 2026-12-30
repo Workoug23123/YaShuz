@@ -154,14 +154,18 @@ impl Ctx {
             self.st.borrow_mut().started = true;
         }
         let started = self.st.borrow().started;
-        app.set_has_track(started && s.track.is_some());
-        app.set_playing(s.playing);
-        app.set_user_paused(s.paused);
-        self.platform.update_taskbar(ui.window(), started && s.track.is_some(), s.playing);
+        let has_track = started && s.track.is_some();
+        if app.get_has_track() != has_track { app.set_has_track(has_track); }
+        if app.get_playing() != s.playing { app.set_playing(s.playing); }
+        if app.get_user_paused() != s.paused { app.set_user_paused(s.paused); }
+        self.platform.update_taskbar(ui.window(), has_track, s.playing);
         self.update_source(&s.source);
-        app.set_likes_revision(s.likes_revision);
-        app.set_loading(s.loading);
-        app.set_position(s.position);
+        if app.get_likes_revision() != s.likes_revision { app.set_likes_revision(s.likes_revision); }
+        if app.get_loading() != s.loading { app.set_loading(s.loading); }
+        let ui_visible = crate::platform::sys::is_shown(ui.window()) && !ui.window().is_minimized();
+        if ui_visible && (app.get_position() - s.position).abs() > 0.04 {
+            app.set_position(s.position);
+        }
         let (fmt_badge, fmt_tip) = s.format.split_once('|').unwrap_or((s.format.as_str(), s.format.as_str()));
         if app.get_track_format().as_str() != fmt_badge {
             app.set_track_format(fmt_badge.into());
@@ -170,27 +174,31 @@ impl Ctx {
         if app.get_track_format_tip().as_str() != fmt_tip {
             app.set_track_format_tip(fmt_tip.into());
         }
-        app.set_duration(s.duration);
-        app.set_volume(s.volume);
-        app.set_shuffle(s.shuffle);
-        app.set_repeat(match s.repeat {
+        if (app.get_duration() - s.duration).abs() > 0.01 { app.set_duration(s.duration); }
+        if (app.get_volume() - s.volume).abs() > 0.001 { app.set_volume(s.volume); }
+        if app.get_shuffle() != s.shuffle { app.set_shuffle(s.shuffle); }
+        let rep = match s.repeat {
             Repeat::Off => 0,
             Repeat::All => 1,
             Repeat::One => 2,
-        });
-        app.set_is_wave(s.source.station().is_some());
-        app.set_nonmusic(s.track.as_ref().is_some_and(Track::is_nonmusic));
+        };
+        if app.get_repeat() != rep { app.set_repeat(rep); }
+        let is_wave = s.source.station().is_some();
+        if app.get_is_wave() != is_wave { app.set_is_wave(is_wave); }
+        let nonmusic = s.track.as_ref().is_some_and(Track::is_nonmusic);
+        if app.get_nonmusic() != nonmusic { app.set_nonmusic(nonmusic); }
         // Обычная «Моя волна» подписана просто; всё остальное — «челка» со сбросом.
         let (source_title, context) = source_label(&s.source);
         if app.get_source_title().as_str() != source_title {
             app.set_source_title(source_title.into());
         }
-        app.set_wave_context(context);
+        if app.get_wave_context() != context { app.set_wave_context(context); }
         self.sync_wave_menu(&s.source);
         self.sync_wheel(&s.source);
         self.sync_radio(&s.source);
 
-        app.set_can_prev(s.track.is_some());
+        let can_prev = s.track.is_some();
+        if app.get_can_prev() != can_prev { app.set_can_prev(can_prev); }
         let playing_now = started && s.playing;
         self.sync_vibe(playing_now, s.track.as_ref().and_then(|t| t.color));
         self.sync_vibe_anim(playing_now, s.track.as_ref().and_then(|t| t.color));
@@ -220,9 +228,9 @@ impl Ctx {
             return;
         };
         let liked = self.player.is_liked(&t.id);
-        app.set_liked(liked);
+        if app.get_liked() != liked { app.set_liked(liked); }
         self.vibe_like(&t.id, liked);
-        app.set_disliked(s.disliked);
+        if app.get_disliked() != s.disliked { app.set_disliked(s.disliked); }
         let changed = self.st.borrow().track_id.as_deref() != Some(t.id.as_str());
         if changed {
             let notify = self.st.borrow().cfg.notify_track;
