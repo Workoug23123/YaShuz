@@ -2,6 +2,11 @@ name: Build macOS DMG
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional GitHub Release tag to attach DMGs to (e.g. v1.7.0)"
+        required: false
+        type: string
   push:
     tags:
       - 'v*'
@@ -11,17 +16,27 @@ permissions:
 
 jobs:
   build-macos:
-    name: macOS Universal (.dmg arm64 + x86_64)
-    runs-on: macos-latest
+    name: macOS ${{ matrix.arch }} (.dmg)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            arch: arm64
+          - runner: macos-latest
+            target: x86_64-apple-darwin
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Rust stable (arm64 + x86_64)
+      - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          targets: ${{ matrix.target }}
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
@@ -31,23 +46,22 @@ jobs:
           cargo update -p syn@3.0.10 -p proc-macro2 || true
           cargo update -p prettyplease --precise 0.3.2 || true
 
-      - name: Build .app and .dmg (Apple Silicon arm64 + Intel x86_64)
+      - name: Build .app and .dmg
         run: |
           chmod +x tools/build_dmg.sh
-          ./tools/build_dmg.sh aarch64-apple-darwin
-          ./tools/build_dmg.sh x86_64-apple-darwin
-          cd target/macos-dist && shasum -a 256 *.dmg > SHA256SUMS-macos.txt
-          ls -lh
+          ./tools/build_dmg.sh ${{ matrix.target }}
+          cd target/macos-dist && ls -lh *.dmg
 
-      - name: Upload DMG artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: YaShuz-macos-dmg
-          path: target/macos-dist/*
-          if-no-files-found: error
-
-      - name: Attach DMG to Release (on tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach DMG to Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          files: target/macos-dist/*
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          files: target/macos-dist/*.dmg
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YaShuz-macos-${{ matrix.arch }}
+          path: target/macos-dist/*.dmg
+          if-no-files-found: error

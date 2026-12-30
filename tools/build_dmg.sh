@@ -37,7 +37,7 @@ APP_DIR="${DIST_DIR}/${APP_NAME}.app"
 DMG_STAGING="${DIST_DIR}/dmg-staging"
 DMG_OUT="${DIST_DIR}/YaShuz-${VERSION}-${ARCH_TAG}.dmg"
 
-rm -rf "$DIST_DIR"
+rm -rf "$APP_DIR" "$DMG_STAGING" "${DIST_DIR}/AppIcon.iconset" "$DMG_OUT"
 mkdir -p "${APP_DIR}/Contents/MacOS" "${APP_DIR}/Contents/Resources" "${DMG_STAGING}"
 
 cp "$BIN_PATH" "${APP_DIR}/Contents/MacOS/${BIN_NAME}"
@@ -105,4 +105,5 @@ hdiutil create \
   -format ULMO \
   "${DMG_OUT}"
 
+rm -rf "$DMG_STAGING" "${DIST_DIR}/AppIcon.iconset" "$APP_DIR"
 echo "==> Done: ${DMG_OUT}"
