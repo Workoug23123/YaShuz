@@ -127,13 +127,25 @@ impl Decoded {
         } else {
             format!("{:.1} кГц", rate as f32 / 1000.0)
         };
+        let khz_short = if rate == 0 {
+            String::new()
+        } else if rate % 1000 == 0 {
+            format!("{}", rate / 1000)
+        } else {
+            format!("{:.1}", rate as f32 / 1000.0)
+        };
         if self.is_flac {
-            let badge = "FLAC · Без потерь";
+            let badge = match (self.bits_per_sample, khz_short.is_empty()) {
+                (Some(bits), false) => format!("FLAC {bits}/{khz_short}"),
+                (Some(bits), true) => format!("FLAC {bits}-bit"),
+                (None, false) => format!("FLAC {khz_short} kHz"),
+                (None, true) => "FLAC".into(),
+            };
             let tip = match (self.bits_per_sample, khz.is_empty()) {
-                (Some(bits), false) => format!("FLAC без потерь · {bits} бит · {khz}"),
-                (Some(bits), true) => format!("FLAC без потерь · {bits} бит"),
-                (None, false) => format!("FLAC без потерь · {khz}"),
-                (None, true) => "FLAC без потерь".into(),
+                (Some(bits), false) => format!("FLAC без потерь · {bits} бит · {khz} · f32"),
+                (Some(bits), true) => format!("FLAC без потерь · {bits} бит · f32"),
+                (None, false) => format!("FLAC без потерь · {khz} · f32"),
+                (None, true) => "FLAC без потерь · f32".into(),
             };
             format!("{badge}|{tip}")
         } else {
@@ -141,7 +153,7 @@ impl Decoded {
             let codec = parts.next().unwrap_or("");
             let kbps = parts.next().unwrap_or("");
             let badge = match (codec.is_empty(), kbps.is_empty()) {
-                (false, false) => format!("{codec} · {kbps} кбит/с"),
+                (false, false) => format!("{codec} {kbps}"),
                 (false, true) => codec.to_string(),
                 _ => khz.clone(),
             };

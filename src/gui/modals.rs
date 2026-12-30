@@ -335,43 +335,54 @@ impl Ctx {
                 };
                 self.toast("Ищем Яндекс Станцию и устройства…");
                 let player = self.player.clone();
-                let w = self.ui.clone();
                 std::thread::spawn(move || {
+                    static LAST_DEVICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
                     let my_id = yamusic_core::api::ynison::device_id();
                     match yamusic_core::api::ynison::devices(&token, &my_id) {
                         Ok(devs) if devs.is_empty() => {
-                            let _ = slint::invoke_from_event_loop(move || {
-                                if let Some(ui) = w.upgrade() {
-                                    ui.global::<App>().set_toast("Яндекс Станция и другие устройства не найдены в сети".into());
-                                }
+                            let _ = slint::invoke_from_event_loop(|| {
+                                super::with_ctx(|c| c.toast("Яндекс Станция и другие устройства не найдены в сети"));
                             });
                         }
                         Ok(devs) => {
-                            let Some(chosen) = devs
+                            let speakers: Vec<_> = devs
                                 .iter()
-                                .find(|d| {
+                                .filter(|d| {
                                     let k = d.kind.to_ascii_lowercase();
                                     let t = d.title.to_lowercase();
-                                    k.contains("speaker") || k.contains("station") || t.contains("станц") || t.contains("station")
+                                    k.contains("speaker")
+                                        || k.contains("station")
+                                        || k.contains("smart")
+                                        || t.contains("станц")
+                                        || t.contains("алис")
+                                        || t.contains("колонк")
+                                        || t.contains("station")
                                 })
-                                .or_else(|| devs.first())
                                 .cloned()
-                            else {
+                                .collect();
+                            let pool = if speakers.is_empty() { &devs } else { &speakers };
+                            let mut last = LAST_DEVICE.lock().unwrap_or_else(|e| e.into_inner());
+                            let next_idx = last
+                                .as_deref()
+                                .and_then(|id| pool.iter().position(|d| d.id == id))
+                                .map_or(0, |i| (i + 1) % pool.len());
+                            let Some(chosen) = pool.get(next_idx).cloned() else {
                                 return;
                             };
+                            *last = Some(chosen.id.clone());
+                            drop(last);
                             let title = chosen.title.clone();
-                            let w2 = w.clone();
+                            let count = pool.len();
                             player.send(yamusic_core::player::Cmd::TransferDevice(
                                 Some(chosen.id),
                                 Box::new(move |res| {
                                     let msg = match res {
+                                        Ok(()) if count > 1 => format!("Переведено на {title} ({}/{count})", next_idx + 1),
                                         Ok(()) => format!("Переведено на {title}"),
                                         Err(e) => format!("Не удалось перевести на {title}: {e}"),
                                     };
                                     let _ = slint::invoke_from_event_loop(move || {
-                                        if let Some(ui) = w2.upgrade() {
-                                            ui.global::<App>().set_toast(msg.into());
-                                        }
+                                        super::with_ctx(move |c| c.toast(msg));
                                     });
                                 }),
                             ));
@@ -379,16 +390,13 @@ impl Ctx {
                         Err(e) => {
                             let msg = format!("Ошибка поиска устройств: {e}");
                             let _ = slint::invoke_from_event_loop(move || {
-                                if let Some(ui) = w.upgrade() {
-                                    ui.global::<App>().set_toast(msg.into());
-                                }
+                                super::with_ctx(move |c| c.toast(msg));
                             });
                         }
                     }
                 });
             }
             "yandex-station-claim" => {
-                let w = self.ui.clone();
                 self.player.send(yamusic_core::player::Cmd::TransferDevice(
                     None,
                     Box::new(move |res| {
@@ -397,9 +405,7 @@ impl Ctx {
                             Err(e) => format!("Не удалось забрать воспроизведение: {e}"),
                         };
                         let _ = slint::invoke_from_event_loop(move || {
-                            if let Some(ui) = w.upgrade() {
-                                ui.global::<App>().set_toast(msg.into());
-                            }
+                            super::with_ctx(move |c| c.toast(msg));
                         });
                     }),
                 ));
