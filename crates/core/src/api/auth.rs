@@ -5,9 +5,6 @@ use super::client::{OAUTH_BASE, OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET};
 use serde_json::Value;
 use std::time::Duration;
 
-/// Права токена, которые просим при входе.
-const SCOPE: &str = "music:content music:read music:write";
-
 pub struct DeviceCode {
     pub device_code: String,
     pub user_code: String,
@@ -71,7 +68,7 @@ pub fn device_code(app_name: &str, hostname: Option<&str>) -> Result<DeviceCode,
     // Это имя Яндекс показывает при вводе кода и в списке устройств аккаунта.
     let name = format!("{app_name} ({host})");
     let v = post(
-        &[("client_id", OAUTH_CLIENT_ID), ("device_id", &id), ("device_name", &name), ("scope", SCOPE)],
+        &[("client_id", OAUTH_CLIENT_ID), ("device_id", &id), ("device_name", &name)],
         "/device/code",
     )?;
     let s = |k: &str| v.get(k).and_then(|x| x.as_str()).map(String::from);
