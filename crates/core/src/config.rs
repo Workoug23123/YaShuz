@@ -306,8 +306,10 @@ impl Config {
         if let Ok(s) = serde_json::to_string_pretty(&disk) {
             let path = dir().join("config.json");
             let tmp = dir().join("config.json.tmp");
-            if write_private(&tmp, s.as_bytes()).is_ok() {
-                let _ = std::fs::rename(&tmp, &path);
+            if let Err(e) = write_private(&tmp, s.as_bytes()) {
+                log(format!("config: не удалось записать временный файл: {e}"));
+            } else if let Err(e) = std::fs::rename(&tmp, &path) {
+                log(format!("config: не удалось сохранить config.json: {e}"));
             }
         }
     }
@@ -365,6 +367,8 @@ pub fn log(msg: impl AsRef<str>) {
     if cfg!(test) {
         return;
     }
+    static LOG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = LOG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let _ = std::fs::create_dir_all(dir());
     let path = dir().join("log.txt");
     if std::fs::metadata(&path).map(|m| m.len() > 512 * 1024).unwrap_or(false) {

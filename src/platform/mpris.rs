@@ -44,7 +44,7 @@ pub fn spawn(player: Player, on_event: impl Fn(Event) + Send + 'static) {
 }
 
 async fn run(player: Player, on_event: impl Fn(Event) + 'static) -> mpris_server::zbus::Result<()> {
-    let server = Server::builder("yamusic_rs")
+    let server = Server::builder("yashuz")
         .identity(env!("APP_NAME"))
         .desktop_entry("yashuz")
         .can_raise(true)
@@ -200,9 +200,16 @@ fn repeat_of(status: LoopStatus) -> Repeat {
 /// https-ссылку он не скачивает. Кладём картинку в кэш приложения, перезаписывая файл.
 fn cover_file(t: &Track) -> Option<PathBuf> {
     let url = t.cover_url(400)?;
-    let bytes = reqwest::blocking::Client::new()
+    static COVER_HTTP: std::sync::OnceLock<reqwest::blocking::Client> = std::sync::OnceLock::new();
+    let http = COVER_HTTP.get_or_init(|| {
+        reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .connect_timeout(Duration::from_secs(5))
+            .build()
+            .unwrap_or_else(|_| reqwest::blocking::Client::new())
+    });
+    let bytes = http
         .get(url)
-        .timeout(Duration::from_secs(10))
         .send()
         .ok()?
         .error_for_status()

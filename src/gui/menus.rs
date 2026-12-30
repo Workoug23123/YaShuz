@@ -626,7 +626,7 @@ impl Ctx {
             let t = t.detached();
             std::thread::spawn(move || {
                 match net.api.remove_from_playlist(&pl.uid, &pl.kind, &t) {
-                    Ok(()) => net.say(format!("Трек «{}» удален из плейлиста «{}»", t.title, pl.title)),
+                    Ok(()) => net.say(format!("Трек «{}» удалён из плейлиста «{}»", t.title, pl.title)),
                     Err(e) => net.say(format!("{}: {e}", crate::i18n::tr("Не удалось удалить трек из плейлиста"))),
                 }
                 Self::refresh_playlist(&net, &pl.uid, &pl.kind);

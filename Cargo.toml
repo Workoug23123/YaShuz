@@ -112,7 +112,7 @@ copyright = "2026 YaShuz"
 section = "sound"
 extended-description = "YaShuz — нативный клиент Яндекс Музыки на Rust и Slint, без Electron."
 depends = "$auto, libx11-6, libx11-xcb1, libxcursor1, libxrandr2, libxi6, libxcb1, libxcb-shm0, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0"
-recommends = "xdg-utils, zenity | kdialog"
+recommends = "xdg-utils, zenity | kdialog, pipewire-alsa | libasound2-plugins"
 assets = [
     ["target/release/yashuz", "usr/bin/", "755"],
     ["packaging/yashuz.desktop", "usr/share/applications/", "644"],
@@ -154,3 +154,4 @@ assets = [
 [package.metadata.generate-rpm.recommends]
 xdg-utils = "*"
 "(zenity or kdialog)" = "*"
+pipewire-alsa = "*"

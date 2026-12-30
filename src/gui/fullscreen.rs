@@ -18,6 +18,7 @@ impl Ctx {
         if self.player.state().track.is_none() {
             return;
         }
+        app.set_lyrics_scrolled(false);
         app.set_fs_mode(mode);
         app.set_fullscreen(true);
         app.set_menu_open(false);

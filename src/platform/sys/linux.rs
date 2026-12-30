@@ -427,4 +427,19 @@ mod freetype_colrv1 {
     }
 }
 
-pub fn notify_track(_title: &str, _subtitle: &str) {}
+pub fn notify_track(title: &str, subtitle: &str) {
+    let title = title.to_string();
+    let subtitle = subtitle.to_string();
+    let _ = std::thread::Builder::new().name("notify".into()).spawn(move || {
+        let _ = std::process::Command::new("notify-send")
+            .args([
+                "--app-name", env!("APP_NAME"),
+                "--icon", APP_ID,
+                "--expire-time", "3500",
+                "--hint", "string:category:music",
+                &title,
+                &subtitle,
+            ])
+            .status();
+    });
+}

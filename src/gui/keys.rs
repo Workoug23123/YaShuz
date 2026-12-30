@@ -52,7 +52,7 @@ impl Action {
 const LISTED: [(Action, &str, &str, &[KeyCode]); 13] = [
     (Action::TogglePlay, "play", "Включить музыку/поставить на паузу", &[KeyCode::KeyK]),
     (Action::ToggleMute, "mute", "Отключить/включить звук", &[KeyCode::KeyM]),
-    (Action::Forward, "forward", "Промотать вперед", &[KeyCode::ArrowRight, KeyCode::KeyL]),
+    (Action::Forward, "forward", "Промотать вперёд", &[KeyCode::ArrowRight, KeyCode::KeyL]),
     (Action::Backward, "backward", "Промотать назад", &[KeyCode::ArrowLeft, KeyCode::KeyJ]),
     (Action::VolumeUp, "volume_up", "Увеличить громкость", &[KeyCode::ArrowUp]),
     (Action::VolumeDown, "volume_down", "Уменьшить громкость", &[KeyCode::ArrowDown]),
@@ -62,7 +62,7 @@ const LISTED: [(Action, &str, &str, &[KeyCode]); 13] = [
     (Action::Shuffle, "shuffle", "Переключение режима («в случайном порядке»)", &[KeyCode::KeyS]),
     (Action::Next, "next", "Переключить на следующий трек", &[KeyCode::KeyN]),
     (Action::Prev, "prev", "Переключить на предыдущий трек", &[KeyCode::KeyP]),
-    (Action::Fullscreen, "fullscreen", "Открыть / закрыть фулскрин плеер", &[KeyCode::KeyW]),
+    (Action::Fullscreen, "fullscreen", "Открыть / закрыть полноэкранный плеер", &[KeyCode::KeyW]),
 ];
 
 /// Клавиши, которые можно назначить: имя в config.json и подпись на кнопке.
@@ -374,14 +374,17 @@ pub(super) fn on_mouse_down() {
     });
 }
 
-/// Событие клавиатуры окна. `true` — клавиша обработана, интерфейсу её не передавать.
-#[cfg(target_os = "macos")]
-fn macos_cmd(code: KeyCode, repeat: bool) -> bool {
+/// Кроссплатформенные системные шорткаты: Cmd на macOS, Ctrl на Windows/Linux.
+fn platform_cmd(code: KeyCode, repeat: bool) -> bool {
     if repeat {
         return false;
     }
     let mods = MODS.get();
-    if !mods.super_key() || mods.control_key() || mods.alt_key() {
+    #[cfg(target_os = "macos")]
+    let primary = mods.super_key() && !mods.control_key() && !mods.alt_key();
+    #[cfg(not(target_os = "macos"))]
+    let primary = mods.control_key() && !mods.super_key() && !mods.alt_key();
+    if !primary {
         return false;
     }
     let mut handled = false;
@@ -416,10 +419,12 @@ fn macos_cmd(code: KeyCode, repeat: bool) -> bool {
                 app.invoke_navigate(Page::History);
                 handled = true;
             }
+            #[cfg(target_os = "macos")]
             KeyCode::KeyW => {
                 app.invoke_close();
                 handled = true;
             }
+            #[cfg(target_os = "macos")]
             KeyCode::KeyM => {
                 crate::platform::sys::minimize(ui.window());
                 handled = true;
@@ -450,8 +455,7 @@ pub(super) fn on_key(code: KeyCode, pressed: bool, repeat: bool) -> bool {
         return true;
     }
     let mut done = capture(code);
-    #[cfg(target_os = "macos")]
-    if !done && macos_cmd(code, repeat) {
+    if !done && platform_cmd(code, repeat) {
         done = true;
     }
     with_ctx(|c| {
@@ -546,6 +550,8 @@ impl Ctx {
             app.set_shortcuts_open(false);
         } else if app.get_about_open() {
             app.set_about_open(false);
+        } else if app.get_vibe_invite_open() {
+            app.set_vibe_invite_open(false);
         } else if app.get_overview_open() {
             app.set_overview_open(false);
         } else if app.get_classic() && ui.global::<Classic>().get_combo_open() {

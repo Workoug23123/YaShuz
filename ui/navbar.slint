@@ -13,8 +13,19 @@ component NavLink inherits Rectangle {
     property <bool> selected: App.page == page;
     height: 48px;
     border-radius: Theme.radius-size-xxl;
-    background: selected || ta.has-hover ? Theme.surface-color-primary-enabled-list : transparent;
-    animate background { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
+    border-width: selected ? 1px : 0px;
+    border-color: selected ? App.accent.transparentize(!Theme.dark ? 0.72 : 0.62) : transparent;
+    background: selected ? App.accent.transparentize(!Theme.dark ? 0.88 : 0.78) : ta.has-hover ? Theme.surface-color-primary-enabled-list : transparent;
+    animate background, border-color { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
+    Rectangle {
+        x: 4px;
+        y: (parent.height - self.height) / 2;
+        width: 3px;
+        height: selected ? 20px : 0px;
+        border-radius: 1.5px;
+        background: Theme.controls-color-primary-default-enabled;
+        animate height { duration: App.motion ? 180ms : 0ms; easing: ease-out; }
+    }
     Icon {
         x: 12px;
         source: selected ? icon-selected : icon;
@@ -24,6 +35,9 @@ component NavLink inherits Rectangle {
     }
     if !App.nav-collapsed: Text {
         x: 48px;
+        width: parent.width - self.x - 12px;
+        overflow: elide;
+        vertical-alignment: center;
         text: root.text;
         font-size: Theme.font-size-label-m;
         font-weight: selected ? 600 : 500;
@@ -238,7 +252,7 @@ export component Navbar inherits TouchArea {
         width: 66px;
         height: 20px;
         border-radius: 10px;
-        background: @linear-gradient(90deg, #ff5c4d 0%, #eb469f 25%, #8341ef 72%, #4f4cf6 100%);
+        background: Theme.controls-color-plus-default-enabled;
         Image { x: 4px; y: 3px; width: 14px; height: 14px; source: Icons.plus-badge; colorize: #fff; }
         Text { x: 21px; text: T.t("Плюс"); color: #fff; font-size: Theme.font-size-label-m; font-weight: 500; }
     }

@@ -105,8 +105,10 @@ component Switch inherits Rectangle {
         border-width: root.on ? 0px : 1px;
         border-color: Classic.fg.with-alpha(0.8);
         background: root.on ? Classic.indicator : transparent;
+        animate background { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
         Rectangle {
             x: root.on ? 25px : 5px;
+            animate x { duration: App.motion ? 150ms : 0ms; easing: ease-in-out; }
             width: 10px;
             height: 10px;
             border-radius: 5px;
@@ -247,7 +249,6 @@ export component ClassicSettings inherits Rectangle {
     property <length> content-w: min(1280px, self.width - 64px);
     property <length> left: round((self.width - content-w) / 2 / 1px) * 1px;
     property <bool> narrow: content-w < 664px;
-    property <[string]> langs: ["ru", "en", "uz", "kk"];
     flick := Flickable {
         mouse-drag-pan-enabled: false;
         width: root.width;

@@ -87,7 +87,9 @@ export component ShortcutsModal inherits Rectangle {
     Label {
         x: Theme.spacer-size-l;
         y: Theme.spacer-size-xl;
+        width: parent.width - self.x - reset.width - Theme.spacer-size-l - 48px;
         height: 32px;
+        overflow: elide;
         text: T.t("Горячие клавиши");
         vertical-alignment: center;
         font-family: "YS Music Headline";
@@ -245,7 +247,9 @@ export component AboutModal inherits Rectangle {
     Label {
         x: Theme.spacer-size-l;
         y: Theme.spacer-size-xl;
+        width: parent.width - self.x - Theme.spacer-size-l - 44px;
         height: 32px;
+        overflow: elide;
         text: T.t("О приложении");
         vertical-alignment: center;
         font-family: "YS Music Headline";
@@ -372,12 +376,13 @@ export component VibeInviteModal inherits Rectangle {
         }
     }
     Rectangle {
-        x: parent.width - Theme.spacer-size-l - 32px;
-        y: Theme.spacer-size-l;
+        x: parent.width - Theme.spacer-size-xl - 32px;
+        y: Theme.spacer-size-xl;
         width: 32px;
         height: 32px;
         border-radius: 16px;
         background: close-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+        animate background { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
         Icon { source: Icons.close-small; size: 20px; colorize: Theme.controls-color-primary-text-enabled-variant; }
         close-ta := TouchArea {
             mouse-cursor: MouseCursor.pointer;

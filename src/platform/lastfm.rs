@@ -5,7 +5,7 @@ use reqwest::blocking::Client;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 use yamusic_core::config::log;
 use yamusic_core::player::Player;
 
@@ -47,13 +47,25 @@ fn post(http: &Client, cfg: &LastFmCfg, method: &str, mut params: BTreeMap<&str,
     let mut form: Vec<(String, String)> = params.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
     form.push(("api_sig".into(), sig));
     form.push(("format".into(), "json".into()));
-    if let Err(e) = http.post(API_URL).form(&form).send() {
-        log(format!("Last.fm {method}: {e}"));
+    match http.post(API_URL).form(&form).send() {
+        Ok(resp) => {
+            let status = resp.status();
+            let body = resp.text().unwrap_or_default();
+            if !status.is_success() {
+                log(format!("Last.fm {method}: HTTP {status} {body}"));
+            } else if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
+                if let Some(code) = v.get("error").and_then(|e| e.as_u64()) {
+                    let msg = v.get("message").and_then(|m| m.as_str()).unwrap_or("");
+                    log(format!("Last.fm {method}: error {code}: {msg}"));
+                }
+            }
+        }
+        Err(e) => log(format!("Last.fm {method}: {e}")),
     }
 }
 
 fn unix_now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    yamusic_core::config::now_secs()
 }
 
 impl LastFm {
@@ -65,13 +77,15 @@ impl LastFm {
     }
 
     fn run(&self, player: Player) {
-        let Ok(http) = Client::builder().timeout(Duration::from_secs(10)).build() else { return };
+        let Ok(http) = Client::builder().connect_timeout(Duration::from_secs(5)).timeout(Duration::from_secs(10)).build() else { return };
         let mut last_id: Option<String> = None;
         let mut started_at: u64 = 0;
+        let mut played_secs: f32 = 0.0;
+        let mut last_tick: Option<std::time::Instant> = None;
         let mut scrobbled = false;
 
         loop {
-            let cfg = self.cfg.lock().unwrap().clone();
+            let cfg = self.cfg.lock().unwrap_or_else(|e| e.into_inner()).clone();
             if !cfg.ready() {
                 thread::sleep(Duration::from_secs(2));
                 continue;
@@ -82,6 +96,8 @@ impl LastFm {
                     if last_id.as_deref() != Some(t.id.as_str()) {
                         last_id = Some(t.id.clone());
                         started_at = unix_now();
+                        played_secs = 0.0;
+                        last_tick = if s.playing { Some(std::time::Instant::now()) } else { None };
                         scrobbled = false;
                         if s.playing {
                             let mut p = BTreeMap::new();
@@ -95,10 +111,19 @@ impl LastFm {
                             }
                             post(&http, &cfg, "track.updateNowPlaying", p);
                         }
-                    } else if !scrobbled && s.playing {
-                        let dur = if s.duration > 0.0 { s.duration } else { t.duration_ms as f32 / 1000.0 };
-                        let threshold = (dur * 0.5).min(240.0);
-                        if dur >= 30.0 && s.position >= threshold {
+                    } else {
+                        if s.playing {
+                            if let Some(prev) = last_tick {
+                                played_secs += prev.elapsed().as_secs_f32();
+                            }
+                            last_tick = Some(std::time::Instant::now());
+                        } else {
+                            last_tick = None;
+                        }
+                        if !scrobbled && s.playing {
+                            let dur = if s.duration > 0.0 { s.duration } else { t.duration_ms as f32 / 1000.0 };
+                            let threshold = (dur * 0.5).min(240.0);
+                            if dur >= 30.0 && played_secs >= threshold {
                             scrobbled = true;
                             let mut p = BTreeMap::new();
                             p.insert("artist", t.artists.clone());
@@ -110,12 +135,15 @@ impl LastFm {
                             if dur > 0.0 {
                                 p.insert("duration", (dur as u64).to_string());
                             }
-                            post(&http, &cfg, "track.scrobble", p);
+                                post(&http, &cfg, "track.scrobble", p);
+                            }
                         }
                     }
                 }
             } else {
                 last_id = None;
+                played_secs = 0.0;
+                last_tick = None;
                 scrobbled = false;
             }
             thread::sleep(Duration::from_secs(if s.playing { 2 } else { 4 }));

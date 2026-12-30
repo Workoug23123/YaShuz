@@ -53,9 +53,9 @@ fn worker(http: Client, queue: Queue, on_done: OnDone) {
     loop {
         let (key, px) = {
             let (lock, cv) = &*queue;
-            let mut q = lock.lock().unwrap();
+            let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
             while q.is_empty() {
-                q = cv.wait(q).unwrap();
+                q = cv.wait(q).unwrap_or_else(|e| e.into_inner());
             }
             let (key, px, _) = q.pop().unwrap();
             (key, px)
@@ -82,7 +82,7 @@ pub struct Loader {
 impl Loader {
     /// Запустить пул воркеров; `on_done` вызывается из рабочего потока.
     pub fn new(on_done: impl Fn(String, Option<RgbaImage>) + Send + Sync + 'static) -> Loader {
-        let http = Client::builder().timeout(Duration::from_secs(30)).build().expect("http client");
+        let http = Client::builder().connect_timeout(Duration::from_secs(10)).timeout(Duration::from_secs(30)).pool_max_idle_per_host(WORKERS).build().expect("http client");
         let queue: Queue = Default::default();
         let on_done: OnDone = Arc::new(on_done);
         for i in 0..WORKERS {
@@ -98,7 +98,7 @@ impl Loader {
     /// Поставить запрос в очередь; возвращает снятый ключ `Ask::Shown`, если очередь переполнена.
     pub fn enqueue(&self, key: String, px: u32, ask: Ask) -> Option<String> {
         let (lock, cv) = &*self.queue;
-        let mut q = lock.lock().unwrap();
+        let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
         q.push((key, px, ask));
         let full = q.iter().filter(|e| e.2 == Ask::Shown).count() > QUEUED;
         let old = if full { q.iter().position(|e| e.2 == Ask::Shown).map(|i| q.remove(i).0) } else { None };
@@ -110,7 +110,7 @@ impl Loader {
     /// Поднять приоритет уже стоящего в очереди запроса.
     pub fn promote(&self, key: &str, ask: Ask) {
         let (lock, _) = &*self.queue;
-        let mut q = lock.lock().unwrap();
+        let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(e) = q.iter_mut().find(|e| e.0 == key) {
             e.2 = e.2.min(ask);
         }
@@ -119,7 +119,7 @@ impl Loader {
     /// Снять из очереди отменяемые запросы и вернуть их ключи.
     pub fn cancel_pending(&self) -> Vec<String> {
         let (lock, _) = &*self.queue;
-        let mut q = lock.lock().unwrap();
+        let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
         let dropped: Vec<String> = q.iter().filter(|e| e.2 != Ask::Never).map(|e| e.0.clone()).collect();
         q.retain(|e| e.2 == Ask::Never);
         dropped

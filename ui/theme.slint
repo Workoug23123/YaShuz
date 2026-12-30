@@ -19,7 +19,7 @@ export global Theme {
             : preset == 3
                 ? @linear-gradient(90deg, #161f3880 40%, #24325866 50%, #161f3880 60%)
                 : @linear-gradient(90deg, #26262b80 40%, #4848524c 50%, #26262b80 60%);
-    out property <brush> background-color-primary-enabled-tooltip: !dark ? #1c1c21 : preset == 2 ? #434c5e : preset == 3 ? #1e2a4a : #0449c8;
+    out property <brush> background-color-primary-enabled-tooltip: !dark ? #1c1c21 : preset == 2 ? #434c5e : preset == 3 ? #1e2a4a : #26262c;
     out property <brush> background-color-primary-enabled-vibe: !dark
         ? @linear-gradient(180deg, #f2f2f7 0%, #e7e7f0 100%)
         : preset == 1
@@ -37,7 +37,7 @@ export global Theme {
     out property <brush> controls-color-accent-default-enabled: #d5594d;
     out property <brush> controls-color-accent-default-focused-stroke: #dc746a3d;
     out property <brush> controls-color-accent-default-hovered: #da6c62;
-    out property <brush> controls-color-accent-default-pressed: #fff1cc;
+    out property <brush> controls-color-accent-default-pressed: #b84439;
     out property <brush> controls-color-accent-on-default-enabled: #ffffff;
 
     out property <brush> controls-color-plus-default-disabled: dark ? #ffffff14 : #00000012;
@@ -52,7 +52,7 @@ export global Theme {
     out property <brush> controls-color-primary-default-enabled: !dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #ffde00;
     out property <brush> controls-color-primary-default-focused-stroke: !dark ? #f5c80080 : preset == 2 ? #ebcb8b80 : preset == 3 ? #ffd84d80 : #ffde0080;
     out property <brush> controls-color-primary-default-hovered: !dark ? #e6ba00 : preset == 2 ? #e2bc72 : preset == 3 ? #f5c836 : #e6c800;
-    out property <brush> controls-color-primary-default-pressed: !dark ? #ffdf4d : #fff080;
+    out property <brush> controls-color-primary-default-pressed: !dark ? #ffdf4d : preset == 2 ? #d8b56c : preset == 3 ? #e6ba2e : #fff080;
     out property <brush> controls-color-primary-on-default-disabled: !dark ? #9898a3 : #5a5a66;
     out property <brush> controls-color-primary-on-default-enabled: #111116;
 
@@ -60,7 +60,7 @@ export global Theme {
     out property <brush> controls-color-primary-on-outline-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #f2f2f5;
     out property <brush> controls-color-primary-outline-disabled: !dark ? #e5e5ec : preset == 2 ? #3b4252 : preset == 3 ? #1a2442 : #2c2c33;
     out property <brush> controls-color-primary-outline-enabled: !dark ? #e2e2ea : preset == 2 ? #434c5e : preset == 3 ? #1f2b4d : #32323a;
-    out property <brush> controls-color-primary-outline-focused-stroke: !dark ? #f5c80080 : #ffde0080;
+    out property <brush> controls-color-primary-outline-focused-stroke: !dark ? #f5c80080 : preset == 2 ? #ebcb8b80 : preset == 3 ? #ffd84d80 : #ffde0080;
     out property <brush> controls-color-primary-outline-hovered: !dark ? #d4d4df : preset == 2 ? #4c566a : preset == 3 ? #2b3a66 : #454550;
     out property <brush> controls-color-primary-outline-hovered-stroke: !dark ? #e6ba00 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #dada0b;
     out property <brush> controls-color-primary-outline-pressed: !dark ? #c8c8d4 : preset == 2 ? #5e6a82 : preset == 3 ? #34477a : #5a5a66;
@@ -128,7 +128,7 @@ export global Theme {
 
     out property <length> font-line-height-headline-l: 28px;
     out property <length> font-line-height-headline-m: 26px;
-    out property <length> font-line-height-headline-s: 32px;
+    out property <length> font-line-height-headline-s: 26px;
     out property <length> font-line-height-headline-xl: 32px;
     out property <length> font-line-height-headline-xs: 22px;
     out property <length> font-line-height-headline-xxl: 48px;
@@ -138,7 +138,7 @@ export global Theme {
     out property <length> font-line-height-label-l: 24px;
     out property <length> font-line-height-label-m: 20px;
     out property <length> font-line-height-label-s: 18px;
-    out property <length> font-line-height-label-xs: 10px;
+    out property <length> font-line-height-label-xs: 16px;
     out property <length> font-line-height-vibe: 48px;
     out property <length> font-size-headline-l: 26px;
     out property <length> font-size-headline-m: 24px;

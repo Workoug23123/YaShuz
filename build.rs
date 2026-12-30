@@ -28,10 +28,19 @@ mod resources {
             return;
         };
         let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-        let icon = Path::new(env!("CARGO_MANIFEST_DIR")).join("icons").join("app.ico");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let icon = root.join("icons").join("app.ico");
         println!("cargo:rerun-if-changed={}", icon.display());
         std::fs::copy(&icon, out.join("app.ico")).expect("icons/app.ico");
-        let script = format!("#pragma code_page(65001)\n1 ICON \"app.ico\"\n{}", version_info());
+        let manifest = root.join("packaging").join("windows").join("app.manifest");
+        let manifest_line = if manifest.exists() {
+            println!("cargo:rerun-if-changed={}", manifest.display());
+            std::fs::copy(&manifest, out.join("app.manifest")).expect("packaging/windows/app.manifest");
+            "1 24 \"app.manifest\"\n"
+        } else {
+            ""
+        };
+        let script = format!("#pragma code_page(65001)\n1 ICON \"app.ico\"\n{manifest_line}{}", version_info());
         std::fs::write(out.join("app.rc"), script).unwrap();
 
         let res = out.join("app.res");
@@ -83,6 +92,11 @@ END
     }
 
     fn find_rc() -> Option<PathBuf> {
+        if let Some(paths) = std::env::var_os("PATH") {
+            if let Some(found) = std::env::split_paths(&paths).map(|d| d.join("rc.exe")).find(|p| p.exists()) {
+                return Some(found);
+            }
+        }
         let kits = Path::new(r"C:\Program Files (x86)\Windows Kits\10\bin");
         let mut vers: Vec<PathBuf> = std::fs::read_dir(kits).ok()?.filter_map(|e| e.ok().map(|e| e.path())).collect();
         vers.sort();

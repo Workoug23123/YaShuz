@@ -18,6 +18,7 @@ component NavItem inherits Rectangle {
     callback clicked;
     height: 48px;
     background: ta.pressed ? Classic.pane-hover.darker(0.2) : ta.has-hover ? Classic.pane-hover : transparent;
+    animate background { duration: App.motion ? 120ms : 0ms; easing: ease-out; }
     if selected: Rectangle {
         x: 4px;
         width: 2.4px;
@@ -87,6 +88,7 @@ export component ClassicPlayer inherits Rectangle {
             x: 0;
             width: parent.width * root.shown;
             background: Classic.accent;
+            animate width { duration: App.motion && root.drag-progress < 0 ? 180ms : 0ms; easing: ease-out; }
         }
     }
     if on && seek-hot: Rectangle {

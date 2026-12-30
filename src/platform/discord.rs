@@ -61,7 +61,12 @@ fn open_pipe(i: u32) -> Option<Pipe> {
     let dirs = ["XDG_RUNTIME_DIR", "TMPDIR"].into_iter().filter_map(std::env::var_os).map(std::path::PathBuf::from);
     dirs.chain([std::path::PathBuf::from("/tmp")])
         .flat_map(|d| ["", "app/com.discordapp.Discord", "snap.discord"].map(|sub| d.join(sub).join(format!("discord-ipc-{i}"))))
-        .find_map(|p| Pipe::connect(p).ok())
+        .find_map(|p| {
+            let sock = Pipe::connect(p).ok()?;
+            let _ = sock.set_read_timeout(Some(Duration::from_secs(2)));
+            let _ = sock.set_write_timeout(Some(Duration::from_secs(2)));
+            Some(sock)
+        })
 }
 
 fn now_ms() -> i64 {

@@ -24,9 +24,12 @@ component GlassButton inherits Rectangle {
     property <float> spread: ripple ? 1 : 0;
     animate spread { duration: root.ripple && App.motion ? 600ms : 0ms; easing: linear; }
     border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: Theme.outline-color-primary-disabled;
     clip: true;
     background: ta.has-hover && enabled ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
-    animate background { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
+    transform-scale: ta.pressed && enabled ? 0.93 : ta.has-hover && enabled ? 1.04 : 1.0;
+    animate background, transform-scale { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
     if App.motion && spread > 0 && spread < 1: Rectangle {
         width: root.width * 4 * root.spread;
         height: self.width;

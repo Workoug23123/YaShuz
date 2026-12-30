@@ -1,79 +1,113 @@
 <div align="center">
   <img src="docs/logo.png" width="96" height="96" alt="YaShuz">
   <h1>YaShuz</h1>
-  <p>Нативный клиент Яндекс Музыки для macOS на Rust (Slint, Metal, CoreAudio).</p>
+  <p><strong>Быстрый нативный клиент Яндекс Музыки на Rust без Electron и Chromium</strong></p>
   <p>
-    <a href="https://github.com/Workoug23123/YaShuz/releases/latest">Скачать DMG (Apple Silicon и Intel)</a>
+    <a href="https://github.com/Workoug23123/YaShuz/releases/latest">
+      <img src="https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Android-2563EB?style=flat-square" alt="Platforms">
+    </a>
+    <img src="https://img.shields.io/badge/Written%20in-Rust%20%2B%20Slint%20%2B%20Skia-F97316?style=flat-square" alt="Rust + Slint + Skia">
+    <img src="https://img.shields.io/badge/Audio-FLAC%2024--bit%20%2F%20f32-EAB308?style=flat-square" alt="FLAC 24-bit">
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-GPL--3.0-6B7280?style=flat-square" alt="GPL-3.0">
+    </a>
+  </p>
+  <p>
+    <a href="https://github.com/Workoug23123/YaShuz/releases/latest">Скачать релиз</a> ·
+    <a href="docs/ARCHITECTURE.md">Архитектура</a> ·
+    <a href="SECURITY.md">Безопасность</a> ·
+    <a href="https://github.com/Workoug23123/YaShuz/issues">Сообщить о баге</a>
   </p>
 </div>
 
-Нативное приложение без Electron и Chromium. Интерфейс рисуется через Slint и Skia на Apple Metal, звук идёт напрямую в CoreAudio в 32-bit float. Образ весит около 10–13 МБ и занимает ~60–100 МБ ОЗУ в работе.
+**YaShuz** — кроссплатформенный клиент Яндекс Музыки на **Rust** (`Slint` + `Skia` GPU на десктопе, `Kotlin / Jetpack Compose` + общее Rust-ядро `yamusic-core` на Android). Без Electron, без браузерного движка, со сквозным 32-bit float аудио-трактом, живым ambient-тинтом от обложек и потреблением ~60–100 МБ ОЗУ.
+
+## Почему YaShuz, а не официальный Electron-клиент
+
+| Параметр | Официальный клиент (Electron) | **YaShuz (Rust)** |
+|---|---|---|
+| Платформы | macOS, Windows | **macOS (Apple Silicon / Intel), Windows, Linux (`.deb` / `.rpm`), Android (`.apk`)** |
+| Размер дистрибутива | ~150–250 МБ | **~10–15 МБ** |
+| Память в работе (RAM) | ~400–900 МБ | **~60–100 МБ** |
+| Аудиотракт | Chromium Web Audio | **Сквозной `f32` (CoreAudio / WASAPI / PipeWire / AAudio), zero-alloc декодер, equal-power crossfade** |
+| Качество звука | Базовый индикатор | **Живой бейдж кодека (`FLAC 24-bit / 96 kHz`), 10-полосный EQ с дБ и сбросом** |
+| Темы оформления | 2 темы | **6 тем (Светлая, Тёмная, AMOLED, Nord, Midnight, Системная) + ambient-тинт от обложки** |
+| Интеграции | Базовые | **Last.fm, Discord RPC, MPRIS, Windows SMTC & Thumbbar, macOS Menu Bar, Таймер сна** |
+
+## Основные возможности
+
+### Звук и плеер
+- **FLAC Lossless и сквозной `f32`-тракт:** декодирование 24-битного FLAC через `symphonia` в `f32`, оконный sinc-ресемплер (`rubato`) с zero-alloc пулом буферов, вывод без лишнего сжатия до 16 бит.
+- **Equal-power crossfade:** плавные переходы между треками по синусоидальной кривой постоянной мощности без провала громкости в середине.
+- **Автоматический hot-swap устройств:** переключение между динамиками, AirPods, наушниками и внешним ЦАП на лету на macOS и Windows без потери позиции.
+- **Настройки звука в один клик:** 10-полосный эквалайзер с живыми показателями дБ над полосами и кнопкой «Сброс», логарифмическая громкость (50 дБ), быстрые кнопки **Таймера сна** (`15 / 30 / 60 мин` / конец трека) и **Скорости воспроизведения** (`1.0×`–`2.0×`).
+- **Скачивание треков** в локальные файлы (включая ремукс lossless в чистый `.flac` с тегами и обложкой).
+
+### Дизайн и темы
+- **6 палитр:** Светлая, Тёмная, **AMOLED** (чистый чёрный `#000000`), **Nord**, **Midnight** и **Системная**.
+- **Динамический ambient-тинт:** плеер, мини-плеер и активная навигация мягко подстраиваются под цвета обложки текущего трека во всех палитрах с сохранением контрастности текста.
+- **Полноэкранный режим:** размытая обложка на фоне с тёмным градиентом, синхронизированные тексты песен (LRC) и очередь воспроизведения.
+
+### Интеграция с ОС
+- **macOS:** Apple Metal GPU, `MPNowPlayingInfoCenter`, строка меню (Menu Bar), Keychain, нативные уведомления, ULMO `.dmg` для M1–M5 и Intel.
+- **Windows:** `PerMonitorV2` HiDPI manifest, WinRT SMTC, кнопки на превью в панели задач (Thumbbar), системный трей, DPAPI для хранения токена, встроенное автообновление по HTTPS + SHA-256.
+- **Linux:** пакеты `.deb` (Debian/Ubuntu) и `.rpm` (Fedora/openSUSE), MPRIS (`yashuz`), StatusNotifierItem трей без GTK, GNOME Keyring / KWallet (Secret Service), уведомления рабочего стола.
+- **Android:** нативное приложение на Kotlin / Jetpack Compose (AMOLED Material 3) + общее Rust-ядро `yamusic-core` (arm64-v8a), вход через Яндекс ID (Device Code), `MediaSessionService` и `AudioFocus`.
+- **Last.fm** (честный скробблинг по реальному времени прослушивания) и **Discord Rich Presence**.
 
 ## Установка
 
-1. Скачайте `YaShuz-1.5.0-aarch64.dmg` (для M1–M5) или `YaShuz-1.5.0-x86_64.dmg` (для Intel) на странице [Releases](https://github.com/Workoug23123/YaShuz/releases/latest).
-2. Откройте образ и перетащите `YaShuz.app` в `/Applications`.
-3. Сборка подписана ad-hoc, поэтому при первом запуске снимите карантин:
-   ```bash
-   xattr -cr "/Applications/YaShuz.app"
-   ```
-4. Войдите в аккаунт Яндекса по коду на [ya.ru/device](https://ya.ru/device).
+Скачайте сборку для вашей системы на странице [Releases](https://github.com/Workoug23123/YaShuz/releases/latest) или в [GitHub Actions](https://github.com/Workoug23123/YaShuz/actions):
 
-## Что умеет YaShuz
+- **macOS (Apple Silicon / Intel):** откройте `.dmg`, перетащите `YaShuz.app` в `/Applications` и при первом запуске выполните:
+  ```bash
+  xattr -cr "/Applications/YaShuz.app"
+  ```
+- **Windows (x86_64):** запустите `yashuz.exe` или распакуйте `YaShuz-windows-x86_64.zip`.
+- **Linux (Debian / Ubuntu):**
+  ```bash
+  sudo apt install ./yashuz_*.deb
+  ```
+- **Linux (Fedora / openSUSE):**
+  ```bash
+  sudo dnf install ./yashuz-*.rpm
+  ```
+- **Android (arm64-v8a):** установите `yashuz-arm64-v8a.apk` и войдите по коду на [ya.ru/device](https://ya.ru/device).
 
-### Звук и плеер
-- **Сквозной тракт `f32` и FLAC Lossless**: 24-битный FLAC декодируется в `f32` через Symphonia и выводится в CoreAudio без урезания до 16 бит.
-- **Индикатор кодека в реальном времени**: в плеере и полноэкранном режиме отображается фактический поток (`FLAC · Без потерь`, `MP3 · 320 кбит/с`, `AAC · 256 кбит/с`), а при наведении — точная битность и частота (`24 бит · 96 кГц`). Клик открывает настройки звука и эквалайзер.
-- **Выбор аудиоустройства на лету**: переключение между динамиками MacBook, AirPods и внешним ЦАП прямо во время воспроизведения без потери позиции.
-- **Логарифмическая громкость (50 дБ)** по умолчанию и 10-полосный эквалайзер.
-- **Скорость воспроизведения** (`1.0×` – `2.0×`) для подкастов и аудиокниг.
-- **Таймер сна** (`15 / 30 / 60 мин` или остановка в конце трека) — доступен в Настройках и прямо в строке меню.
-- Скачивание треков в локальные файлы с обложками и тегами.
+## Горячие клавиши
 
-### Интеграция с macOS
-- **Apple Metal GPU**: аппаратный рендер интерфейса, «Моя волна» в 60 FPS на Apple Silicon (M1–M5) и 30 FPS на Intel.
-- **Медиаклавиши и «Сейчас играет»**: управление с клавиатуры, AirPods, Control Center и экрана блокировки (`MPNowPlayingInfoCenter`).
-- **Строка меню (Menu Bar)**: управление воспроизведением, название текущего трека, таймер сна и сворачивание в трей при закрытии окна во время игры.
-- **Keychain и системные диалоги**: OAuth-токен хранится в macOS Keychain, выбор файлов/папок работает через нативные диалоги, показ файлов — через `Finder`.
-- **Уведомления macOS** при смене трека, когда окно скрыто (включаются в Настройках).
-- **Скробблинг Last.fm** (`track.updateNowPlaying` и `track.scrobble`) и **Discord Rich Presence** (`YaShuz · macOS` + кнопка «Открыть трек»).
-
-### Темы и интерфейс
-- 6 тем с превью в Настройках: **Светлая**, **Тёмная**, **AMOLED**, **Nord**, **Midnight** и **Системная** (автосинхронизация с macOS).
-- Светлая тема работает единообразно на всех экранах, включая «Мою волну».
-- Оптимизация памяти и батареи: ограниченные кэши обложек и Skia, автоматический сброс GPU/шрифтовых кэшей и буферов «Моей волны» при скрытии окна.
-
-## Горячие клавиши на macOS
-
-- `Cmd + ,` — Настройки
-- `Cmd + F` — Поиск
-- `Cmd + 1 / 2 / 3 / 4` — Моя волна / Коллекция / Поиск / История
-- `Cmd + [` — Назад
-- `Cmd + W` — Закрыть окно (или свернуть в меню-бар при воспроизведении)
-- `Cmd + M` — Свернуть окно
-- `K` / `N` / `P` / `M` / `W` — Пауза, следующий, предыдущий, без звука, полноэкранный режим (настраиваются в Настройках)
+| Действие | macOS | Windows / Linux |
+|---|---|---|
+| Настройки | `Cmd + ,` | `Ctrl + ,` |
+| Поиск | `Cmd + F` | `Ctrl + F` |
+| Моя волна / Коллекция / Поиск / История | `Cmd + 1..4` | `Ctrl + 1..4` |
+| Назад | `Cmd + [` | `Ctrl + [` |
+| Пауза / След. / Пред. / Без звука / Полноэкранный | `K` / `N` / `P` / `M` / `W` | `K` / `N` / `P` / `M` / `W` |
 
 ## Сборка из исходников
 
-Требуется macOS 12+, Xcode Command Line Tools (`xcode-select --install`) и Rust 1.95+.
+Требуется Rust 1.95+:
 
 ```bash
 git clone https://github.com/Workoug23123/YaShuz.git
 cd YaShuz
+
+# macOS (.app + .dmg)
 ./tools/build_dmg.sh
+
+# Windows (x86_64)
+cargo build --release --target x86_64-pc-windows-msvc
+
+# Linux (.deb + .rpm)
+cargo build --release && cargo deb --no-build --no-strip && cargo generate-rpm
+
+# Android (arm64-v8a)
+cd android/rust && cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release
+cd .. && gradle assembleRelease
 ```
-
-Собранный образ (сжатый в ULMO/LZMA) появится в `target/macos-dist/`.
-
-## Где хранятся данные
-
-- Настройки и логи: `~/Library/Application Support/YaShuz`
-- Кэш и ассеты: `~/Library/Caches/YaShuz`
-- Токен: macOS Keychain (служба `YaShuz`)
-- Скачанные треки: `~/Music/Яндекс Музыка`
 
 ## Основа и лицензия
 
-Проект является форком [SpolzerMod/yamusic-rs](https://github.com/SpolzerMod/yamusic-rs), адаптированным и доработанным под macOS (Apple Silicon и Intel).
+Основан на [SpolzerMod/yamusic-rs](https://github.com/SpolzerMod/yamusic-rs), значительно переработан и расширен под **macOS, Windows, Linux и Android**.
 
 Распространяется под лицензией [GNU GPL 3.0](LICENSE).

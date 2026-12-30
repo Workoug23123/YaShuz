@@ -21,7 +21,9 @@ struct Entry {
 
 #[derive(Default)]
 struct Inner {
-    cache: HashMap<String, Entry>,
+    cache: HashMap<String, HashMap<u32, Entry>>,
+    lru: VecDeque<(String, u32, u64)>,
+    count: usize,
     bytes: usize,
     tick: u64,
     waiting: HashMap<String, Vec<Waiter>>,
@@ -57,14 +59,21 @@ impl Images {
         images
     }
 
-    /// Картинка, если она уже в кэше.
+    /// Картинка, если она уже в кэше (без аллокаций ключа на каждый кадр).
     pub fn cached(&self, url: &str, px: u32) -> Option<Image> {
         let mut inner = self.inner.borrow_mut();
-        inner.tick += 1;
-        let tick = inner.tick;
-        let e = inner.cache.get_mut(&format!("{url}#{px}"))?;
-        e.tick = tick;
-        Some(e.image.clone())
+        let next_tick = inner.tick + 1;
+        let img = {
+            let e = inner.cache.get_mut(url)?.get_mut(&px)?;
+            e.tick = next_tick;
+            e.image.clone()
+        };
+        inner.tick = next_tick;
+        inner.lru.push_back((url.to_owned(), px, next_tick));
+        if inner.lru.len() > inner.count * 4 + 128 {
+            Self::compact_lru(&mut inner);
+        }
+        Some(img)
     }
 
     /// `px` — сторона в физических пикселях. Колбэк вызывается сразу, если картинка уже в кэше.
@@ -87,17 +96,19 @@ impl Images {
             return;
         }
         // Один адрес в разных размерах — разные записи: картинка декодируется точно под место.
-        let key = format!("{url}#{px}");
         let mut inner = self.inner.borrow_mut();
-        inner.tick += 1;
-        let tick = inner.tick;
-        if let Some(e) = inner.cache.get_mut(&key) {
-            e.tick = tick;
-            let image = e.image.clone();
+        let next_tick = inner.tick + 1;
+        if let Some(image) = inner.cache.get_mut(url).and_then(|m| m.get_mut(&px)).map(|e| {
+            e.tick = next_tick;
+            e.image.clone()
+        }) {
+            inner.tick = next_tick;
+            inner.lru.push_back((url.to_owned(), px, next_tick));
             drop(inner);
             f(&image);
             return;
         }
+        let key = format!("{url}#{px}");
         let first = !inner.waiting.contains_key(&key);
         inner.waiting.entry(key.clone()).or_default().push(Box::new(f));
         drop(inner);
@@ -135,6 +146,8 @@ impl Images {
     pub fn clear(&self) {
         let mut inner = self.inner.borrow_mut();
         inner.cache.clear();
+        inner.lru.clear();
+        inner.count = 0;
         inner.bytes = 0;
     }
 
@@ -151,11 +164,31 @@ impl Images {
         Self::evict(&mut inner, self.budget());
     }
 
+    fn compact_lru(inner: &mut Inner) {
+        inner.lru.retain(|(url, px, tick)| {
+            inner.cache.get(url).and_then(|m| m.get(px)).is_some_and(|e| e.tick == *tick)
+        });
+    }
+
     fn evict(inner: &mut Inner, limit: usize) {
-        while inner.bytes > limit && inner.cache.len() > 1 {
-            let oldest = inner.cache.iter().min_by_key(|(_, e)| e.tick).map(|(k, _)| k.clone()).unwrap();
-            let e = inner.cache.remove(&oldest).unwrap();
-            inner.bytes -= e.bytes;
+        while inner.bytes > limit && inner.count > 1 {
+            let Some((url, px, tick)) = inner.lru.pop_front() else { break };
+            let stale = match inner.cache.get(&url).and_then(|m| m.get(&px)) {
+                Some(e) => e.tick != tick,
+                None => true,
+            };
+            if stale {
+                continue;
+            }
+            if let Some(m) = inner.cache.get_mut(&url) {
+                if let Some(e) = m.remove(&px) {
+                    inner.bytes -= e.bytes;
+                    inner.count -= 1;
+                }
+                if m.is_empty() {
+                    inner.cache.remove(&url);
+                }
+            }
         }
     }
 
@@ -168,8 +201,18 @@ impl Images {
         let image = Image::from_rgba8(buf);
         inner.tick += 1;
         let tick = inner.tick;
+        let (url, px) = match key.rsplit_once('#') {
+            Some((u, p)) => (u.to_owned(), p.parse::<u32>().unwrap_or(0)),
+            None => (key, 0),
+        };
+        let sizes = inner.cache.entry(url.clone()).or_default();
+        if let Some(old) = sizes.insert(px, Entry { image: image.clone(), bytes, tick }) {
+            inner.bytes -= old.bytes;
+        } else {
+            inner.count += 1;
+        }
         inner.bytes += bytes;
-        inner.cache.insert(key, Entry { image: image.clone(), bytes, tick });
+        inner.lru.push_back((url, px, tick));
         Self::evict(&mut inner, self.budget());
         drop(inner);
         for w in waiters {
@@ -197,20 +240,6 @@ pub(super) struct CoverModel<T> {
 }
 
 /// Сколько строк длинного списка держат обложки.
-const RECENT: usize = 160;
-
-/// Строки с обложками в порядке показа.
-#[derive(Default)]
-pub(super) struct Recent(VecDeque<usize>);
-
-impl Recent {
-    /// Отметить показанную строку и назвать ту, у которой обложку пора убрать.
-    pub fn touch(&mut self, row: usize) -> Option<usize> {
-        self.0.retain(|&r| r != row);
-        self.0.push_back(row);
-        if self.0.len() > RECENT { self.0.pop_front() } else { None }
-    }
-}
 
 /// Запрос обложки. Снятый с очереди забывается, и строка спросит её снова.
 struct Asked<T> {

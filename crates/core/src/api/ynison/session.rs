@@ -290,7 +290,11 @@ impl Worker {
             let deadline = Instant::now() + Duration::from_secs(retry);
             while Instant::now() < deadline {
                 match self.updates.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-                    Ok((_, Update::Leave(_, _))) | Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                    Ok((_, Update::Leave(_, done))) => {
+                        let _ = done.send(());
+                        return;
+                    }
+                    Err(mpsc::RecvTimeoutError::Disconnected) => return,
                     Ok((rev, update)) if rev == self.revision => self.pending.push(update),
                     _ => {}
                 }

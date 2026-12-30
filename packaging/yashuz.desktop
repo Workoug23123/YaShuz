@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=YaShuz
+GenericName=Music Player
+Comment=Нативный клиент Яндекс Музыки на Rust
+Comment[en]=Native Yandex Music client in Rust
+Exec=yashuz %U
+Icon=yashuz
+Terminal=false
+Categories=AudioVideo;Audio;Music;Player;
+Keywords=yandex;music;audio;player;flac;yashuz;
+StartupWMClass=yashuz
+StartupNotify=true

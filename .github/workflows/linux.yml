@@ -1,0 +1,63 @@
+name: Linux (.deb + .rpm)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Linux x86_64 (.deb / .rpm)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Системные зависимости (ALSA, D-Bus, X11, Wayland, Skia)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config cmake clang ninja-build \
+            libasound2-dev libdbus-1-dev libfontconfig1-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
+            libgl1-mesa-dev libegl1-mesa-dev rpm
+
+      - name: Установка Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Кэш Cargo и target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Установка cargo-deb и cargo-generate-rpm
+        run: |
+          cargo install --locked cargo-deb cargo-generate-rpm
+
+      - name: Сборка Release (x86_64-unknown-linux-gnu)
+        run: cargo build --release
+
+      - name: Упаковка .deb и .rpm
+        run: |
+          cargo deb --no-build --no-strip
+          cargo generate-rpm
+          mkdir -p dist
+          cp target/debian/*.deb dist/
+          cp target/generate-rpm/*.rpm dist/
+          cd dist && sha256sum * > SHA256SUMS-linux.txt
+          ls -lh
+
+      - name: Загрузка артефактов Linux
+        uses: actions/upload-artifact@v4
+        with:
+          name: YaShuz-linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Публикация в GitHub Release (по тегу v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

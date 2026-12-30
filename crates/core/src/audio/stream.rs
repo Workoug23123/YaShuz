@@ -57,11 +57,21 @@ pub struct Buf {
     file: File,
     state: Mutex<State>,
     cv: Condvar,
+    cancelled: std::sync::atomic::AtomicBool,
 }
 
 impl Buf {
     fn new() -> io::Result<Buf> {
-        Ok(Buf { file: temp_file()?, state: Mutex::default(), cv: Condvar::new() })
+        Ok(Buf {
+            file: temp_file()?,
+            state: Mutex::default(),
+            cv: Condvar::new(),
+            cancelled: std::sync::atomic::AtomicBool::new(false),
+        })
+    }
+
+    pub fn cancel(&self) {
+        self.cancelled.store(true, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Качает ответ в фоне. Если соединение оборвалось, `reopen` открывает файл заново с нужного
@@ -74,16 +84,16 @@ impl Buf {
         let mut segment = Segment::from_response(&resp, 0, None)?;
         let mut etag = resp.headers().get(reqwest::header::ETAG)
             .filter(|v| v.as_bytes().starts_with(b"\"")).cloned();
-        buf.state.lock().unwrap().len = segment.total;
+        buf.state.lock().unwrap_or_else(|e| e.into_inner()).len = segment.total;
         let b = buf.clone();
         std::thread::spawn(move || {
             let mut chunk = vec![0u8; 64 * 1024];
             let mut failures = 0;
             loop {
-                if Arc::strong_count(&b) == 1 {
+                if Arc::strong_count(&b) == 1 || b.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
                     return;
                 }
-                let have = b.state.lock().unwrap().have;
+                let have = b.state.lock().unwrap_or_else(|e| e.into_inner()).have;
                 let mut next_segment = false;
                 let read = resp.read(&mut chunk).and_then(|n| {
                     if n == 0 && segment.total.is_some_and(|len| have < len) {
@@ -116,7 +126,7 @@ impl Buf {
                         };
                         match reconnect(&b, &mut resume, have, &mut failures, next_segment) {
                             Ok((next, part)) => {
-                                b.state.lock().unwrap().len = part.total;
+                                b.state.lock().unwrap_or_else(|e| e.into_inner()).len = part.total;
                                 segment = part;
                                 resp = next;
                                 continue;
@@ -125,7 +135,7 @@ impl Buf {
                         }
                     }
                 };
-                let mut st = b.state.lock().unwrap();
+                let mut st = b.state.lock().unwrap_or_else(|e| e.into_inner());
                 match res {
                     Ok(0) => st.done = true,
                     Ok(n) => {
@@ -152,7 +162,7 @@ impl Buf {
     pub(crate) fn failed_for_test() -> Arc<Self> {
         let buf = Arc::new(Self::new().unwrap());
         {
-            let mut state = buf.state.lock().unwrap();
+            let mut state = buf.state.lock().unwrap_or_else(|e| e.into_inner());
             state.done = true;
             state.err = Some("загрузка прервалась".into());
         }
@@ -164,7 +174,7 @@ impl Buf {
         let buf = Arc::new(Buf::new().unwrap());
         write_at(&buf.file, bytes, 0).unwrap();
         {
-            let mut state = buf.state.lock().unwrap();
+            let mut state = buf.state.lock().unwrap_or_else(|e| e.into_inner());
             state.have = bytes.len() as u64;
             state.len = Some(state.have);
             state.done = true;
@@ -177,21 +187,22 @@ impl Buf {
     }
 
     pub(crate) fn error(&self) -> Option<String> {
-        self.state.lock().unwrap().err.clone()
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).err.clone()
     }
 
     /// Загрузка закончилась, успешно или нет.
     pub fn done(&self) -> bool {
-        self.state.lock().unwrap().done
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).done
     }
 
     /// Ждёт, пока придёт больше `pos` байтов или загрузка закончится.
     fn wait_past(&self, pos: u64) -> io::Result<MutexGuard<'_, State>> {
-        let mut st = self.state.lock().unwrap();
+        let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
         while st.have <= pos && !st.done {
-            let (next, t) = self.cv.wait_timeout(st, STALL).unwrap();
+            let (next, t) = self.cv.wait_timeout(st, STALL).unwrap_or_else(|e| e.into_inner());
             st = next;
             if t.timed_out() && st.have <= pos && !st.done {
+                self.cancel();
                 return Err(io::Error::new(io::ErrorKind::TimedOut, "трек перестал загружаться"));
             }
         }
@@ -209,7 +220,7 @@ where
         if !next_segment || *failures > 1 {
             std::thread::sleep(Duration::from_secs(1 << (*failures - 1)));
         }
-        if Arc::strong_count(buf) == 1 {
+        if Arc::strong_count(buf) == 1 || buf.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
             return Err(());
         }
         match reopen(from) {
@@ -280,7 +291,7 @@ pub struct Reader {
 impl Read for Reader {
     fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
         let st = self.buf.wait_past(self.pos).inspect_err(|e| {
-            self.buf.state.lock().unwrap().err.get_or_insert_with(|| e.to_string());
+            self.buf.state.lock().unwrap_or_else(|e| e.into_inner()).err.get_or_insert_with(|| e.to_string());
         })?;
         let have = st.have;
         if self.pos >= have {
@@ -304,7 +315,7 @@ impl Seek for Reader {
             SeekFrom::Current(d) => self.pos.checked_add_signed(d),
             SeekFrom::End(d) => {
                 let len = {
-                    let st = self.buf.state.lock().unwrap();
+                    let st = self.buf.state.lock().unwrap_or_else(|e| e.into_inner());
                     st.len
                 };
                 let len = match len {
@@ -324,7 +335,7 @@ mod tests {
     use super::*;
 
     fn push(b: &Buf, data: &[u8], done: bool) {
-        let mut st = b.state.lock().unwrap();
+        let mut st = b.state.lock().unwrap_or_else(|e| e.into_inner());
         write_at(&b.file, data, st.have).unwrap();
         st.have += data.len() as u64;
         st.done = done;

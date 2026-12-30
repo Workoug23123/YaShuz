@@ -11,16 +11,41 @@ const CHUNKS: &str = "app/_next/static/chunks";
 
 thread_local! {
     static DICT: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
+    static LANG: RefCell<String> = RefCell::new("ru".to_string());
 }
 
-/// Строка на текущем языке; если перевода нет — как есть.
+fn yashuz_en(s: &str) -> Option<&'static str> {
+    match s {
+        "Таймер сна" => Some("Sleep timer"),
+        "Сброс" => Some("Reset"),
+        "В конце текущего трека" => Some("At end of track"),
+        "Таймер сна: воспроизведение остановлено" => Some("Sleep timer: playback stopped"),
+        "Неофициальный клиент Яндекс Музыки." => Some("Unofficial Yandex Music client."),
+        "Открыть / закрыть полноэкранный плеер" => Some("Toggle fullscreen player"),
+        "Промотать вперёд" => Some("Seek forward"),
+        "Проверяем…" => Some("Checking…"),
+        "Открыть трек" => Some("Open track"),
+        _ => None,
+    }
+}
+
+/// Строка на текущем языке; если перевода нет — встроенный EN-фолбэк для строк YaShuz или как есть.
 pub fn tr(s: &str) -> String {
-    DICT.with(|d| d.borrow().get(s).cloned()).unwrap_or_else(|| s.to_string())
+    if let Some(found) = DICT.with(|d| d.borrow().get(s).cloned()) {
+        return found;
+    }
+    if LANG.with(|l| l.borrow().as_str() == "en") {
+        if let Some(en) = yashuz_en(s) {
+            return en.to_string();
+        }
+    }
+    s.to_string()
 }
 
 /// Загружает словарь для `lang`. Для ru словарь пустой.
 pub fn set_lang(lang: &str) {
     let dict = if lang == "ru" { HashMap::new() } else { load(lang).unwrap_or_default() };
+    LANG.with(|l| *l.borrow_mut() = lang.to_string());
     DICT.with(|d| *d.borrow_mut() = dict);
 }
 

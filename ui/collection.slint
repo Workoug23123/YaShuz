@@ -20,6 +20,11 @@ component EntityCard inherits Rectangle {
         radius: Theme.radius-size-l;
         source: cover;
         if reveal.k > 0: Rectangle { background: #000000.with-alpha(0.1 * reveal.k); }
+        Rectangle {
+            border-radius: Theme.radius-size-l;
+            border-width: 1px;
+            border-color: Theme.outline-color-primary-disabled;
+        }
     }
     Label {
         y: parent.width + 8px;

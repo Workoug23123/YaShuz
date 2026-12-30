@@ -64,7 +64,11 @@ fn read_moov(f: &mut File) -> Res<Vec<u8>> {
             break;
         }
         if &h[4..8] == b"moov" {
-            let mut moov = vec![0u8; (size - head) as usize];
+            let payload = size - head;
+            if payload > 16 * 1024 * 1024 {
+                return Err("блок moov в MP4 слишком большой".into());
+            }
+            let mut moov = vec![0u8; payload as usize];
             f.read_exact(&mut moov).map_err(|e| e.to_string())?;
             return Ok(moov);
         }
@@ -155,10 +159,8 @@ pub fn from_mp4(src: &Path, dst: &Path, extra: Vec<Block>) -> Res<()> {
     let mut head = b"fLaC".to_vec();
     for (i, (t, body)) in blocks.iter().enumerate() {
         let last = if i + 1 == blocks.len() { 0x80 } else { 0 };
-        let len = body.len() as u32;
-        if len >= 1 << 24 {
-            return Err("блок метаданных FLAC больше 16 МБ".into());
-        }
+        let len = u32::try_from(body.len()).ok().filter(|&n| n < (1 << 24))
+            .ok_or_else(|| "блок метаданных FLAC больше 16 МБ".to_string())?;
         head.push(last | t);
         head.extend_from_slice(&len.to_be_bytes()[1..]);
         head.extend_from_slice(body);

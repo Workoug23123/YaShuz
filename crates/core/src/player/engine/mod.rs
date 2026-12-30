@@ -62,9 +62,9 @@ pub(super) struct Engine {
     fading: Option<Sink>,
     crossfade: Duration,
     fade_in: Duration,
-    #[cfg(windows)]
+    #[cfg(not(target_os = "linux"))]
     out_name: Option<String>,
-    #[cfg(windows)]
+    #[cfg(not(target_os = "linux"))]
     out_checked: Instant,
     broke_at: Option<Instant>,
     held_pos: Option<f32>,
@@ -118,9 +118,9 @@ impl Engine {
             notify,
             eq,
             audio: None,
-            #[cfg(windows)]
+            #[cfg(not(target_os = "linux"))]
             out_name: None,
-            #[cfg(windows)]
+            #[cfg(not(target_os = "linux"))]
             out_checked: Instant::now(),
             broke_at: None,
             held_pos: None,
@@ -175,7 +175,7 @@ impl Engine {
     }
 
     pub(super) fn sh(&self) -> std::sync::MutexGuard<'_, Shared> {
-        self.shared.lock().unwrap()
+        self.shared.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub(super) fn error(&self, e: impl Into<String>) {
@@ -271,8 +271,7 @@ impl Engine {
     pub(super) fn sync(&mut self) {
         let playing = self.loaded && !self.paused && self.sink().map(|s| !s.is_paused()).unwrap_or(false);
         let pos = if self.loaded { self.pos() } else { 0.0 };
-        let upcoming = self.q.upcoming(30);
-        let mut s = self.shared.lock().unwrap();
+        let mut s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
         s.playing = playing;
         s.paused = self.paused;
         if s.seek_request == self.handled_seek || s.track.is_none() {
@@ -281,11 +280,16 @@ impl Engine {
         s.volume = self.volume;
         s.repeat = self.q.repeat;
         s.shuffle = self.q.shuffle;
-        s.upcoming = upcoming;
+        let expected_len = self.q.queue.len().min(30);
+        let unchanged = s.upcoming.len() == expected_len
+            && s.upcoming.iter().zip(self.q.queue.iter().take(30)).all(|(a, b)| a.id == b.id);
+        if !unchanged {
+            s.upcoming = self.q.upcoming(30);
+        }
     }
 
     fn tick(&mut self) {
-        #[cfg(windows)]
+        #[cfg(not(target_os = "linux"))]
         self.check_output();
         self.check_broken();
         self.check_stall();
@@ -563,9 +567,9 @@ impl Engine {
                 self.account_retry = None;
                 self.reset();
                 self.reaction_writes.clear();
-                self.dislikes.lock().unwrap().clear();
+                self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).clear();
                 self.sh().disliked = false;
-                self.likes.lock().unwrap().clear();
+                self.likes.lock().unwrap_or_else(|e| e.into_inner()).clear();
                 self.likes_changed();
                 let api = Api::new(&token);
                 self.api = Some(api.clone());
@@ -606,9 +610,9 @@ impl Engine {
                 self.reset();
                 self.api = None;
                 self.uid.clear();
-                self.likes.lock().unwrap().clear();
+                self.likes.lock().unwrap_or_else(|e| e.into_inner()).clear();
                 self.reaction_writes.clear();
-                self.dislikes.lock().unwrap().clear();
+                self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).clear();
                 self.sh().disliked = false;
                 self.likes_changed();
                 let mut s = self.sh();
@@ -677,14 +681,14 @@ impl Engine {
             Cmd::LikeTrack(t, saved) => self.toggle_like(t, saved),
             Cmd::Dislike(done) => {
                 let Some(track) = self.q.current.clone() else { return };
-                let remove = self.dislikes.lock().unwrap().contains(&track.id);
+                let remove = self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).contains(&track.id);
                 self.write_reaction(&track, Reaction::Dislike, remove, done);
                 if !remove {
                     self.advance(End::Dislike);
                 }
             }
             Cmd::DislikeTrack(track, done) => {
-                let remove = self.dislikes.lock().unwrap().contains(&track.id);
+                let remove = self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).contains(&track.id);
                 self.write_reaction(&track, Reaction::Dislike, remove, done);
             }
             Cmd::Wave(src) => self.start_wave(src, true),

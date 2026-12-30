@@ -29,12 +29,15 @@ pub enum Poll {
     Failed(String),
 }
 
-fn client() -> reqwest::blocking::Client {
-    reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(20))
-        .connect_timeout(Duration::from_secs(10))
-        .build()
-        .expect("http client")
+fn client() -> &'static reqwest::blocking::Client {
+    static HTTP: std::sync::OnceLock<reqwest::blocking::Client> = std::sync::OnceLock::new();
+    HTTP.get_or_init(|| {
+        reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(20))
+            .connect_timeout(Duration::from_secs(10))
+            .build()
+            .expect("http client")
+    })
 }
 
 fn post(form: &[(&str, &str)], path: &str) -> Result<Value, String> {
@@ -48,7 +51,7 @@ pub fn device_id() -> String {
     let path = crate::config::dir().join("device");
     if let Ok(id) = std::fs::read_to_string(&path) {
         let id = id.trim().to_string();
-        if id.len() == 32 {
+        if id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()) {
             return id;
         }
     }

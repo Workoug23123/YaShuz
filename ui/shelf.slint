@@ -139,6 +139,11 @@ export component CardTile inherits Rectangle {
         round: item.round;
         radius: Theme.radius-size-l;
         source: item.cover;
+        Rectangle {
+            border-radius: item.round ? parent.width / 2 : Theme.radius-size-l;
+            border-width: 1px;
+            border-color: Theme.outline-color-primary-disabled;
+        }
     }
     if !mix: HorizontalLayout {
         y: size + 8px;

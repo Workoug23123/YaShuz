@@ -417,7 +417,8 @@ export component CircleButton inherits Rectangle {
         ? (ta.has-hover || ta.pressed ? #e6e6e6 : #ffffff)
         : (ta.has-hover || ta.pressed ? Theme.controls-color-secondary-card-hovered
             : Theme.controls-color-secondary-card-enabled);
-    animate background { duration: App.motion ? Theme.duration-transition : 0ms; }
+    transform-scale: ta.pressed ? 0.94 : ta.has-hover ? 1.06 : 1.0;
+    animate background, transform-scale { duration: App.motion ? 130ms : 0ms; easing: ease-out; }
     Icon { source: icon; size: icon-size; colorize: icon-color; }
     ta := TouchArea {
         mouse-cursor: MouseCursor.pointer;
@@ -437,7 +438,8 @@ export component PillButton inherits Rectangle {
     background: primary
         ? (ta.pressed ? Theme.controls-color-primary-default-pressed : ta.has-hover ? Theme.controls-color-primary-default-hovered : Theme.controls-color-primary-default-enabled)
         : (ta.pressed ? Theme.controls-color-secondary-default-pressed : ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled);
-    animate background { duration: App.motion ? Theme.duration-transition : 0ms; }
+    transform-scale: ta.pressed ? 0.96 : 1.0;
+    animate background, transform-scale { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
     HorizontalLayout {
         alignment: center;
         spacing: 4px;

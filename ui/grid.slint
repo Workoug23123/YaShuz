@@ -96,9 +96,12 @@ export component GridPage inherits Rectangle {
             Rectangle {
                 height: flick.size;
                 y: 0;
-                border-radius: 6px;
+                border-radius: Theme.radius-size-l;
+                border-width: 1px;
+                border-color: create-ta.has-hover ? Theme.controls-color-secondary-outline-hovered-stroke : Theme.outline-color-primary-disabled;
                 background: create-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-disabled;
-                animate background { duration: App.motion ? 150ms : 0ms; }
+                transform-scale: create-ta.pressed ? 0.97 : create-ta.has-hover ? 1.015 : 1.0;
+                animate background, border-color, transform-scale { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
                 Icon { source: Icons.add-large; size: 38px; colorize: Theme.controls-color-primary-text-enabled; }
             }
             Label {

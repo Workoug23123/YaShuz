@@ -290,7 +290,7 @@ export component AppWindow inherits Window {
                 width: 32px;
                 height: 32px;
                 border-radius: 16px;
-                background: close-ta.has-hover ? Theme.controls-color-secondary-default-hovered : #0000001a;
+                background: close-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
                 animate background { duration: App.motion ? 150ms : 0ms; }
                 Icon { source: Icons.close-small; size: 20px; colorize: Theme.controls-color-primary-text-enabled-variant; }
                 close-ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { App.cover-open = false; } }
@@ -476,7 +476,7 @@ export component AppWindow inherits Window {
     if own-frame: TouchArea {
         x: App.classic && (App.can-back || App.fullscreen || Classic.page-open) ? Classic.pane-compact : App.fullscreen || App.classic ? 0px : content.x;
         y: 0;
-        width: parent.width - self.x - 4 * 46px;
+        width: parent.width - self.x - (App.classic ? 3 : 4) * 46px;
         height: new-vibe && !App.fullscreen ? 20px : top;
         // Системное перетаскивание забирает отпускание кнопки, поэтому начинается только после сдвига.
         property <bool> dragging;
@@ -506,7 +506,7 @@ export component AppWindow inherits Window {
         clicked => { App.toggle-mini(); }
     }
 
-    if own-frame && !App.maximized: ResizeEdge { dir: 0; x: 8px; y: 0; width: parent.width - 16px - 4 * 46px; height: 4px; }
+    if own-frame && !App.maximized: ResizeEdge { dir: 0; x: 8px; y: 0; width: parent.width - 16px - (App.classic ? 3 : 4) * 46px; height: 4px; }
     if own-frame && !App.maximized: ResizeEdge { dir: 4; x: 8px; y: parent.height - 4px; width: parent.width - 16px; height: 4px; }
     if own-frame && !App.maximized: ResizeEdge { dir: 6; x: 0; y: 8px; width: 4px; height: parent.height - 16px; }
     if own-frame && !App.maximized: ResizeEdge { dir: 2; x: parent.width - 4px; y: 32px; width: 4px; height: parent.height - 40px; }
@@ -686,6 +686,7 @@ export component AppWindow inherits Window {
             background: update-ta.pressed ? Theme.controls-color-secondary-default-pressed
                 : update-ta.has-hover ? Theme.controls-color-secondary-default-hovered
                 : Theme.controls-color-secondary-default-enabled;
+            animate background { duration: App.motion ? 150ms : 0ms; easing: ease; }
             opacity: App.update-busy ? 0.6 : 1;
             update-label := Label {
                 text: App.update-busy ? T.t("Загрузка…") : App.update-can-install && !App.update-notify-only

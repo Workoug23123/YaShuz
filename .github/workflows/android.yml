@@ -1,0 +1,71 @@
+name: Android (arm64-v8a APK)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Android arm64-v8a (Kotlin + Rust yamusic-core)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Установка JDK 17 и Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Установка Android NDK r27c
+        run: sdkmanager --install "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Установка Rust + target aarch64-linux-android
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Кэш Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            android/rust -> target
+
+      - name: Установка cargo-ndk
+        run: cargo install --locked cargo-ndk
+
+      - name: Сборка нативной библиотеки libyashuz_android.so (arm64-v8a)
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          cd android/rust
+          cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release
+
+      - name: Сборка Android APK
+        run: |
+          cd android
+          gradle assembleRelease || ./gradlew assembleRelease
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/*.apk ../dist/yashuz-arm64-v8a.apk
+          cd ../dist && sha256sum yashuz-arm64-v8a.apk > SHA256SUMS-android.txt
+          ls -lh
+
+      - name: Загрузка артефакта Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: YaShuz-android-arm64
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Публикация в GitHub Release (по тегу v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

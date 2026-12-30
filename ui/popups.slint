@@ -44,6 +44,7 @@ export component VolumePopup inherits Rectangle {
         width: rail-w;
         height: rail-h * v;
         border-radius: rail-w / 2;
+        animate y, height { duration: App.motion && !ta.pressed ? 100ms : 0ms; easing: ease-out; }
         // Плашка тёмная в обеих темах.
         background: root.hovered ? root.thumb-color : Theme.slider-color-primary-enabled;
     }
@@ -94,7 +95,7 @@ export component MenuRow inherits Rectangle {
     property <brush> ink-on: Theme.controls-color-primary-text-enabled-variant;
     height: 36px;
     border-radius: Theme.radius-size-m;
-    background: ta.has-hover || active ? Theme.surface-color-primary-enabled-list : transparent;
+    background: ta.pressed ? Theme.controls-color-secondary-default-pressed : ta.has-hover || active ? Theme.surface-color-primary-enabled-list : transparent;
     animate background { duration: App.motion ? 150ms : 0ms; }
     if has-icon: Icon {
         x: 12px;
@@ -123,7 +124,8 @@ export component MenuRow inherits Rectangle {
         x: parent.width - 32px;
         source: Icons.arrow-right-small;
         size: 20px;
-        colorize: ink;
+        colorize: ta.has-hover || active ? ink-on : ink;
+        animate colorize { duration: App.motion ? 150ms : 0ms; }
     }
     if checked && !toggle: Icon {
         x: parent.width - 32px;
@@ -145,7 +147,7 @@ export component MenuRow inherits Rectangle {
             width: 16px;
             height: 16px;
             border-radius: 8px;
-            background: checked ? #000000 : #ffffffcc;
+            background: checked ? #000000 : (Theme.dark ? #e6e6e6 : #ffffff);
             animate x { duration: App.motion ? 150ms : 0ms; }
         }
     }
@@ -462,8 +464,10 @@ component EqSlider inherits Rectangle {
         border-width: 1.5px;
         border-color: enabled ? Theme.controls-color-primary-default-enabled : Theme.controls-color-secondary-outline-enabled-stroke;
         background: Theme.background-color-secondary-enabled-blur;
+        transform-scale: eq-ta.pressed ? 1.18 : eq-ta.has-hover && enabled ? 1.10 : 1.0;
+        animate transform-scale, border-color { duration: App.motion ? 120ms : 0ms; easing: ease-out; }
     }
-    TouchArea {
+    eq-ta := TouchArea {
         x: -8px;
         y: 0;
         width: 29px;
@@ -530,7 +534,7 @@ component QualityItem inherits Rectangle {
 // «Настройки звука»: выбор качества и эквалайзер.
 component SoundSettingsContent inherits Rectangle {
     width: 430px;
-    height: 353px + eq-block.height;
+    height: 405px + eq-block.height;
     property <bool> presets-open;
     in property <length> visible-top;
     in property <length> visible-height;
@@ -590,9 +594,62 @@ component SoundSettingsContent inherits Rectangle {
         clicked => { App.set-quality(2); }
     }
 
+    // Быстрые кнопки: таймер сна и скорость воспроизведения
+    HorizontalLayout {
+        x: 25px;
+        y: 294px;
+        width: 380px;
+        height: 34px;
+        spacing: 8px;
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 17px;
+            border-width: 1px;
+            border-color: App.sleep-timer-label != ""
+                ? Theme.controls-color-primary-default-enabled
+                : (sleep-ta.has-hover ? Theme.controls-color-secondary-outline-hovered-stroke : Theme.outline-color-primary-disabled);
+            background: sleep-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+            animate background, border-color { duration: App.motion ? 140ms : 0ms; }
+            Label {
+                text: App.sleep-timer-label != "" ? App.sleep-timer-label : T.t("Таймер сна");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-size: Theme.font-size-label-s;
+                font-weight: 500;
+                color: App.sleep-timer-label != "" ? Theme.controls-color-primary-default-enabled : Theme.controls-color-primary-text-enabled-variant;
+            }
+            sleep-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { App.setting("sleep-timer"); }
+            }
+        }
+        Rectangle {
+            width: 120px;
+            border-radius: 17px;
+            border-width: 1px;
+            border-color: (App.playback-speed != "" && App.playback-speed != "1.0×")
+                ? Theme.controls-color-primary-default-enabled
+                : (speed-ta.has-hover ? Theme.controls-color-secondary-outline-hovered-stroke : Theme.outline-color-primary-disabled);
+            background: speed-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+            animate background, border-color { duration: App.motion ? 140ms : 0ms; }
+            Label {
+                text: App.playback-speed != "" ? App.playback-speed : "1.0×";
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-size: Theme.font-size-label-s;
+                font-weight: 600;
+                color: (App.playback-speed != "" && App.playback-speed != "1.0×") ? Theme.controls-color-primary-default-enabled : Theme.controls-color-primary-text-enabled-variant;
+            }
+            speed-ta := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { App.setting("playback-speed"); }
+            }
+        }
+    }
+
     Label {
         x: 25px;
-        y: 303px;
+        y: 351px;
         text: T.t("Эквалайзер");
         font-size: Theme.font-size-label-l;
         font-weight: 500;
@@ -600,7 +657,7 @@ component SoundSettingsContent inherits Rectangle {
     }
     Rectangle {
         x: 373px;
-        y: 305px;
+        y: 353px;
         width: 32px;
         height: 20px;
         border-radius: 10px;
@@ -625,7 +682,7 @@ component SoundSettingsContent inherits Rectangle {
 
     // Как у оригинала: выключенный эквалайзер сворачивается за 0,2 с, окно становится ниже.
     eq-block := Rectangle {
-        y: 325px;
+        y: 377px;
         height: App.eq-on ? 259px : 0;
         clip: true;
         opacity: App.eq-on ? 1 : 0;
@@ -651,6 +708,14 @@ component SoundSettingsContent inherits Rectangle {
             y: 18px;
             width: 13px;
             height: 170px;
+            Label {
+                y: -14px;
+                x: (13px - self.preferred-width) / 2;
+                text: (g > 0.05 ? "+" : "") + round(g);
+                font-size: 9px;
+                font-weight: abs(g) > 0.05 ? 600 : 400;
+                color: abs(g) > 0.05 ? Theme.controls-color-primary-default-enabled : Theme.controls-color-primary-text-enabled;
+            }
             EqSlider {
                 y: 0;
                 value: g;
@@ -669,7 +734,7 @@ component SoundSettingsContent inherits Rectangle {
         preset-button := Rectangle {
             x: 25px;
             y: 211px;
-            width: 380px;
+            width: 276px;
             height: 48px;
             border-radius: 24px;
             border-width: 1px;
@@ -692,6 +757,33 @@ component SoundSettingsContent inherits Rectangle {
                 enabled: App.eq-on;
                 mouse-cursor: MouseCursor.pointer;
                 clicked => { root.presets-open = !root.presets-open; }
+            }
+        }
+        Rectangle {
+            x: 309px;
+            y: 211px;
+            width: 96px;
+            height: 48px;
+            border-radius: 24px;
+            border-width: 1px;
+            border-color: App.eq-on ? (reset-ta.has-hover ? Theme.controls-color-secondary-outline-hovered-stroke : Theme.controls-color-secondary-outline-enabled-stroke) : Theme.controls-color-secondary-outline-disabled-stroke;
+            background: reset-ta.has-hover && App.eq-on ? Theme.controls-color-secondary-default-hovered : transparent;
+            animate background, border-color { duration: App.motion ? 150ms : 0ms; }
+            Label {
+                text: T.t("Сброс");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-size: Theme.font-size-label-m;
+                font-weight: 500;
+                color: App.eq-on ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-disabled;
+            }
+            reset-ta := TouchArea {
+                enabled: App.eq-on;
+                mouse-cursor: MouseCursor.pointer;
+                clicked => {
+                    root.presets-open = false;
+                    App.eq-select-preset(1);
+                }
             }
         }
     }

@@ -16,7 +16,8 @@ component RoundButton inherits Rectangle {
     height: size;
     border-radius: size / 2;
     background: ta.has-hover && enabled ? #33333399 : #1a1a1a99;
-    animate background { duration: App.motion ? 150ms : 0ms; }
+    transform-scale: ta.pressed && enabled ? 0.93 : ta.has-hover && enabled ? 1.05 : 1.0;
+    animate background, transform-scale { duration: App.motion ? 130ms : 0ms; easing: ease-out; }
     Icon { source: icon; size: icon-size; colorize: enabled ? (ta.has-hover ? #ffffff : ink) : #ffffff33; }
     ta := TouchArea {
         enabled: root.enabled;
@@ -135,7 +136,10 @@ component Poster inherits Rectangle {
             source: App.cover-big;
         }
         hover := TouchArea {
-        if hover.has-hover: Rectangle {
+        property <float> overlay-k: hover.has-hover ? 1 : 0;
+        animate overlay-k { duration: App.motion ? 180ms : 0ms; easing: ease-out; }
+        if overlay-k > 0: Rectangle {
+            opacity: overlay-k;
             border-radius: Theme.radius-size-m;
             background: #00000080;
             RoundButton {
@@ -163,8 +167,9 @@ component Poster inherits Rectangle {
                 width: 67px;
                 height: 67px;
                 border-radius: 34px;
-                background: play-ta.has-hover ? Theme.controls-color-primary-default-hovered : #ffff00;
-                animate background { duration: App.motion ? 150ms : 0ms; }
+                background: play-ta.has-hover ? Theme.controls-color-primary-default-hovered : Theme.controls-color-primary-default-enabled;
+                transform-scale: play-ta.pressed ? 0.94 : play-ta.has-hover ? 1.05 : 1.0;
+                animate background, transform-scale { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
                 Icon { source: App.playing ? Icons.pause-m : Icons.play-m; size: 34px; colorize: #1a1a1ae6; }
                 play-ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { App.play-pause(); } }
             }
@@ -215,7 +220,7 @@ component Poster inherits Rectangle {
     }
 
     if App.track-format != "": HorizontalLayout {
-        y: 394px;
+        y: 404px;
         height: 22px;
         alignment: center;
         Rectangle {
@@ -303,10 +308,11 @@ component Poster inherits Rectangle {
             border-radius: 2px;
             background: seek.has-hover || seek.pressed ? Theme.controls-color-primary-default-enabled : #ffffffcc;
             animate background { duration: App.motion ? 150ms : 0ms; }
+            animate width { duration: App.motion && root.drag < 0 ? 200ms : 0ms; easing: ease-out; }
         }
     }
     if seek.has-hover || seek.pressed: Label {
-        x: -41px;
+        x: -self.preferred-width - 8px;
         y: 487px;
         text: App.format-time(shown * App.duration);
         font-size: Theme.font-size-label-s;
@@ -331,6 +337,9 @@ component Poster inherits Rectangle {
             }
             if e.kind == PointerEventKind.up && root.drag >= 0 {
                 App.seek(root.drag * App.duration);
+                root.drag = -1;
+            }
+            if e.kind == PointerEventKind.cancel {
                 root.drag = -1;
             }
         }
@@ -546,6 +555,17 @@ component SyncLyrics inherits Rectangle {
 export component FullscreenPlayer inherits Rectangle {
     background: App.tint;
     property <bool> side: App.fs-mode != 0;
+
+    Image {
+        source: App.blurred(App.cover-big);
+        image-fit: cover;
+        width: parent.width;
+        height: parent.height;
+        opacity: 0.26;
+    }
+    Rectangle {
+        background: @linear-gradient(160deg, App.tint.transparentize(0.28) 0%, #09090d.transparentize(0.20) 100%);
+    }
     property <length> py: (self.height - 510px) / 2;
 
     FocusScope {

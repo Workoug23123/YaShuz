@@ -184,7 +184,10 @@ impl<S: Source<Item = f32>> Eq<S> {
             ch: 0,
             count: 0,
         };
-        eq.refresh();
+        eq.version = eq.params.version.load(Ordering::Acquire);
+        eq.on = eq.params.on.load(Ordering::Relaxed);
+        let channels = eq.inner.channels().max(1) as usize;
+        eq.state = vec![[[0.0; 4]; 10]; channels];
         // Новый трек начинает с уже установленного значения, без рампы.
         eq.preamp = Ramp::new(f32::from_bits(eq.params.preamp.load(Ordering::Relaxed)));
         eq.snap_bands();

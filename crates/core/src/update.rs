@@ -1,7 +1,7 @@
 //! Проверка обновлений через релизы GitHub, общая для десктопа и Android.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 /// Как часто спрашивать GitHub. У оригинала UPDATE_POLL_INTERVAL_MS — те же 30 минут.
 pub const POLL: Duration = Duration::from_secs(30 * 60);
@@ -36,12 +36,16 @@ pub fn changes_url(app: AppInfo<'_>, version: &str) -> String {
 
 /// HTTP-клиент с обязательным для GitHub API заголовком User-Agent.
 pub fn http_client(app: AppInfo<'_>) -> Result<reqwest::blocking::Client, String> {
-    reqwest::blocking::Client::builder()
-        .user_agent(format!("{}/{}", app.name, app.version))
-        .timeout(Duration::from_secs(30))
-        .connect_timeout(Duration::from_secs(10))
-        .build()
-        .map_err(|e| e.to_string())
+    static HTTP: std::sync::OnceLock<Result<reqwest::blocking::Client, String>> = std::sync::OnceLock::new();
+    HTTP.get_or_init(|| {
+        reqwest::blocking::Client::builder()
+            .user_agent(format!("{}/{}", app.name, app.version))
+            .timeout(Duration::from_secs(30))
+            .connect_timeout(Duration::from_secs(10))
+            .build()
+            .map_err(|e| e.to_string())
+    })
+    .clone()
 }
 
 /// «v1.2.3» / «1.2.3» → (1, 2, 3). Пре-релизы (`/releases/latest` их и так не отдаёт) не нужны.
@@ -51,7 +55,7 @@ fn parse_version(s: &str) -> Option<(u32, u32, u32)> {
 }
 
 fn unix_now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    crate::config::now_secs()
 }
 
 /// Отказ из-за лимита запросов: когда спросить снова. Как велит документация GitHub
@@ -114,7 +118,7 @@ pub fn check(app: AppInfo<'_>) -> Result<Option<Release>, String> {
     let assets = v.get("assets").and_then(|a| a.as_array()).filter(|_| cfg!(windows));
     let exe = assets.and_then(|assets| {
         let a = assets.iter().find(|a| a.get("name").and_then(|n| n.as_str()) == Some(exe_asset.as_str()))?;
-        let url = a.get("browser_download_url")?.as_str()?.to_string();
+        let url = crate::api::client::browser_url(a.get("browser_download_url")?.as_str()?)?;
         let size = a.get("size")?.as_u64()?;
         let sha = a.get("digest")?.as_str()?.strip_prefix("sha256:")?.to_ascii_lowercase();
         Some((url, size, sha))

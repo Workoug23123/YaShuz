@@ -93,7 +93,9 @@ export component TrackRow inherits TouchArea {
     mouse-cursor: MouseCursor.pointer;
     clicked => { root.play(); }
     Rectangle {
-        border-radius: Theme.radius-size-s;
+        border-radius: Theme.radius-size-m;
+        border-width: root.current ? 1px : 0px;
+        border-color: root.current ? App.accent.transparentize(0.68) : transparent;
         background: root.background.transparentize(1 - root.emphasis);
     }
     Cover {
@@ -371,6 +373,7 @@ export component AlbumTrackRow inherits Rectangle {
     property <bool> show-pulse: root.current && App.playing && !root.hot;
     property <bool> version-hover;
     background: current || hot ? Theme.controls-color-secondary-default-disabled : transparent;
+    animate background { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
     ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { root.play(); } }
     if root.show-pulse: PlayingPulse {
         x: 8px;
@@ -436,7 +439,8 @@ export component AlbumTrackRow inherits Rectangle {
         Icon {
             source: App.track-liked(item.id, App.likes-revision) ? Icons.liked-small : Icons.like-small;
             size: 20px;
-            colorize: Theme.controls-color-primary-text-enabled;
+            colorize: like-ta.has-hover ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-enabled;
+            animate colorize { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
         }
         like-ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { root.like(); } }
     }

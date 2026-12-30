@@ -250,19 +250,31 @@ pub struct Api {
 
 impl Api {
     pub fn new(token: &str) -> Self {
-        let http = Client::builder()
-            .timeout(Duration::from_secs(120))
-            .connect_timeout(Duration::from_secs(10))
-            .user_agent("Yandex-Music-API")
-            .gzip(true)
-            .build()
-            .expect("http client");
-        let stream_http = Client::builder()
-            .timeout(STREAM_TIMEOUT)
-            .connect_timeout(Duration::from_secs(10))
-            .user_agent("Yandex-Music-API")
-            .build()
-            .expect("stream http client");
+        static API_HTTP: std::sync::OnceLock<Client> = std::sync::OnceLock::new();
+        static STREAM_HTTP: std::sync::OnceLock<Client> = std::sync::OnceLock::new();
+        let http = API_HTTP
+            .get_or_init(|| {
+                Client::builder()
+                    .timeout(Duration::from_secs(120))
+                    .connect_timeout(Duration::from_secs(10))
+                    .pool_max_idle_per_host(8)
+                    .user_agent("Yandex-Music-API")
+                    .gzip(true)
+                    .build()
+                    .expect("http client")
+            })
+            .clone();
+        let stream_http = STREAM_HTTP
+            .get_or_init(|| {
+                Client::builder()
+                    .timeout(STREAM_TIMEOUT)
+                    .connect_timeout(Duration::from_secs(10))
+                    .pool_max_idle_per_host(4)
+                    .user_agent("Yandex-Music-API")
+                    .build()
+                    .expect("stream http client")
+            })
+            .clone();
         Api {
             http,
             stream_http,

@@ -7,7 +7,7 @@ use rubato::audioadapter_buffers::direct::InterleavedSlice;
 use rubato::Resampler as _;
 use rubato::{Async, FixedAsync, Indexing, SincInterpolationParameters, WindowFunction};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{sync_channel, Receiver};
+use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, Thread};
 use std::time::Duration;
@@ -27,6 +27,7 @@ pub struct Ahead<S> {
     resampler: Arc<Mutex<Resampler<S>>>,
     shared: Arc<Shared>,
     rx: Receiver<(u64, Vec<f32>)>,
+    recycle: SyncSender<Vec<f32>>,
     worker: Thread,
     chunk: Vec<f32>,
     at: usize,
@@ -40,7 +41,9 @@ impl<S: Source<Item = f32> + Send + 'static> Ahead<S> {
     pub fn new(inner: S, output_rate: u32) -> Self {
         let (channels, total) = (inner.channels(), inner.total_duration());
         let per_sec = output_rate as usize * channels.max(1) as usize;
-        let (tx, rx) = sync_channel((per_sec * AHEAD.as_millis() as usize / 1000 / CHUNK).max(2));
+        let cap = (per_sec * AHEAD.as_millis() as usize / 1000 / CHUNK).max(2);
+        let (tx, rx) = sync_channel(cap);
+        let (recycle_tx, recycle_rx) = sync_channel::<Vec<f32>>(cap + 2);
         // Очередь rodio делит бесконечный источник на короткие кадры. Пересчитываем
         // частоту до очереди, чтобы микшер не сбрасывал фазу на каждой границе.
         let resampler = Arc::new(Mutex::new(Resampler::new(inner, output_rate)));
@@ -50,8 +53,10 @@ impl<S: Source<Item = f32> + Send + 'static> Ahead<S> {
             .name("decode".into())
             .spawn(move || loop {
                 let (gen, chunk) = {
-                    let mut resampler = src.lock().unwrap();
-                    let samples = resampler.by_ref().take(CHUNK).collect::<Vec<f32>>();
+                    let mut resampler = src.lock().unwrap_or_else(|e| e.into_inner());
+                    let mut samples = recycle_rx.try_recv().unwrap_or_else(|_| Vec::with_capacity(CHUNK));
+                    samples.clear();
+                    samples.extend(resampler.by_ref().take(CHUNK));
                     (sh.gen.load(Ordering::SeqCst), samples)
                 };
                 let end = chunk.is_empty();
@@ -69,7 +74,7 @@ impl<S: Source<Item = f32> + Send + 'static> Ahead<S> {
             .expect("decode thread")
             .thread()
             .clone();
-        Ahead { resampler, shared, rx, worker, chunk: Vec::new(), at: 0, ended: false, channels, rate: output_rate, total }
+        Ahead { resampler, shared, rx, recycle: recycle_tx, worker, chunk: Vec::new(), at: 0, ended: false, channels, rate: output_rate, total }
     }
 }
 
@@ -92,13 +97,18 @@ impl<S> Iterator for Ahead<S> {
             }
             let (gen, chunk) = self.rx.recv().ok()?;
             if gen != self.shared.gen.load(Ordering::SeqCst) {
+                let _ = self.recycle.try_send(chunk);
                 continue;
             }
             if chunk.is_empty() {
+                let _ = self.recycle.try_send(chunk);
                 self.ended = true;
                 return None;
             }
-            self.chunk = chunk;
+            let old = std::mem::replace(&mut self.chunk, chunk);
+            if old.capacity() > 0 {
+                let _ = self.recycle.try_send(old);
+            }
             self.at = 0;
         }
     }
@@ -123,7 +133,7 @@ impl<S: Source<Item = f32>> Source for Ahead<S> {
 
     fn try_seek(&mut self, pos: Duration) -> Result<(), SeekError> {
         let res = {
-            let mut resampler = self.resampler.lock().unwrap();
+            let mut resampler = self.resampler.lock().unwrap_or_else(|e| e.into_inner());
             let res = resampler.seek(pos);
             self.shared.gen.fetch_add(1, Ordering::SeqCst);
             res
@@ -153,7 +163,6 @@ struct Resampler<S> {
     /// Кадров выхода, которые sinc задерживает. Столько первых кадров выбрасываем.
     delay: usize,
     input: Vec<f32>,
-    scratch: Vec<f32>,
     output: Vec<f32>,
     pending: Vec<f32>,
     pending_at: usize,
@@ -197,7 +206,6 @@ impl<S: Source<Item = f32>> Resampler<S> {
             channels,
             delay,
             input: Vec::new(),
-            scratch: Vec::new(),
             output: Vec::new(),
             pending: Vec::new(),
             pending_at: 0,
@@ -263,20 +271,16 @@ impl<S: Source<Item = f32>> Resampler<S> {
             self.finished = true;
             return false;
         }
-        let mut input_buf = std::mem::take(&mut self.scratch);
-        input_buf.clear();
-        input_buf.extend_from_slice(&self.input[..frames * channels]);
         let mut output_buf = std::mem::take(&mut self.output);
         output_buf.resize(out_frames * channels, 0.0);
         let indexing = Indexing { partial_len: partial, ..Indexing::default() };
         let result = {
             let sinc = self.sinc.as_mut().expect("фильтр уже построен");
-            let input = InterleavedSlice::new(&input_buf, channels, frames).expect("вход ресемплера");
+            let input = InterleavedSlice::new(&self.input[..frames * channels], channels, frames).expect("вход ресемплера");
             let mut output =
                 InterleavedSlice::new_mut(&mut output_buf, channels, out_frames).expect("выход ресемплера");
             sinc.process_into_buffer(&input, &mut output, Some(&indexing))
         };
-        self.scratch = input_buf;
         self.output = output_buf;
         let (consumed, written) = match result {
             Ok(counts) => counts,
