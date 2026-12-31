@@ -15,6 +15,7 @@ pub mod ynison;
 pub mod relink;
 pub mod ai_filter;
 pub mod obs_widget;
+pub mod sync_room;
 
 pub mod landing_classic;
 
