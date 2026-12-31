@@ -707,9 +707,11 @@ fn remote_loop(
         true
     };
 
+    let mut fail_streak: u32 = 0;
+    let mut next_connect = Instant::now();
     loop {
-        // 1) Обновляем JWT (раз в 5 минут) и держим WebSocket открытым.
-        if ws.is_none() {
+        // 1) Обновляем JWT (раз в 5 минут) и держим WebSocket открытым с backoff при сбое.
+        if ws.is_none() && Instant::now() >= next_connect {
             if jwt.is_empty() || jwt_at.elapsed() > Duration::from_secs(300) {
                 match device_jwt(&token, &st) {
                     Ok(j) => {
@@ -724,15 +726,30 @@ fn remote_loop(
             if !jwt.is_empty() {
                 if let Ok(sock) = open_glagol_ws(&st, &tls_cfg) {
                     ws = Some(sock);
+                    fail_streak = 0;
                     let _ = send_payload(&mut ws, &jwt, json!({ "command": "ping" }));
                     last_ping = Instant::now();
+                } else {
+                    fail_streak = (fail_streak + 1).min(4);
+                    next_connect = Instant::now() + Duration::from_secs(1u64 << fail_streak);
                 }
+            } else {
+                fail_streak = (fail_streak + 1).min(4);
+                next_connect = Instant::now() + Duration::from_secs(1u64 << fail_streak);
             }
         }
 
-        // 2) Обрабатываем все накопившиеся команды пользователя мгновенно.
+        // 2) Обрабатываем все накопившиеся команды пользователя мгновенно (и выходим при Disconnected).
         let mut disconnect = false;
-        while let Ok(cmd) = rx.try_recv() {
+        loop {
+            let cmd = match rx.try_recv() {
+                Ok(cmd) => cmd,
+                Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    disconnect = true;
+                    break;
+                }
+            };
             match cmd {
                 RemoteCmd::Play => {
                     let _ = send_payload(&mut ws, &jwt, json!({ "command": "play" }));

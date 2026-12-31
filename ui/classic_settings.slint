@@ -294,6 +294,12 @@ export component ClassicSettings inherits Rectangle {
                         on: App.normalize-loudness;
                         clicked => { App.setting("normalize-loudness"); }
                     }
+                    SwitchItem {
+                        title: T.t("Crossfeed для наушников");
+                        desc: T.t("Мягкое бинауральное сведение каналов (Bauer) для снижения усталости слуха");
+                        on: App.crossfeed;
+                        clicked => { App.setting("crossfeed"); }
+                    }
                     if App.is-macos: SwitchItem {
                         title: T.t("Текст песни в строке меню");
                         desc: T.t("Показывать текущую строку синхронного текста в Menu Bar");

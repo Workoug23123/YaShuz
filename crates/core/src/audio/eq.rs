@@ -42,6 +42,7 @@ pub const PRESETS: [(&str, [f32; 10]); 25] = [
 /// Настройки, общие для UI и аудиопотока.
 pub struct EqParams {
     on: AtomicBool,
+    crossfeed: AtomicBool,
     preamp: AtomicU32,
     gains: [AtomicU32; 10],
     version: AtomicU64,
@@ -51,6 +52,7 @@ impl Default for EqParams {
     fn default() -> Self {
         EqParams {
             on: AtomicBool::new(false),
+            crossfeed: AtomicBool::new(false),
             preamp: AtomicU32::new(1.0f32.to_bits()),
             gains: Default::default(),
             version: AtomicU64::new(1),
@@ -66,6 +68,12 @@ impl EqParams {
         for (a, g) in self.gains.iter().zip(gains) {
             a.store(g.to_bits(), Ordering::Relaxed);
         }
+        self.version.fetch_add(1, Ordering::Release);
+    }
+
+    /// Включить или выключить бинауральный Crossfeed (Bauer) для наушников.
+    pub fn set_crossfeed(&self, on: bool) {
+        self.crossfeed.store(on, Ordering::Relaxed);
         self.version.fetch_add(1, Ordering::Release);
     }
 }
@@ -181,6 +189,11 @@ pub struct Eq<S> {
     state: Vec<[[f64; 2]; 10]>,
     /// Плавный микс wet/dry при включении/выключении EQ на лету (без щелчка).
     wet: f32,
+    /// Мягкий Bauer crossfeed для наушников (700 Гц ФНЧ, -4.5 дБ перекрёстное подмешивание).
+    crossfeed: bool,
+    cf_alpha: f64,
+    cf_lp: [f64; 2],
+    cf_pending_r: Option<f32>,
     ch: usize,
     count: u32,
 }
@@ -199,11 +212,17 @@ impl<S: Source<Item = f32>> Eq<S> {
             bands: std::array::from_fn(|_| Band::new()),
             state: Vec::new(),
             wet: 0.0,
+            crossfeed: false,
+            cf_alpha: 0.0,
+            cf_lp: [0.0; 2],
+            cf_pending_r: None,
             ch: 0,
             count: 0,
         };
         eq.version = eq.params.version.load(Ordering::Acquire);
         eq.on = eq.params.on.load(Ordering::Relaxed);
+        eq.crossfeed = eq.params.crossfeed.load(Ordering::Relaxed);
+        eq.cf_alpha = 1.0 - (-2.0 * std::f64::consts::PI * 700.0 / eq.rate() as f64).exp();
         eq.wet = if eq.on { 1.0 } else { 0.0 };
         let channels = eq.inner.channels().max(1) as usize;
         eq.state = vec![[[0.0; 2]; 10]; channels];
@@ -225,6 +244,12 @@ impl<S: Source<Item = f32>> Eq<S> {
         self.version = v;
         let was_on = self.on;
         self.on = self.params.on.load(Ordering::Relaxed);
+        let new_cf = self.params.crossfeed.load(Ordering::Relaxed);
+        if new_cf != self.crossfeed {
+            self.crossfeed = new_cf;
+            self.cf_lp = [0.0; 2];
+            self.cf_pending_r = None;
+        }
         let rate = self.rate();
         if self.on && !was_on && self.wet <= 0.0 {
             self.state.fill([[0.0; 2]; 10]);
@@ -270,11 +295,8 @@ impl<S: Source<Item = f32>> Eq<S> {
     }
 }
 
-impl<S: Source<Item = f32>> Iterator for Eq<S> {
-    type Item = f32;
-
-    fn next(&mut self) -> Option<f32> {
-        let x = self.inner.next()?;
+impl<S: Source<Item = f32>> Eq<S> {
+    fn process_eq(&mut self, x: f32) -> f32 {
         self.count += 1;
         if self.count >= 2048 && self.ch == 0 {
             self.count = 0;
@@ -294,7 +316,7 @@ impl<S: Source<Item = f32>> Iterator for Eq<S> {
             }
         }
         if !self.on && self.wet <= 0.0 {
-            return Some(x);
+            return x;
         }
         if ch == 0 {
             self.update_bands();
@@ -311,10 +333,38 @@ impl<S: Source<Item = f32>> Iterator for Eq<S> {
         }
         let wet_out = soft_limit(y as f32);
         if self.wet >= 1.0 {
-            Some(wet_out)
+            wet_out
         } else {
-            Some(x + (wet_out - x) * self.wet)
+            x + (wet_out - x) * self.wet
         }
+    }
+}
+
+impl<S: Source<Item = f32>> Iterator for Eq<S> {
+    type Item = f32;
+
+    fn next(&mut self) -> Option<f32> {
+        if let Some(r) = self.cf_pending_r.take() {
+            return Some(r);
+        }
+        let x = self.inner.next()?;
+        let out_l = self.process_eq(x);
+        if self.crossfeed && self.state.len() == 2 && self.ch == 1 {
+            if let Some(xr) = self.inner.next() {
+                let out_r = self.process_eq(xr);
+                // Bauer crossfeed: 700 Hz 1-pole LP cross-bleed at ~-4.5 dB, normalized to preserve loudness
+                let a = self.cf_alpha;
+                self.cf_lp[0] += a * (out_l as f64 - self.cf_lp[0]);
+                self.cf_lp[1] += a * (out_r as f64 - self.cf_lp[1]);
+                const DIRECT: f64 = 0.78;
+                const CROSS: f64 = 0.22;
+                let l = (out_l as f64 * DIRECT + self.cf_lp[1] * CROSS) as f32;
+                let r = (out_r as f64 * DIRECT + self.cf_lp[0] * CROSS) as f32;
+                self.cf_pending_r = Some(r);
+                return Some(l);
+            }
+        }
+        Some(out_l)
     }
 }
 
@@ -337,6 +387,8 @@ impl<S: Source<Item = f32>> Source for Eq<S> {
 
     fn try_seek(&mut self, pos: Duration) -> Result<(), SeekError> {
         self.state.fill([[0.0; 2]; 10]);
+        self.cf_lp = [0.0; 2];
+        self.cf_pending_r = None;
         self.ch = 0;
         self.inner.try_seek(pos)
     }

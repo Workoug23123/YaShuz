@@ -29,6 +29,9 @@ pub struct Fade<S> {
     out: Arc<FadeOut>,
     pos: f32,
     step: f32,
+    gain: f32,
+    ch: u16,
+    channels: u16,
     fading_out: bool,
     count: u32,
 }
@@ -36,48 +39,55 @@ pub struct Fade<S> {
 impl<S: Source<Item = f32>> Fade<S> {
     /// `fade_in` — за сколько громкость дойдёт до полной; ноль — сразу полная.
     pub fn new(inner: S, fade_in: Duration, out: Arc<FadeOut>) -> Self {
+        let channels = inner.channels().max(1);
         let step = step_for(&inner, fade_in);
         let pos = if step > 0.0 { 0.0 } else { 1.0 };
-        Fade { inner, out, pos, step, fading_out: false, count: 0 }
+        let gain = if step > 0.0 { 0.0 } else { 1.0 };
+        Fade { inner, out, pos, step, gain, ch: 0, channels, fading_out: false, count: 0 }
     }
 }
 
-/// Шаг громкости на сэмпл, чтобы пройти от 0 до 1 за `over`.
+/// Шаг громкости на кадр (не на сэмпл), чтобы L/R менялись синхронно и без обрыва полукадра.
 fn step_for<S: Source<Item = f32>>(s: &S, over: Duration) -> f32 {
-    let samples = over.as_secs_f32() * s.sample_rate() as f32 * s.channels().max(1) as f32;
-    if samples >= 1.0 { 1.0 / samples } else { 0.0 }
+    let frames = over.as_secs_f32() * s.sample_rate() as f32;
+    if frames >= 1.0 { 1.0 / frames } else { 0.0 }
 }
 
 impl<S: Source<Item = f32>> Iterator for Fade<S> {
     type Item = f32;
 
     fn next(&mut self) -> Option<f32> {
-        if !self.fading_out {
-            self.count += 1;
-            if self.count >= CHECK_EVERY {
-                self.count = 0;
-                let ms = self.out.ms.load(Ordering::Relaxed);
-                if ms > 0 {
-                    self.fading_out = true;
-                    self.step = -step_for(&self.inner, Duration::from_millis(ms as u64));
+        let is_frame_start = self.ch == 0;
+        self.ch += 1;
+        if self.ch >= self.channels {
+            self.ch = 0;
+        }
+        if is_frame_start {
+            if !self.fading_out {
+                self.count += 1;
+                if self.count >= CHECK_EVERY {
+                    self.count = 0;
+                    let ms = self.out.ms.load(Ordering::Relaxed);
+                    if ms > 0 {
+                        self.fading_out = true;
+                        self.step = -step_for(&self.inner, Duration::from_millis(ms as u64));
+                    }
                 }
             }
-        }
-        if self.step != 0.0 {
-            self.pos = (self.pos + self.step).clamp(0.0, 1.0);
-            if self.fading_out && self.pos <= 0.0 {
-                return None;
+            if self.step != 0.0 {
+                self.pos = (self.pos + self.step).clamp(0.0, 1.0);
+                if self.fading_out && self.pos <= 0.0 {
+                    return None;
+                }
+                if !self.fading_out && self.pos >= 1.0 {
+                    self.step = 0.0;
+                }
+                self.gain = (self.pos * std::f32::consts::FRAC_PI_2).sin();
+            } else if !self.fading_out {
+                self.gain = 1.0;
             }
-            if !self.fading_out && self.pos >= 1.0 {
-                self.step = 0.0;
-            }
         }
-        let gain = if self.step == 0.0 && !self.fading_out {
-            1.0
-        } else {
-            (self.pos * std::f32::consts::FRAC_PI_2).sin()
-        };
-        Some(self.inner.next()? * gain)
+        Some(self.inner.next()? * self.gain)
     }
 }
 
@@ -105,6 +115,8 @@ impl<S: Source<Item = f32>> Source for Fade<S> {
             self.fading_out = false;
             self.pos = 1.0;
             self.step = 0.0;
+            self.gain = 1.0;
+            self.ch = 0;
             self.count = 0;
         }
         res

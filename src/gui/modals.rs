@@ -690,6 +690,29 @@ impl Ctx {
                 st.cfg.normalize_loudness = on;
                 st.cfg.save();
             }
+            "crossfeed" => {
+                let on = !app.get_crossfeed();
+                app.set_crossfeed(on);
+                self.player.eq.set_crossfeed(on);
+                let mut st = self.st.borrow_mut();
+                st.cfg.crossfeed = on;
+                st.cfg.save();
+            }
+            "clear-memory" => {
+                self.images.clear();
+                super::classic::clear_blur_cache();
+                {
+                    let mut st = self.st.borrow_mut();
+                    st.menu.image = None;
+                    st.wave.cutout_raw = None;
+                    st.wave.blob_src = None;
+                    if let Some(net) = st.net.as_ref() {
+                        net.trim_cache(2);
+                    }
+                }
+                crate::platform::sys::release_memory();
+                self.toast("Кэш очищен, память освобождена");
+            }
             "menubar-lyrics" => {
                 let on = !app.get_menubar_lyrics();
                 app.set_menubar_lyrics(on);

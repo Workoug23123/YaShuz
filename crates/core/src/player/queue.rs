@@ -76,8 +76,8 @@ impl QueueState {
     }
 
     pub fn trim_history(&mut self) {
-        // Пока играет список, Ynison нужны все позиции текущего прохода.
-        let limit = if self.list.is_some() { self.list_history.max(50) } else { 50 };
+        // Ограничиваем историю сверху 200 треками, чтобы длинные плейлисты не раздували RAM.
+        let limit = if self.list.is_some() { self.list_history.clamp(50, 200) } else { 50 };
         if self.history.len() > limit {
             let n = self.history.len() - limit;
             self.history.drain(..n);
@@ -109,6 +109,9 @@ impl QueueState {
     }
 
     pub fn prepare_play_list(&mut self, mut tracks: Vec<Track>, start: usize, after: After) {
+        if tracks.is_empty() {
+            return;
+        }
         self.list_history = 0;
         self.trim_history();
         for (i, t) in tracks.iter_mut().enumerate() {
@@ -237,7 +240,7 @@ impl QueueState {
         if !allow {
             if self.blocked_list() {
                 if skip_current {
-                    self.queue.push_front(self.current.as_ref().unwrap().clone());
+                    if let Some(cur) = self.current.as_ref() { self.queue.push_front(cur.clone()); }
                 }
                 self.defer_explicit();
             } else {

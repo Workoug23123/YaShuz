@@ -62,6 +62,8 @@ pub struct Config {
     pub log_volume: bool,
     /// Выравнивание громкости треков по EBU R128 (-14 LUFS) без сжатия динамики.
     pub normalize_loudness: bool,
+    /// Бинауральный Crossfeed (Bauer) для комфортного прослушивания в наушниках.
+    pub crossfeed: bool,
     /// Отдельный OAuth/x_token для Яндекс Станций (Glagol API / quasar.yandex.net), если основной токен Музыки получает 403.
     pub quasar_token: String,
     /// Показывать текущую строку синхронного текста в Menu Bar на macOS.
@@ -142,6 +144,7 @@ impl Default for Config {
             download_flac: false,
             log_volume: cfg!(target_os = "macos"),
             normalize_loudness: true,
+            crossfeed: false,
             quasar_token: String::new(),
             menubar_lyrics: true,
             hidden_blocks: Vec::new(),

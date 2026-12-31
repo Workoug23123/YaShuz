@@ -534,6 +534,18 @@ export component SettingsPage inherits Rectangle {
                 on: App.normalize-loudness;
                 clicked => { App.setting("normalize-loudness"); }
             }
+            SettingItem {
+                title: T.t("Crossfeed для наушников");
+                desc: T.t("Мягкое бинауральное сведение каналов (Bauer) для снижения усталости слуха");
+                toggle: true;
+                on: App.crossfeed;
+                clicked => { App.setting("crossfeed"); }
+            }
+            SettingItem {
+                title: T.t("Очистить кэш и освободить память");
+                desc: T.t("Сбросить кэш обложек, страниц и GPU-ресурсов прямо сейчас");
+                clicked => { App.setting("clear-memory"); }
+            }
             if App.is-macos: SettingItem {
                 title: T.t("Текст песни в строке меню");
                 desc: T.t("Показывать текущую строку синхронного текста в Menu Bar");

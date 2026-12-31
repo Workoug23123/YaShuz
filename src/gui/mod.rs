@@ -195,8 +195,9 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     player.send(Cmd::Volume(cfg.volume));
     if cfg.log_volume {
         player.send(Cmd::Loudness(Loudness::Decibels));
-    player.send(Cmd::Normalize(cfg.normalize_loudness));
     }
+    player.send(Cmd::Normalize(cfg.normalize_loudness));
+    player.eq.set_crossfeed(cfg.crossfeed);
     player.send(Cmd::Crossfade(cfg.crossfade()));
     if let Some(t) = cfg.token.clone() {
         player.send(Cmd::Login(t));
@@ -244,6 +245,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     keys::init(&app, &cfg.hotkeys);
     app.set_log_volume(cfg.log_volume);
     app.set_normalize_loudness(cfg.normalize_loudness);
+    app.set_crossfeed(cfg.crossfeed);
     app.set_menubar_lyrics(cfg.menubar_lyrics);
     app.set_is_macos(cfg!(target_os = "macos"));
     app.set_wave_motion(cfg.wave_motion);
