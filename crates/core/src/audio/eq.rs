@@ -117,6 +117,9 @@ const LIMIT_KNEE: f32 = 0.9;
 /// Мягкий порог вместо жёсткого среза. До колена сигнал тот же, дальше производная
 /// в колене равна единице и кривая подходит к ±1, без плоской площадки на пике.
 fn soft_limit(sample: f32) -> f32 {
+    if !sample.is_finite() {
+        return 0.0;
+    }
     let magnitude = sample.abs();
     if magnitude <= LIMIT_KNEE {
         return sample;

@@ -108,8 +108,14 @@ impl Ctx {
         if (t.lyrics || !t.is_nonmusic()) && (current || classic) {
             items.push(self.menu_entry("lyrics", "Показать текст песни", icons.get_m_lyrics(), false));
         }
+        if current && !self.st.borrow().lyrics.lines.is_empty() {
+            items.push(self.menu_entry("copy-lyrics", "Скопировать текст песни", icons.get_m_lyrics(), false));
+        }
         if !t.is_nonmusic() {
             items.push(self.menu_entry("find-lyrics", "Найти текст на Genius", icons.get_m_lyrics(), false));
+        }
+        if yamusic_core::data::save::find_downloaded(&t).is_some() {
+            items.push(self.menu_entry("reveal-downloaded", "Показать файл в папке", icons.get_m_download(), false));
         }
         items.push(self.menu_entry("share", "Поделиться", icons.get_m_share(), true));
         items.push(self.menu_entry("copy-name", "Скопировать название", icons.get_m_link(), false));
@@ -754,6 +760,27 @@ impl Ctx {
             "dedup-queue" => {
                 self.player.send(Cmd::DeduplicateQueue);
                 self.toast("Дубликаты в очереди очищены");
+            }
+            "copy-lyrics" => {
+                let text: String = self
+                    .st
+                    .borrow()
+                    .lyrics
+                    .lines
+                    .iter()
+                    .map(|l| l.text.as_str())
+                    .filter(|s| !s.trim().is_empty())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                if !text.is_empty() {
+                    sys::copy_text(&text);
+                    self.toast("Текст песни скопирован");
+                }
+            }
+            "reveal-downloaded" => {
+                if let Some(path) = yamusic_core::data::save::find_downloaded(&t) {
+                    sys::reveal_file(&path.display().to_string());
+                }
             }
             "find-lyrics" => {
                 let q = format!("{} {}", t.artists, t.title);

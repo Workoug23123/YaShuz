@@ -91,6 +91,9 @@ fn yashuz_en(s: &str) -> Option<&'static str> {
         "Убрать дубликаты из очереди" => Some("Remove duplicates from queue"),
         "Дубликаты в очереди очищены" => Some("Queue duplicates removed"),
         "Найти текст на Genius" => Some("Find lyrics on Genius"),
+        "Скопировать текст песни" => Some("Copy lyrics"),
+        "Текст песни скопирован" => Some("Lyrics copied"),
+        "Показать файл в папке" => Some("Reveal file in folder"),
         _ => None,
     }
 }

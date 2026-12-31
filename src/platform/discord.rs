@@ -61,7 +61,7 @@ fn open_pipe(i: u32) -> Option<Pipe> {
 fn open_pipe(i: u32) -> Option<Pipe> {
     let dirs = ["XDG_RUNTIME_DIR", "TMPDIR"].into_iter().filter_map(std::env::var_os).map(std::path::PathBuf::from);
     dirs.chain([std::path::PathBuf::from("/tmp")])
-        .flat_map(|d| ["", "app/com.discordapp.Discord", "snap.discord"].map(|sub| d.join(sub).join(format!("discord-ipc-{i}"))))
+        .flat_map(|d| ["", "app/com.discordapp.Discord", "app/dev.vencord.Vesktop", "snap.discord"].map(|sub| d.join(sub).join(format!("discord-ipc-{i}"))))
         .find_map(|p| {
             let sock = Pipe::connect(p).ok()?;
             let _ = sock.set_read_timeout(Some(Duration::from_secs(2)));
@@ -96,8 +96,17 @@ impl Conn {
                 continue;
             };
             let mut c = Conn { pipe, nonce: 0 };
-            c.send(0, &json!({ "v": 1, "client_id": app_id }))?;
-            let (op, v) = c.recv()?;
+            if let Err(e) = c.send(0, &json!({ "v": 1, "client_id": app_id })) {
+                last = e;
+                continue;
+            }
+            let (op, v) = match c.recv() {
+                Ok(pair) => pair,
+                Err(e) => {
+                    last = e;
+                    continue;
+                }
+            };
             if op == 1 && v.get("evt").and_then(|e| e.as_str()) == Some("READY") {
                 return Ok(c);
             }
