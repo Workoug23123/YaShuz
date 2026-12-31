@@ -1236,6 +1236,10 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                 idle_div.set(0);
             }
             did_work = true;
+            if !app.get_fullscreen() && app.get_cover_big().size().width > 0 {
+                app.set_cover_big(Image::default());
+                super::classic::clear_blur_cache();
+            }
             c.sync_player();
             let need_lyrics = sys::is_shown(ui.window())
                 && !ui.window().is_minimized()

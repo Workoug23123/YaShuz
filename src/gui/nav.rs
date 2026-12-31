@@ -33,7 +33,7 @@ impl Ctx {
             let mut st = self.st.borrow_mut();
             if moved && st.nav.history.last().map(|v| &v.0) != Some(&cur) {
                 st.nav.history.push((cur, scroll_memory::take(&app)));
-                if st.nav.history.len() > 100 {
+                if st.nav.history.len() > 50 {
                     st.nav.history.remove(0);
                 }
             }

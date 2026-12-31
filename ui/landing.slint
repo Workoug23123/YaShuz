@@ -367,8 +367,7 @@ component ReleaseCard inherits Rectangle {
     callback play;
     height: 80px;
     border-radius: 12px;
-    // Градиент и обложка не меняются при прокрутке: рисуются один раз в кэш, дальше копируются.
-    cache-rendering-hint: App.motion;
+    // Градиент и обложка рисуются напрямую на GPU без лишних оффскрин-текстур в VRAM.
     // radial-gradient(circle at 50% -200%) оригинала: на высоте плашки это почти вертикальный переход.
     background: @linear-gradient(180deg, card.bg.mix(card.bg2, 0.6) 0%, card.bg.mix(card.bg2, 0.91) 100%);
     Cover { x: 8px; y: 8px; width: 64px; height: 64px; radius: 6px; source: card.cover; }
@@ -457,7 +456,6 @@ component NewReleases inherits Rectangle {
                 border-radius: 141px;
                 clip: true;
                 background: c.bg;
-                cache-rendering-hint: App.motion;
                 Pic { width: parent.width; height: parent.height; source: c.cover2; }
                 Rectangle { background: @linear-gradient(180deg, c.bg.with-alpha(0) 31%, c.bg.with-alpha(0.4) 70%); }
                 Label {

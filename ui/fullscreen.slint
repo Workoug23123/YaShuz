@@ -590,13 +590,11 @@ component SyncLyrics inherits Rectangle {
     Rectangle {
         y: 0;
         height: 80px;
-        cache-rendering-hint: App.motion;
         background: @linear-gradient(180deg, App.tint 0%, App.tint.transparentize(1) 100%);
     }
     Rectangle {
         y: parent.height - 80px;
         height: 80px;
-        cache-rendering-hint: App.motion;
         background: @linear-gradient(0deg, App.tint 0%, App.tint.transparentize(1) 100%);
     }
 
