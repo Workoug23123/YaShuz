@@ -251,7 +251,11 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_allow_explicit(cfg.allow_explicit);
     app.set_linux(cfg!(not(windows)));
     app.set_translations(crate::i18n::available());
-    app.set_download_dir(music_dir(&cfg).display().to_string().into());
+    let dl_dir = music_dir(&cfg);
+    yamusic_core::data::save::set_download_dir(dl_dir.clone());
+    yamusic_core::player::PAUSE_ON_DISCONNECT.store(cfg.pause_on_disconnect, Ordering::Relaxed);
+    yamusic_core::player::PREV_RESTART_SECS.store(cfg.prev_restart_secs, Ordering::Relaxed);
+    app.set_download_dir(dl_dir.display().to_string().into());
     app.set_download_flac(cfg.download_flac);
     keys::init(&app, &cfg.hotkeys);
     app.set_log_volume(cfg.log_volume);

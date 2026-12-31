@@ -44,6 +44,22 @@ fn cover_cache_path(url: &str) -> std::path::PathBuf {
     crate::config::cache_dir().join("covers").join(format!("{h:016x}.img"))
 }
 
+/// Удалить все кэшированные обложки с диска и вернуть объём освобождённых байт.
+pub fn clear_disk_cover_cache() -> u64 {
+    let dir = crate::config::cache_dir().join("covers");
+    let Ok(rd) = std::fs::read_dir(&dir) else { return 0 };
+    let mut freed = 0u64;
+    for entry in rd.flatten() {
+        if let Ok(meta) = entry.metadata() {
+            if meta.is_file() {
+                freed = freed.saturating_add(meta.len());
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
+    }
+    freed
+}
+
 fn read_disk_cover(url: &str) -> Option<Vec<u8>> {
     let path = cover_cache_path(url);
     let data = std::fs::read(&path).ok()?;

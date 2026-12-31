@@ -80,6 +80,10 @@ pub struct Config {
     pub dynamic_accent: bool,
     /// Ручной масштаб интерфейса в процентах (85 / 100 / 115 / 130).
     pub ui_zoom: u16,
+    /// Ставить воспроизведение на паузу при отключении наушников / смене аудиоустройства.
+    pub pause_on_disconnect: bool,
+    /// Порог в секундах, после которого кнопка «Назад» перематывает в начало трека (0 = всегда предыдущий).
+    pub prev_restart_secs: u8,
     /// Отдельный OAuth/x_token для Яндекс Станций (Glagol API / quasar.yandex.net), если основной токен Музыки получает 403.
     pub quasar_token: String,
     /// Показывать текущую строку синхронного текста в Menu Bar на macOS.
@@ -169,6 +173,8 @@ impl Default for Config {
             obs_widget: false,
             dynamic_accent: false,
             ui_zoom: 100,
+            pause_on_disconnect: false,
+            prev_restart_secs: 4,
             quasar_token: String::new(),
             menubar_lyrics: true,
             hidden_blocks: Vec::new(),

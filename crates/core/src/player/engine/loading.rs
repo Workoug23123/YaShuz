@@ -24,6 +24,17 @@ pub(super) fn load_track(api: &Api, t: &Track, quality: u8) -> Res<Audio> {
         }
     }
 
+    // 1.5. Офлайн-воспроизведение уже скачанного трека с диска (0 мс старт, без сети)
+    if let Some(saved_path) = crate::data::save::find_downloaded(t) {
+        if let Ok(buf) = Buf::from_file(&saved_path) {
+            if let Ok(dec) = Decoded::open(buf.reader()) {
+                let fmt = dec.describe("OFFLINE");
+                log(format!("трек {}: играет скачанный файл {}", t.id, saved_path.display()));
+                return Ok((buf, dec, fmt));
+            }
+        }
+    }
+
     // 2. Автопоиск explicit-версии (без цензуры), если включён в настройках
     let mut play_id = t.id.clone();
     if crate::api::relink::AUTO_EXPLICIT.load(std::sync::atomic::Ordering::Relaxed)

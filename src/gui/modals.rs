@@ -675,6 +675,7 @@ impl Ctx {
             "download-dir" => {
                 let cur = music_dir(&self.st.borrow().cfg).display().to_string();
                 let Some(dir) = sys::pick_folder(ui.window(), &crate::i18n::tr("Папка для скачивания"), &cur) else { return };
+                yamusic_core::data::save::set_download_dir(std::path::PathBuf::from(&dir));
                 app.set_download_dir(dir.clone().into());
                 let mut st = self.st.borrow_mut();
                 st.cfg.download_dir = dir;
@@ -785,8 +786,13 @@ impl Ctx {
                         net.trim_cache(2);
                     }
                 }
+                let freed = yamusic_core::data::images::clear_disk_cover_cache();
                 crate::platform::sys::release_memory();
-                self.toast("Кэш очищен, память освобождена");
+                if freed >= 1024 * 1024 {
+                    self.toast(format!("Кэш очищен, освобождено {:.1} МБ", freed as f64 / (1024.0 * 1024.0)));
+                } else {
+                    self.toast("Кэш очищен, память освобождена");
+                }
             }
             "menubar-lyrics" => {
                 let on = !app.get_menubar_lyrics();

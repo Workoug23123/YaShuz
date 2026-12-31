@@ -2,7 +2,9 @@
 
 use crate::api::{Api, Track, STOPPED};
 use crate::config::log;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 /// Имя файла или папки, которое Windows точно примет: без запрещённых и управляющих
@@ -92,6 +94,45 @@ pub fn saved_stems(dir: &std::path::Path) -> std::collections::HashSet<String> {
             Some(p.file_stem()?.to_str()?.to_lowercase())
         })
         .collect()
+}
+
+static DOWNLOAD_DIR: OnceLock<Mutex<Option<PathBuf>>> = OnceLock::new();
+
+/// Задать активную папку скачанных треков для офлайн-воспроизведения.
+pub fn set_download_dir(dir: PathBuf) {
+    let lock = DOWNLOAD_DIR.get_or_init(|| Mutex::new(None));
+    *lock.lock().unwrap_or_else(|e| e.into_inner()) = Some(dir);
+}
+
+/// Найти уже скачанный пользователем файл трека (FLAC в приоритете) для мгновенного офлайн-воспроизведения.
+pub fn find_downloaded(t: &Track) -> Option<PathBuf> {
+    let base = DOWNLOAD_DIR.get()?.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
+    if !base.is_dir() {
+        return None;
+    }
+    let check_in = |dir: &std::path::Path, naming: Naming| -> Option<PathBuf> {
+        let old = file_name_max(&format!("{} — {}", t.artists, t.title), 120);
+        for stem in [track_file_stem(t, naming), old] {
+            for ext in ["flac", "m4a", "mp3", "aac"] {
+                let p = dir.join(format!("{stem}.{ext}"));
+                if std::fs::metadata(&p).is_ok_and(|m| m.len() > 0) {
+                    return Some(p);
+                }
+            }
+        }
+        None
+    };
+    if let Some(p) = check_in(&base, Naming::Plain) {
+        return Some(p);
+    }
+    if !t.album_title.is_empty() {
+        let artist = t.artist_list.first().map(|a| a.name.as_str()).filter(|s| !s.is_empty()).unwrap_or(t.artists.as_str());
+        let (sub, naming) = list_dir(Some(artist), &t.album_title);
+        if let Some(p) = check_in(&base.join(sub), naming) {
+            return Some(p);
+        }
+    }
+    None
 }
 
 /// Есть ли трек среди заранее прочитанных `saved_stems`.

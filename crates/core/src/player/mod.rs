@@ -11,11 +11,17 @@ use crate::audio::eq::EqParams;
 use crate::audio::stream::Buf;
 use std::collections::HashSet;
 use std::sync::mpsc::{self, Sender};
+use std::sync::atomic::{AtomicBool, AtomicU8};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use engine::Engine;
+
+/// Автопауза при смене/отключении системного аудиоустройства (наушников).
+pub static PAUSE_ON_DISCONNECT: AtomicBool = AtomicBool::new(false);
+/// Порог в секундах, после которого «Назад» перематывает в начало трека (0 = всегда предыдущий).
+pub static PREV_RESTART_SECS: AtomicU8 = AtomicU8::new(4);
 use wave_session::Resume;
 
 #[derive(Clone, PartialEq, Default, Debug)]

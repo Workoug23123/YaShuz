@@ -12,6 +12,33 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, Thread};
 use std::time::Duration;
 
+/// Поднимает приоритет фонового потока декодирования/ресемплинга, чтобы звук не заикался
+/// под высокой нагрузкой CPU (игры, сборка, рендеринг).
+fn boost_decode_thread_priority() {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GetCurrentThread() -> isize;
+            fn SetThreadPriority(h_thread: isize, n_priority: i32) -> i32;
+        }
+        // THREAD_PRIORITY_ABOVE_NORMAL = 1
+        unsafe {
+            let _ = SetThreadPriority(GetCurrentThread(), 1);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        extern "C" {
+            fn pthread_set_qos_class_self_np(qos_class: u32, relative_priority: i32) -> i32;
+        }
+        // QOS_CLASS_USER_INITIATED = 0x19
+        unsafe {
+            let _ = pthread_set_qos_class_self_np(0x19, 0);
+        }
+    }
+}
+
 /// Сэмплов в одной порции.
 const CHUNK: usize = 1024;
 /// Сколько звука держать готовым. Больше — дольше доходят правки эквалайзера.
@@ -51,7 +78,9 @@ impl<S: Source<Item = f32> + Send + 'static> Ahead<S> {
         let (src, sh) = (resampler.clone(), shared.clone());
         let worker = thread::Builder::new()
             .name("decode".into())
-            .spawn(move || loop {
+            .spawn(move || {
+                boost_decode_thread_priority();
+                loop {
                 let (gen, chunk) = {
                     let mut resampler = src.lock().unwrap_or_else(|e| e.into_inner());
                     let mut samples = recycle_rx.try_recv().unwrap_or_else(|_| Vec::with_capacity(CHUNK));
@@ -69,6 +98,7 @@ impl<S: Source<Item = f32> + Send + 'static> Ahead<S> {
                         return;
                     }
                     thread::park_timeout(Duration::from_secs(2));
+                }
                 }
             })
             .expect("decode thread")

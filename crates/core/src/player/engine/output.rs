@@ -149,9 +149,11 @@ impl Engine {
 
     pub(super) fn track_sink(&mut self) -> Option<&Sink> {
         let gain = self.gain();
+        let speed = self.speed;
         let (out, sink) = self.audio.as_mut()?;
         prepare_sink(sink, || out.sink());
         sink.set_volume(gain);
+        sink.set_speed(speed);
         Some(sink)
     }
 
@@ -250,7 +252,9 @@ impl Engine {
         }
         log(format!("аудиовыход: {} → {}", self.out_name.as_deref().unwrap_or("нет"), now.as_deref().unwrap_or("нет")));
         let pos = self.pos();
-        self.reopen_output(pos, now.is_some());
+        let auto_pause = !self.paused
+            && crate::player::PAUSE_ON_DISCONNECT.load(std::sync::atomic::Ordering::Relaxed);
+        self.reopen_output(pos, now.is_some() && !auto_pause);
     }
 
     pub(super) fn check_stall(&mut self) {

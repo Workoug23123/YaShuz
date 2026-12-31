@@ -231,7 +231,8 @@ impl Engine {
     }
 
     pub(super) fn prev(&mut self) {
-        if self.loaded && self.pos() > 4.0 {
+        let threshold = crate::player::PREV_RESTART_SECS.load(std::sync::atomic::Ordering::Relaxed) as f32;
+        if self.loaded && threshold > 0.0 && self.pos() > threshold {
             self.cmd(Cmd::Seek(0.0));
             return;
         }
