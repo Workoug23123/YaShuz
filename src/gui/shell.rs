@@ -32,12 +32,12 @@ fn apply_ui_scale(ui: &AppWindow) {
 /// переноса могла остаться недорисованная часть окна (#16).
 pub(super) fn rescale(ui: &AppWindow, force: bool) {
     let w = ui.window();
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let phys = w.with_winit_window(|ww| {
         let size = ww.inner_size();
         slint::PhysicalSize::new(size.width, size.height)
     }).unwrap_or_else(|| w.size());
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     let phys = w.size();
     if phys.width == 0 || phys.height == 0 {
         return;
@@ -57,13 +57,18 @@ pub(super) fn rescale(ui: &AppWindow, force: bool) {
     // композитор: синтетические события заставляют Slint менять размер настоящего окна, и на
     // широком экране окно растёт с каждым тиком — `Resized` считается от `target`, а следующий
     // пересчёт берёт уже новый размер (#252).
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         w.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor: target });
         w.dispatch_event(slint::platform::WindowEvent::Resized { size: phys.to_logical(target) });
     }
-    #[cfg(not(windows))]
-    let _ = (phys, target);
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = phys;
+        if force {
+            w.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor: target });
+        }
+    }
     if force {
         full_repaint(ui);
     }

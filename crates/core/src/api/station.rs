@@ -685,9 +685,9 @@ fn remote_loop(
     };
     let tls_cfg = Arc::new(tls_cfg);
     let mut jwt = String::new();
-    let mut jwt_at = Instant::now() - Duration::from_secs(3600);
+    let mut jwt_at: Option<Instant> = None;
     let mut ws: Option<tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<TcpStream>>> = None;
-    let mut last_ping = Instant::now() - Duration::from_secs(10);
+    let mut last_ping: Option<Instant> = None;
 
     let send_payload = |ws_opt: &mut Option<tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<TcpStream>>>,
                         jwt: &str,
@@ -712,11 +712,11 @@ fn remote_loop(
     loop {
         // 1) Обновляем JWT (раз в 5 минут) и держим WebSocket открытым с backoff при сбое.
         if ws.is_none() && Instant::now() >= next_connect {
-            if jwt.is_empty() || jwt_at.elapsed() > Duration::from_secs(300) {
+            if jwt.is_empty() || jwt_at.is_none_or(|at| at.elapsed() > Duration::from_secs(300)) {
                 match device_jwt(&token, &st) {
                     Ok(j) => {
                         jwt = j;
-                        jwt_at = Instant::now();
+                        jwt_at = Some(Instant::now());
                     }
                     Err(e) => {
                         crate::config::log(format!("glagol remote jwt: {e}"));
@@ -728,7 +728,7 @@ fn remote_loop(
                     ws = Some(sock);
                     fail_streak = 0;
                     let _ = send_payload(&mut ws, &jwt, json!({ "command": "ping" }));
-                    last_ping = Instant::now();
+                    last_ping = Some(Instant::now());
                 } else {
                     fail_streak = (fail_streak + 1).min(4);
                     next_connect = Instant::now() + Duration::from_secs(1u64 << fail_streak);
@@ -810,9 +810,9 @@ fn remote_loop(
         }
 
         // 3) Периодический ping раз в 4 секунды для точной синхронизации прогресса и смены трека.
-        if ws.is_some() && last_ping.elapsed() >= Duration::from_secs(4) {
+        if ws.is_some() && last_ping.is_none_or(|at| at.elapsed() >= Duration::from_secs(4)) {
             let _ = send_payload(&mut ws, &jwt, json!({ "command": "ping" }));
-            last_ping = Instant::now();
+            last_ping = Some(Instant::now());
         }
 
         // 4) Читаем пуш-состояния от Станции (таймаут 120 мс).
