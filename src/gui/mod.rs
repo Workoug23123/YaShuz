@@ -207,6 +207,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     yamusic_core::api::relink::AUTO_EXPLICIT.store(cfg.auto_explicit, Ordering::Relaxed);
     yamusic_core::api::relink::set_overrides(cfg.track_overrides.clone());
     yamusic_core::api::ai_filter::AI_FILTER.store(cfg.ai_filter, Ordering::Relaxed);
+    yamusic_core::api::obs_widget::set_enabled(cfg.obs_widget, player.clone());
     player.send(Cmd::Crossfade(cfg.crossfade()));
     if let Some(t) = cfg.token.clone() {
         player.send(Cmd::Login(t));
@@ -258,6 +259,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_auto_explicit(cfg.auto_explicit);
     app.set_ai_filter(cfg.ai_filter);
     app.set_mini_always_on_top(cfg.mini_always_on_top);
+    app.set_obs_widget(cfg.obs_widget);
     app.set_stats_summary(yamusic_core::data::stats::format_summary().into());
     app.set_menubar_lyrics(cfg.menubar_lyrics);
     app.set_is_macos(cfg!(target_os = "macos"));

@@ -29,7 +29,19 @@ export global Theme {
                 ? @linear-gradient(180deg, #242933 0%, #2e3440 100%)
                 : preset == 3
                     ? @linear-gradient(180deg, #090d18 0%, #121b33 100%)
-                    : @linear-gradient(180deg, #0e0e10 0%, #16161a 100%);
+                    : preset == 4
+                        ? @linear-gradient(180deg, #081411 0%, #0e241d 100%)
+                        : preset == 5
+                            ? @linear-gradient(180deg, #16090d 0%, #291019 100%)
+                            : preset == 6
+                                ? @linear-gradient(180deg, #110b1c 0%, #1f1336 100%)
+                                : preset == 7
+                                    ? @linear-gradient(180deg, #180f0a 0%, #2b1a10 100%)
+                                    : preset == 8
+                                        ? @linear-gradient(180deg, #16181c 0%, #22262e 100%)
+                                        : preset == 9
+                                            ? @linear-gradient(180deg, #07131c 0%, #0e2538 100%)
+                                            : @linear-gradient(180deg, #0e0e10 0%, #16161a 100%);
     out property <brush> background-color-secondary-enabled-blur: !dark ? #dcdce3 : preset == 2 ? #434c5e : preset == 3 ? #1e2a4a : #3d3d3d;
     out property <brush> background-color-secondary-enabled-shimmer: !dark
         ? @linear-gradient(90deg, #0000000d 40%, #0000001a 50%, #0000000d 60%)
@@ -78,7 +90,7 @@ export global Theme {
     out property <brush> controls-color-primary-text-vibe-icon: dark ? #ffffffcc : #111116e6;
 
     out property <brush> controls-color-secondary-card-disabled: !dark ? #00000014 : #ffffff3d;
-    out property <brush> controls-color-secondary-card-enabled: !dark ? #ffffffeb : preset == 1 ? #141418eb : preset == 2 ? #3b4252eb : preset == 3 ? #18223deb : #202026eb;
+    out property <brush> controls-color-secondary-card-enabled: !dark ? #ffffffeb : preset == 1 ? #141418eb : preset == 2 ? #3b4252eb : preset == 3 ? #18223deb : preset == 4 ? #122922eb : preset == 5 ? #2b121beb : preset == 6 ? #221638eb : preset == 7 ? #2e1c12eb : preset == 8 ? #252932eb : preset == 9 ? #10273aeb : #202026eb;
     out property <brush> controls-color-secondary-card-hovered: !dark ? #f0f0f5f5 : preset == 1 ? #26262cf5 : preset == 2 ? #4c566af5 : preset == 3 ? #25335af5 : #33333cf5;
 
     out property <brush> controls-color-secondary-default-disabled: !dark ? #0000000a : preset == 2 ? #434c5e4d : preset == 3 ? #8da6e812 : #ffffff12;
@@ -113,8 +125,8 @@ export global Theme {
 
     out property <brush> logo-color-primary-back: dark ? #00000000 : #111116;
     out property <brush> logo-color-primary-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #ffffff;
-    out property <brush> logo-color-primary-player: !dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #ffde00;
-    out property <brush> logo-color-primary-text: !dark ? #111116 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #ffde00;
+    out property <brush> logo-color-primary-player: !dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00;
+    out property <brush> logo-color-primary-text: !dark ? #111116 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00;
     out property <brush> logo-color-primary-variant: !dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #ffde00;
 
     out property <brush> message-color-error-text-enabled: #fb2904;

@@ -575,6 +575,13 @@ export component SettingsPage inherits Rectangle {
                 clicked => { App.setting("mini-always-on-top"); }
             }
             SettingItem {
+                title: T.t("OBS-виджет (http://127.0.0.1:28910)");
+                desc: T.t("Локальный прозрачный виджет текущего трека для OBS Browser Source и JSON API");
+                toggle: true;
+                on: App.obs-widget;
+                clicked => { App.setting("obs-widget"); }
+            }
+            SettingItem {
                 title: T.t("Статистика прослушиваний");
                 desc: App.stats-summary != "" ? App.stats-summary : T.t("Нажмите, чтобы обновить статистику и ударную серию");
                 clicked => { App.setting("refresh-stats"); }

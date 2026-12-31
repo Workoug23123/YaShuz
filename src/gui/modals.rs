@@ -734,6 +734,19 @@ impl Ctx {
                     ui.window().with_winit_window(|ww| ww.set_window_level(level));
                 }
             }
+            "obs-widget" => {
+                let on = !app.get_obs_widget();
+                app.set_obs_widget(on);
+                yamusic_core::api::obs_widget::set_enabled(on, self.player.clone());
+                {
+                    let mut st = self.st.borrow_mut();
+                    st.cfg.obs_widget = on;
+                    st.cfg.save();
+                }
+                if on {
+                    self.toast("OBS-виджет: http://127.0.0.1:28910");
+                }
+            }
             "refresh-stats" => {
                 app.set_stats_summary(yamusic_core::data::stats::format_summary().into());
             }

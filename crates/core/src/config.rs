@@ -74,6 +74,8 @@ pub struct Config {
     pub copy_template: String,
     /// Ручная подмена трека локальным файлом: track_id -> путь к аудиофайлу.
     pub track_overrides: std::collections::HashMap<String, String>,
+    /// Локальный HTTP-виджет для OBS Studio (http://127.0.0.1:28910).
+    pub obs_widget: bool,
     /// Отдельный OAuth/x_token для Яндекс Станций (Glagol API / quasar.yandex.net), если основной токен Музыки получает 403.
     pub quasar_token: String,
     /// Показывать текущую строку синхронного текста в Menu Bar на macOS.
@@ -160,6 +162,7 @@ impl Default for Config {
             mini_always_on_top: true,
             copy_template: "{artist} — {title}".into(),
             track_overrides: std::collections::HashMap::new(),
+            obs_widget: false,
             quasar_token: String::new(),
             menubar_lyrics: true,
             hidden_blocks: Vec::new(),

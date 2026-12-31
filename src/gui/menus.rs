@@ -76,6 +76,14 @@ impl Ctx {
             items.push(self.menu_entry("lyrics", "Показать текст песни", icons.get_m_lyrics(), false));
         }
         items.push(self.menu_entry("share", "Поделиться", icons.get_m_share(), true));
+        items.push(self.menu_entry("copy-name", "Скопировать название", icons.get_m_link(), false));
+        let has_override = self.st.borrow().cfg.track_overrides.contains_key(&t.id);
+        items.push(self.menu_entry(
+            "override-file",
+            if has_override { "Убрать локальную замену" } else { "Заменить локальным файлом…" },
+            icons.get_m_download(),
+            false,
+        ));
         if t.album_id.is_some() {
             items.push(self.menu_entry("album", "Перейти к альбому", icons.get_m_album(), false));
         }
@@ -568,6 +576,40 @@ impl Ctx {
             }
             "remove" => self.remove_from_list(t),
             "queue" => self.open_fullscreen(1),
+            "copy-name" => {
+                let tpl = self.st.borrow().cfg.copy_template.clone();
+                let formatted = tpl
+                    .replace("{artist}", &t.artists)
+                    .replace("{title}", &t.title)
+                    .replace("{album}", &t.album_title);
+                sys::copy_text(&formatted);
+                self.toast("Название скопировано");
+            }
+            "override-file" => {
+                let exists = self.st.borrow().cfg.track_overrides.contains_key(&t.id);
+                if exists {
+                    let map = {
+                        let mut st = self.st.borrow_mut();
+                        st.cfg.track_overrides.remove(&t.id);
+                        st.cfg.save();
+                        st.cfg.track_overrides.clone()
+                    };
+                    yamusic_core::api::relink::set_overrides(map);
+                    self.toast("Локальная замена удалена");
+                } else {
+                    let files = sys::pick_audio(self.ui().window(), &crate::i18n::tr("Заменить локальным файлом…"));
+                    if let Some(path) = files.into_iter().next() {
+                        let map = {
+                            let mut st = self.st.borrow_mut();
+                            st.cfg.track_overrides.insert(t.id.clone(), path);
+                            st.cfg.save();
+                            st.cfg.track_overrides.clone()
+                        };
+                        yamusic_core::api::relink::set_overrides(map);
+                        self.toast("Локальный файл привязан к треку");
+                    }
+                }
+            }
             "share-link" => {
                 sys::copy_text(&track_link(&t));
                 self.toast("Ссылка скопирована");
