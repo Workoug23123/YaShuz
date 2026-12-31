@@ -762,6 +762,8 @@ impl Engine {
                     self.error("Здесь только треки 18+. Их можно включить в меню профиля");
                     return;
                 }
+                self.stop_after_current = false;
+                self.sh().stop_after_current = false;
                 self.end_current(Some("skip"), true, "other_track");
                 self.clear_queue();
                 self.q.push_current_to_history();

@@ -342,6 +342,12 @@ export component ClassicSettings inherits Rectangle {
                         on: App.lan-sync-host;
                         clicked => { App.setting("lan-sync-host"); }
                     }
+                    SwitchItem {
+                        title: T.t("Подключиться к LAN-хосту (из буфера)");
+                        desc: T.t("Скопируйте адрес хоста IP:28915 и нажмите для синхронного воспроизведения");
+                        on: App.lan-sync-guest;
+                        clicked => { App.setting("lan-sync-guest"); }
+                    }
                     if App.is-macos: SwitchItem {
                         title: T.t("Текст песни в строке меню");
                         desc: T.t("Показывать текущую строку синхронного текста в Menu Bar");
