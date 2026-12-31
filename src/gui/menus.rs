@@ -257,6 +257,7 @@ impl Ctx {
         }
         if !l.tracks.is_empty() {
             items.push(self.menu_entry("list-export-m3u", "Экспорт в M3U8", icons.get_m_download(), false));
+            items.push(self.menu_entry("list-export-csv", "Экспорт в CSV", icons.get_m_download(), false));
         }
         items.push(self.menu_entry("list-share", "Поделиться", icons.get_m_share(), true));
         if app.get_list_own() {
@@ -537,6 +538,39 @@ impl Ctx {
                     match std::fs::write(&path, out) {
                         Ok(()) => self.toast(format!("Плейлист сохранён: {name}.m3u8")),
                         Err(e) => self.toast(format!("Не удалось сохранить M3U8: {e}")),
+                    }
+                }
+                "export-csv" => {
+                    let Some(data) = self.list() else { return };
+                    let Data::List(l) = &*data else { return };
+                    if l.tracks.is_empty() {
+                        return;
+                    }
+                    let dir = super::modals::music_dir(&self.st.borrow().cfg);
+                    let _ = std::fs::create_dir_all(&dir);
+                    let name = yamusic_core::data::save::file_name_max(&l.title, 100);
+                    let path = dir.join(format!("{name}.csv"));
+                    let esc = |s: &str| -> String {
+                        if s.contains([',', '"', '\n', '\r']) {
+                            format!("\"{}\"", s.replace('"', "\"\""))
+                        } else {
+                            s.to_string()
+                        }
+                    };
+                    let mut out = String::from("\u{FEFF}Artist,Title,Album,DurationSec,URL\n");
+                    for t in &l.tracks {
+                        let secs = t.duration_ms / 1000;
+                        out.push_str(&format!(
+                            "{},{},{},{secs},{}\n",
+                            esc(&t.artists),
+                            esc(&t.title),
+                            esc(&t.album_title),
+                            esc(&track_link(t))
+                        ));
+                    }
+                    match std::fs::write(&path, out) {
+                        Ok(()) => self.toast(format!("Плейлист сохранён: {name}.csv")),
+                        Err(e) => self.toast(format!("Не удалось сохранить CSV: {e}")),
                     }
                 }
                 "download-stop" => {

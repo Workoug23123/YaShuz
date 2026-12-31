@@ -86,7 +86,7 @@ component ResizeEdge inherits TouchArea {
 }
 
 export component AppWindow inherits Window {
-    title: App.app-name;
+    title: App.has-track && App.playing ? (App.artists != "" ? App.artists + " — " + App.title + " · " + App.app-name : App.title + " · " + App.app-name) : App.app-name;
     // Своя рамка по умолчанию. «Системная рамка» — оформление KDE (и другого окружения)
     // или стандартное окно Windows. В мини-плеере рамка всегда своя.
     property <bool> own-frame: !App.system-frame || App.mini;
