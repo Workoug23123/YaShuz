@@ -3,48 +3,55 @@
 Два крейта:
 
 - **`yashuz`** (корень, `src/`) — десктоп для **macOS**, **Windows** и **Linux**: окно на Slint + Skia GPU и системные интеграции (Metal / Keychain / Now Playing, WASAPI / SMTC / DPAPI, PipeWire / MPRIS / Secret Service).
-- **`yamusic-core`** (`crates/core/`) — всё, что не знает про окна: API Яндекса, Ynison (Яндекс Станции), звук (FLAC/MP3/AAC, zero-alloc ресемплер, equal-power crossfade, EQ), плеер, кэш и настройки.
+- **`yamusic-core`** (`crates/core/`) — всё, что не знает про окна: API Яндекса, Ynison и пульт Яндекс Станции, звук (FLAC 24-bit / MP3 / AAC, `rubato` 256-tap ресемплер, `f64` EQ + Bauer Crossfeed, TPDF-дитеринг, equal-power crossfade), плеер, кэш обложек, статистика и настройки.
 
 Ядро не зависит от Slint. Если код что-то считает, а не рисует, ему место в ядре, и там его можно покрыть тестами.
 
 ## Ядро: `crates/core/src`
 
 ```text
-api/            клиент и модели Яндекса
-  client.rs     HTTP, заголовки, ретраи. Яндекс что-то поменял — смотреть сюда
+api/            клиент, модели Яндекса и внешние провайдеры
+  client.rs     единый HTTP-пул shared_http(), заголовки, ретраи, token_allowed
   types.rs      Track, Album, Playlist, Card… и разбор ответов
   auth.rs       OAuth и токены
-  catalog.rs    альбомы, артисты, чарт, поиск, лирика
+  catalog.rs    альбомы, артисты, чарт, поиск, лирика (+ резервный LRCLib)
   collection.rs лайки, плейлисты, закрепы
   landing.rs    страницы из серверных блоков
   history.rs    история прослушиваний
   wave.rs       ротор «Моей волны», настройки волны, правила станций
   ynison.rs     синхронизация «где остановились» между устройствами
+  station.rs    пульт Яндекс Станции (Glagol WebSocket + mDNS)
+  relink.rs     автопоиск копий недоступных треков, анти-цензура, локальные замены
+  ai_filter.rs  фильтр ИИ-артистов по slopless.art (кэш 7 дней)
+  obs_widget.rs локальный HTTP-виджет для OBS Studio (127.0.0.1:28910 + /api/now)
   links.rs      ссылки на music.yandex.ru и код плеера для вставки
   target.rs     ключи страниц: album:ID, artist:ID, playlist:UID:KIND
 audio/          звуковой тракт, про API ничего не знает
   stream.rs     скачивание с докачкой, decode.rs и flac.rs — декодеры
-  ahead.rs      чтение наперёд, eq.rs — эквалайзер, fade.rs — затухания
-  output.rs     вывод на устройство и TAP для визуализации
+  ahead.rs      чтение наперёд и 256-tap sinc-ресемплер rubato
+  eq.rs         10-полосный f64 TDF-II эквалайзер, AutoEq и Bauer Crossfeed
+  fade.rs       покадровые equal-power затухания и кроссфейд
+  output.rs     вывод на устройство, TPDF ±1 LSB дитеринг и TAP для визуализации
 player/         движок воспроизведения
-  mod.rs        Player, Cmd, Shared — всё, через что с ним говорят снаружи
-  queue.rs      очередь, перемешивание, повтор, фильтр 18+
+  mod.rs        Player, Cmd, Shared (Arc<Vec<Track>> zero-copy очередь)
+  queue.rs      очередь, перемешивание, повтор, фильтр 18+, история (до 200)
   wave_session.rs  сессия волны и фидбек прослушиваний
   trailer.rs    трейлер: отрывки по 12,5 с
   engine/       поток движка
-    mod.rs      главный цикл, разбор команд и сообщений
+    mod.rs      главный цикл, разбор команд и 30 мс near-gapless поллинг
     output.rs   устройство, громкость, кроссфейд, восстановление после сбоев
     flow.rs     переходы по очереди и волне, позиция в Ynison
-    loading.rs  загрузка и префетч следующего трека
+    loading.rs  загрузка, relink/локальные подмены и префетч следующего трека
     reactions.rs  лайки и дизлайки с записью на сервер по порядку
     tests.rs
-data/           кэш, ассеты, скачивание
+data/           кэш, ассеты, статистика, скачивание
   net_store.rs  данные страниц: сразу из кэша, свежие — в фоне
-  images.rs     загрузка и декодирование картинок в RGBA
-  assets.rs     шрифты, иконки и словари из app.asar оригинала или с сайта
+  images.rs     загрузка, декодирование в RGBA и 64 МБ дисковый LRU-кэш обложек
+  assets.rs     шрифты, иконки и словари
+  stats.rs      локальная статистика прослушиваний и счётчик серии (стрик)
   save.rs, tags.rs  скачивание треков и теги ID3/FLAC
   palette.rs    сгенерирован tools/gen_palette.py, руками не править
-config.rs       настройки и лог
+config.rs       настройки, 12 тем, масштаб, шаблон копирования и лог
 fmt.rs          склонения, разряды, время и даты
 update.rs       проверка релизов на GitHub
 ```
@@ -52,28 +59,29 @@ update.rs       проверка релизов на GitHub
 ## Десктоп: `src`
 
 ```text
-main.rs         точка входа: один экземпляр, выбор рендерера
+main.rs         точка входа: один экземпляр, CLI-команды, выбор рендерера
 platform/       всё, что зависит от ОС, за PlatformHandles
-  sys/          windows.rs и linux.rs: окна, пути, автозапуск, диалоги
-  secret.rs     токен: DPAPI на Windows, связка ключей на Linux
-  smtc.rs, thumbbar.rs, tray.rs   медиапанель, кнопки на миниатюре и трей Windows
+  sys/          macos.rs, windows.rs и linux.rs: окна, пути, автозапуск, диалоги, Always-on-Top
+  secret.rs     токен: Keychain на macOS, DPAPI на Windows, Secret Service на Linux
+  now_playing.rs  медиапанель macOS
+  smtc.rs, thumbbar.rs, tray.rs   медиапанель, кнопки на миниатюре и трей
   mpris.rs      медиаклавиши Linux
-  discord.rs    Rich Presence
-  update.rs     замена exe на лету
+  discord.rs    Rich Presence (Condvar при выключении — 0 пробуждений)
+  update.rs     обновление .dmg / .exe на лету с проверкой SHA-256
 gui/            связь Slint с ядром
   mod.rs        Ctx (общий контекст окна) и run()
   state.rs      состояние интерфейса по доменам
-  shell.rs      окно, масштаб, тема, иконки, обновления
-  nav.rs        переходы между страницами и история
-  player_ui.rs  нижняя панель, очередь, громкость, эквалайзер
+  shell.rs      окно, масштаб, тема, иконки, адаптивный таймер и сброс памяти при скрытии
+  nav.rs        переходы между страницами и история (лимит 50)
+  player_ui.rs  нижняя панель, очередь, громкость, эквалайзер, Dynamic Accent
   fullscreen.rs полноэкранный плеер и караоке
-  menus.rs, modals.rs   контекстные меню и модальные окна
+  menus.rs, modals.rs   контекстные меню, экспорт M3U8 и модальные окна
   pages/        по файлу на страницу: wave, collection, list, artist, search, landing, history
-vibe.rs         CPU-шейдер пятна «Моей волны»
-i18n.rs         переводы интерфейса
+vibe.rs         CPU-шейдер пятна «Моей волны» (предвычисленные Blackman + DFT LUT)
+i18n.rs         переводы интерфейса (RU / EN)
 sprites.rs      спрайт иконок и шрифты для Slint поверх data::assets
 yandex_id.rs    окно входа через Яндекс ID
-ui/             разметка Slint; state.slint — глобал App, models.slint — структуры строк и карточек
+ui/             разметка Slint; state.slint — глобал App, theme.slint — 12 тем, models.slint — структуры
 ```
 
 ## Как ходят данные
@@ -100,15 +108,14 @@ ui/             разметка Slint; state.slint — глобал App, models
 
 - Новый запрос к Яндексу — в `api/`, разбор ответа — рядом в `types.rs` или в модуле раздела, тест — на фикстуре из ответа.
 - Правило, расчёт, форматирование — в ядро, с тестом. В `gui` остаётся только то, что трогает `App`, `Image` и окно.
-- Новая страница — по шагам ниже.
+- Что-то системное — в `platform/`, а различия между ОС — внутри `sys/`.
 
 ## Новая страница от запроса до экрана
 
 1. **Запрос.** Функция у `Api` в `crates/core/src/api/<раздел>.rs`, структура ответа — в `types.rs` или рядом. Тест — на фикстуре из настоящего ответа сервера.
-2. **Ключ.** Страница открывается по ключу вида `вид:аргумент` (`album:123`, `post:<id>`). Ключ собирается в `api::target`, а ссылки сайта music.yandex.ru переводит в ключи `web_target` в `api/landing.rs`.
+2. **Ключ.** Страница открывается по ключу вида `вид:аргумент` (`album:123`, `post:<id>`). Ключ собирается в `api::target`, а ссылки сайта `music.yandex.ru` переводит в ключи `web_target` в `api/landing.rs`.
 3. **Загрузка.** Ветка для нового вида в `fetch` в `data/net_store.rs` и вариант в `Data`. Дальше `Net::get` сам отдаёт кэш, грузит свежее в фоне и зовёт `notify`.
 4. **Состояние окна.** Если нужна новая страница, а не новый вид сетки или списка, — вариант в `enum Page` в `ui/models.slint` и ветки в `gui/nav.rs`: `open_page` (вход), `release_page` (выход, освободить модели) и `open_target` (переход по ключу).
 5. **Отрисовка.** Модуль `gui/pages/<страница>.rs` с `bind()` для колбэков и функцией, которая раскладывает `Data` по свойствам `App`. `bind()` вызывается из `gui/pages/mod.rs`.
 6. **Интерфейс.** Компонент в `ui/` и строка `if App.page == Page.<страница>` в `ui/app.slint`. Для классического оформления — свой компонент в `ui/classic*.slint` и ветка в `gui/classic/`.
-7. **Проверка.** `cargo lint`, `cargo tests`, затем живой запуск и сверка с оригиналом при одинаковом размере окна.
-- Что-то системное — в `platform/`, а различия между ОС — внутри `sys/`.
+7. **Проверка.** `cargo test`, затем живой запуск и проверка всех тем.
