@@ -87,7 +87,9 @@ impl LastFm {
         let mut last_id: Option<String> = None;
         let mut started_at: u64 = 0;
         let mut played_secs: f32 = 0.0;
+        let mut last_pos: f32 = 0.0;
         let mut last_tick: Option<std::time::Instant> = None;
+        let mut now_playing_sent = false;
         let mut scrobbled = false;
 
         loop {
@@ -101,37 +103,41 @@ impl LastFm {
             let s = player.state();
             if let Some(t) = s.track.as_ref() {
                 if !t.is_nonmusic() && !t.title.is_empty() && !t.artists.is_empty() {
-                    if last_id.as_deref() != Some(t.id.as_str()) {
+                    let track_changed = last_id.as_deref() != Some(t.id.as_str());
+                    let looped = !track_changed && scrobbled && s.playing && s.position < 5.0 && last_pos > 25.0;
+                    if track_changed || looped {
                         last_id = Some(t.id.clone());
                         started_at = unix_now();
                         played_secs = 0.0;
                         last_tick = if s.playing { Some(std::time::Instant::now()) } else { None };
+                        now_playing_sent = false;
                         scrobbled = false;
-                        if s.playing {
-                            let mut p = BTreeMap::new();
-                            p.insert("artist", t.artists.clone());
-                            p.insert("track", t.title.clone());
-                            if !t.album_title.is_empty() {
-                                p.insert("album", t.album_title.clone());
-                            }
-                            if t.duration_ms > 0 {
-                                p.insert("duration", (t.duration_ms / 1000).to_string());
-                            }
-                            post(&http, &cfg, "track.updateNowPlaying", p);
+                    } else if s.playing {
+                        if let Some(prev) = last_tick {
+                            played_secs += prev.elapsed().as_secs_f32() * s.speed.clamp(0.5, 2.0);
                         }
+                        last_tick = Some(std::time::Instant::now());
                     } else {
-                        if s.playing {
-                            if let Some(prev) = last_tick {
-                                played_secs += prev.elapsed().as_secs_f32() * s.speed.clamp(0.5, 2.0);
-                            }
-                            last_tick = Some(std::time::Instant::now());
-                        } else {
-                            last_tick = None;
+                        last_tick = None;
+                    }
+                    last_pos = s.position;
+                    if s.playing && !now_playing_sent {
+                        now_playing_sent = true;
+                        let mut p = BTreeMap::new();
+                        p.insert("artist", t.artists.clone());
+                        p.insert("track", t.title.clone());
+                        if !t.album_title.is_empty() {
+                            p.insert("album", t.album_title.clone());
                         }
-                        if !scrobbled && s.playing {
-                            let dur = if s.duration > 0.0 { s.duration } else { t.duration_ms as f32 / 1000.0 };
-                            let threshold = (dur * 0.5).min(240.0);
-                            if dur >= 30.0 && played_secs >= threshold {
+                        if t.duration_ms > 0 {
+                            p.insert("duration", (t.duration_ms / 1000).to_string());
+                        }
+                        post(&http, &cfg, "track.updateNowPlaying", p);
+                    }
+                    if !scrobbled && s.playing {
+                        let dur = if s.duration > 0.0 { s.duration } else { t.duration_ms as f32 / 1000.0 };
+                        let threshold = (dur * 0.5).min(240.0);
+                        if dur >= 30.0 && played_secs >= threshold {
                             scrobbled = true;
                             let mut p = BTreeMap::new();
                             p.insert("artist", t.artists.clone());
@@ -143,18 +149,21 @@ impl LastFm {
                             if dur > 0.0 {
                                 p.insert("duration", (dur as u64).to_string());
                             }
-                                post(&http, &cfg, "track.scrobble", p);
-                            }
+                            post(&http, &cfg, "track.scrobble", p);
                         }
                     }
                 }
             } else {
                 last_id = None;
                 played_secs = 0.0;
+                last_pos = 0.0;
                 last_tick = None;
+                now_playing_sent = false;
                 scrobbled = false;
             }
-            thread::sleep(Duration::from_secs(if s.playing { 2 } else { 4 }));
+            let wait = Duration::from_secs(if s.playing { 2 } else { 4 });
+            let g = self.cfg.lock().unwrap_or_else(|e| e.into_inner());
+            let _ = self.wake.wait_timeout(g, wait);
         }
     }
 }

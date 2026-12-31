@@ -507,23 +507,7 @@ mod tests {
 }
 
 
-fn fetch_lrclib(title: &str, artist: &str, duration_ms: u64) -> Option<Lyrics> {
-    let dur = (duration_ms / 1000).clamp(1, 3600).to_string();
-    let mut query = vec![("track_name", title), ("artist_name", artist)];
-    if duration_ms > 0 {
-        query.push(("duration", dur.as_str()));
-    }
-    let resp = super::shared_http()
-        .get("https://lrclib.net/api/get")
-        .timeout(std::time::Duration::from_secs(8))
-        .header("User-Agent", "YaShuz")
-        .query(&query)
-        .send()
-        .ok()?;
-    if !resp.status().is_success() {
-        return None;
-    }
-    let v: Value = resp.json().ok()?;
+fn parse_lrclib_entry(v: &Value) -> Option<Lyrics> {
     let mut out = Lyrics::default();
     if let Some(synced) = v.get("syncedLyrics").and_then(Value::as_str).filter(|s| !s.trim().is_empty()) {
         out.synced = parse_lrc(synced);
@@ -532,4 +516,70 @@ fn fetch_lrclib(title: &str, artist: &str, duration_ms: u64) -> Option<Lyrics> {
         out.text = plain.lines().map(|l| l.trim_end().to_string()).collect();
     }
     (!out.synced.is_empty() || !out.text.is_empty()).then_some(out)
+}
+
+fn fetch_lrclib(title: &str, artist: &str, duration_ms: u64) -> Option<Lyrics> {
+    let dur_secs = (duration_ms / 1000).clamp(1, 3600);
+    let dur = dur_secs.to_string();
+    let mut query = vec![("track_name", title), ("artist_name", artist)];
+    if duration_ms > 0 {
+        query.push(("duration", dur.as_str()));
+    }
+    if let Ok(resp) = super::shared_http()
+        .get("https://lrclib.net/api/get")
+        .timeout(std::time::Duration::from_secs(6))
+        .header("User-Agent", "YaShuz")
+        .query(&query)
+        .send()
+    {
+        if resp.status().is_success() {
+            if let Ok(v) = resp.json::<Value>() {
+                if let Some(lrc) = parse_lrclib_entry(&v) {
+                    return Some(lrc);
+                }
+            }
+        }
+    }
+
+    // Резервный поиск по очищенным названию и артисту (убирает «(feat. …)», «(Remastered)» и др.).
+    let clean_title = super::relink::normalize(title);
+    let clean_artist = super::relink::normalize(artist);
+    if clean_title.is_empty() {
+        return None;
+    }
+    let q = if clean_artist.is_empty() {
+        clean_title.clone()
+    } else {
+        format!("{clean_artist} {clean_title}")
+    };
+    let resp = super::shared_http()
+        .get("https://lrclib.net/api/search")
+        .timeout(std::time::Duration::from_secs(6))
+        .header("User-Agent", "YaShuz")
+        .query(&[("q", q.as_str())])
+        .send()
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let items: Vec<Value> = resp.json().ok()?;
+    let mut best_plain: Option<Lyrics> = None;
+    for item in items.iter().take(12) {
+        if duration_ms > 0 {
+            if let Some(d) = item.get("duration").and_then(Value::as_f64) {
+                if (d.round() as i64 - dur_secs as i64).abs() > 8 {
+                    continue;
+                }
+            }
+        }
+        if let Some(lrc) = parse_lrclib_entry(item) {
+            if !lrc.synced.is_empty() {
+                return Some(lrc);
+            }
+            if best_plain.is_none() {
+                best_plain = Some(lrc);
+            }
+        }
+    }
+    best_plain
 }
