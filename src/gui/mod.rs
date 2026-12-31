@@ -267,6 +267,8 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_obs_widget(cfg.obs_widget);
     app.set_dynamic_accent(cfg.dynamic_accent);
     app.set_ui_zoom(cfg.ui_zoom.clamp(85, 130) as i32);
+    app.set_pause_on_disconnect(cfg.pause_on_disconnect);
+    app.set_prev_restart_secs(cfg.prev_restart_secs as i32);
     app.set_stats_summary(yamusic_core::data::stats::format_summary().into());
     app.set_menubar_lyrics(cfg.menubar_lyrics);
     app.set_is_macos(cfg!(target_os = "macos"));

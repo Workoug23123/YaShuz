@@ -255,7 +255,9 @@ impl Engine {
         self.prefetch = None;
         self.prefetching = None;
         self.prefetch_request = self.prefetch_request.wrapping_add(1);
-        self.current_buf = None;
+        if let Some(old) = self.current_buf.take() {
+            old.cancel();
+        }
         let mut s = self.sh();
         s.track = None;
         s.resumed = false;
@@ -321,6 +323,9 @@ impl Engine {
         let playing = self.loaded && !self.paused;
         if playing && self.progress_at.elapsed() >= progress::PROGRESS_EVERY {
             self.save_progress(false);
+            if self.progress.len() > 200 {
+                self.progress.clear();
+            }
         }
         if playing {
             let (pos, sent) = (self.pos(), self.play_sent());

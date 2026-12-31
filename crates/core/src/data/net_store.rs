@@ -333,6 +333,23 @@ impl Net {
                 (_, res) => slot.data = Some(res),
             }
             slot.loading = false;
+            const MAX_STORE_SLOTS: usize = 48;
+            if st.len() > MAX_STORE_SLOTS {
+                let mut evict: Vec<(String, Instant)> = st
+                    .iter()
+                    .filter(|(k, s)| {
+                        !s.loading
+                            && !matches!(k.as_str(), "collection" | "playlists" | "landing:main" | "likes")
+                            && *k != &key
+                    })
+                    .map(|(k, s)| (k.clone(), s.at))
+                    .collect();
+                evict.sort_by_key(|(_, at)| *at);
+                let drop_n = st.len().saturating_sub(MAX_STORE_SLOTS);
+                for (k, _) in evict.into_iter().take(drop_n) {
+                    st.remove(&k);
+                }
+            }
             drop(st);
             notify();
             break;

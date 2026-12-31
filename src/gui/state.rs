@@ -113,6 +113,8 @@ pub(super) struct ListState {
     pub key: Option<String>,
     pub shown: Option<Arc<Data>>,
     pub view: Vec<usize>,
+    /// Режим сортировки внутри списка: 0 по умолчанию, 1 сначала старые, 2 название, 3 артист, 4 длительность.
+    pub sort_mode: u8,
     /// Только что созданный плейлист: когда откроется, сразу править название.
     pub rename_key: Option<String>,
     /// Аккаунт и ключ списка, для которого можно отменить загрузку.

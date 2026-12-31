@@ -84,7 +84,9 @@ impl Engine {
         self.loaded = false;
         self.ynison.seek_due = None;
         self.wave.listen = None;
-        self.current_buf = None;
+        if let Some(old) = self.current_buf.take() {
+            old.cancel();
+        }
         let Some(t) = self.q.current.clone() else { return };
         self.wave.begin_listen(&self.q.source, &self.uid, &t, false, false);
         self.feedback("trackStarted", Some(&t), None);

@@ -771,6 +771,26 @@ impl Ctx {
                 }
                 super::shell::rescale(&ui, true);
             }
+            "pause-on-disconnect" => {
+                let on = !app.get_pause_on_disconnect();
+                app.set_pause_on_disconnect(on);
+                yamusic_core::player::PAUSE_ON_DISCONNECT.store(on, std::sync::atomic::Ordering::Relaxed);
+                let mut st = self.st.borrow_mut();
+                st.cfg.pause_on_disconnect = on;
+                st.cfg.save();
+            }
+            "prev-restart-secs" => {
+                let next: u8 = match app.get_prev_restart_secs() {
+                    0 => 4,
+                    4 => 10,
+                    _ => 0,
+                };
+                app.set_prev_restart_secs(next as i32);
+                yamusic_core::player::PREV_RESTART_SECS.store(next, std::sync::atomic::Ordering::Relaxed);
+                let mut st = self.st.borrow_mut();
+                st.cfg.prev_restart_secs = next;
+                st.cfg.save();
+            }
             "refresh-stats" => {
                 app.set_stats_summary(yamusic_core::data::stats::format_summary().into());
             }

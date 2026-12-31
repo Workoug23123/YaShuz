@@ -256,6 +256,20 @@ impl Ctx {
             items.push(self.menu_entry("list-download", "Скачать", icons.get_m_download(), false));
         }
         if !l.tracks.is_empty() {
+            if l.tracks.len() > 1 {
+                let mode = self.st.borrow().list.sort_mode;
+                let label = match mode {
+                    1 => "Сортировка: Сначала старые",
+                    2 => "Сортировка: По названию (А→Я)",
+                    3 => "Сортировка: По исполнителю (А→Я)",
+                    4 => "Сортировка: По длительности",
+                    _ => "Сортировка: По умолчанию",
+                };
+                items.push(MenuEntry {
+                    lit: mode != 0,
+                    ..self.menu_entry("list-sort", label, icons.get_m_queue(), false)
+                });
+            }
             items.push(self.menu_entry("list-export-m3u", "Экспорт в M3U8", icons.get_m_download(), false));
             items.push(self.menu_entry("list-export-csv", "Экспорт в CSV", icons.get_m_download(), false));
         }
@@ -517,6 +531,22 @@ impl Ctx {
                 }
                 "trailer" => self.ui().global::<App>().invoke_list_trailer(),
                 "download" => self.ui().global::<App>().invoke_list_download(),
+                "sort" => {
+                    let next = {
+                        let mut st = self.st.borrow_mut();
+                        st.list.sort_mode = (st.list.sort_mode + 1) % 5;
+                        st.list.sort_mode
+                    };
+                    self.apply_filter();
+                    let msg = match next {
+                        1 => "Сортировка: сначала старые",
+                        2 => "Сортировка: по названию (А→Я)",
+                        3 => "Сортировка: по исполнителю (А→Я)",
+                        4 => "Сортировка: по длительности",
+                        _ => "Сортировка: по умолчанию",
+                    };
+                    self.toast(msg);
+                }
                 "export-m3u" => {
                     let Some(data) = self.list() else { return };
                     let Data::List(l) = &*data else { return };

@@ -52,6 +52,7 @@ impl Ctx {
                             return;
                         }
                     }
+                    self.st.borrow_mut().list.sort_mode = 0;
                     self.show_list_header(l);
                     self.track_card_list_loaded(l);
                     self.apply_filter();
@@ -223,17 +224,24 @@ impl Ctx {
         true
     }
 
-    fn apply_filter(self: &Rc<Self>) {
+    pub(in crate::gui) fn apply_filter(self: &Rc<Self>) {
         let Some(data) = self.list() else { return };
         let Data::List(l) = &*data else { return };
         let q = self.ui().global::<App>().get_list_filter().to_lowercase();
-        let view: Vec<usize> = l
+        let mut view: Vec<usize> = l
             .tracks
             .iter()
             .enumerate()
             .filter(|(_, t)| t.matches(&q))
             .map(|(i, _)| i)
             .collect();
+        match self.st.borrow().list.sort_mode {
+            1 => view.reverse(),
+            2 => view.sort_by(|&a, &b| l.tracks[a].title.to_lowercase().cmp(&l.tracks[b].title.to_lowercase())),
+            3 => view.sort_by(|&a, &b| l.tracks[a].artists.to_lowercase().cmp(&l.tracks[b].artists.to_lowercase())),
+            4 => view.sort_by_key(|&i| l.tracks[i].duration_ms),
+            _ => {}
+        }
         // Строка с тем же треком на прежнем месте обложку заново не попросит (#261).
         let loaded: HashMap<SharedString, Image> = self.tracks.iter().filter(|r| r.cover.size().width > 0).map(|r| (r.id, r.cover)).collect();
         let root = crate::gui::modals::music_dir(&self.st.borrow().cfg);

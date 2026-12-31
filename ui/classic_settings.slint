@@ -325,6 +325,12 @@ export component ClassicSettings inherits Rectangle {
                         clicked => { App.setting("dynamic-accent"); }
                     }
                     SwitchItem {
+                        title: T.t("Автопауза при смене аудиоустройства");
+                        desc: T.t("Ставить на паузу при отключении наушников, чтобы звук не пошёл в динамики");
+                        on: App.pause-on-disconnect;
+                        clicked => { App.setting("pause-on-disconnect"); }
+                    }
+                    SwitchItem {
                         title: T.t("OBS-виджет (http://127.0.0.1:28910)");
                         desc: T.t("Локальный прозрачный виджет текущего трека для OBS Browser Source и JSON API");
                         on: App.obs-widget;
