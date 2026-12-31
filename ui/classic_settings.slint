@@ -300,6 +300,36 @@ export component ClassicSettings inherits Rectangle {
                         on: App.crossfeed;
                         clicked => { App.setting("crossfeed"); }
                     }
+                    SwitchItem {
+                        title: T.t("Автопоиск версий без цензуры (Explicit)");
+                        desc: T.t("Искать и включать explicit-версию трека вместо зацензуренной");
+                        on: App.auto-explicit;
+                        clicked => { App.setting("auto-explicit"); }
+                    }
+                    SwitchItem {
+                        title: T.t("Фильтр ИИ-музыки");
+                        desc: T.t("Автоматически пропускать нейросетевых артистов по базе slopless.art");
+                        on: App.ai-filter;
+                        clicked => { App.setting("ai-filter"); }
+                    }
+                    SwitchItem {
+                        title: T.t("Мини-плеер поверх всех окон");
+                        desc: T.t("Закреплять компактный мини-плеер поверх остальных приложений");
+                        on: App.mini-always-on-top;
+                        clicked => { App.setting("mini-always-on-top"); }
+                    }
+                    SwitchItem {
+                        title: T.t("Динамический акцент под обложку");
+                        desc: T.t("Подстраивать акцентный цвет плеера под обложку текущего трека");
+                        on: App.dynamic-accent;
+                        clicked => { App.setting("dynamic-accent"); }
+                    }
+                    SwitchItem {
+                        title: T.t("OBS-виджет (http://127.0.0.1:28910)");
+                        desc: T.t("Локальный прозрачный виджет текущего трека для OBS Browser Source и JSON API");
+                        on: App.obs-widget;
+                        clicked => { App.setting("obs-widget"); }
+                    }
                     if App.is-macos: SwitchItem {
                         title: T.t("Текст песни в строке меню");
                         desc: T.t("Показывать текущую строку синхронного текста в Menu Bar");

@@ -368,8 +368,8 @@ impl Api {
                 Ok(v) => v,
                 // Синхронного текста нет у многих треков — тогда берётся обычный.
                 Err(_) if format == "LRC" => continue,
-                // 404 — у трека нет текста вообще: это не ошибка, показываем пустой.
-                Err(e) if e.starts_with("HTTP 404") => return Ok(out),
+                // 404 — у Яндекса нет текста: пробуем резервный LRCLib ниже.
+                Err(e) if e.starts_with("HTTP 404") => break,
                 Err(e) => return Err(e),
             };
             let url = v.get("downloadUrl").and_then(|u| u.as_str()).ok_or("нет ссылки на текст")?;

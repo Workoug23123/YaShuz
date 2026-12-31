@@ -496,7 +496,11 @@ export component SettingsPage inherits Rectangle {
                 desc: App.sleep-timer-label != "" ? App.sleep-timer-label : T.t("Выключен · нажмите, чтобы задать (15 / 30 / 60 мин или до конца трека)");
                 clicked => { App.setting("sleep-timer"); }
             }
-            SettingItem { title: T.t("Очистить память"); clicked => { App.setting("clear"); } }
+            SettingItem {
+                title: T.t("Очистить кэш и освободить память");
+                desc: T.t("Сбросить кэш обложек, страниц, шрифтов и GPU-ресурсов прямо сейчас");
+                clicked => { App.setting("clear-memory"); }
+            }
             SettingItem { title: T.t("Горячие клавиши"); clicked => { App.shortcuts-open = true; } }
             VerticalLayout {
                 spacing: 16px;
@@ -598,11 +602,7 @@ export component SettingsPage inherits Rectangle {
                 desc: App.stats-summary != "" ? App.stats-summary : T.t("Нажмите, чтобы обновить статистику и ударную серию");
                 clicked => { App.setting("refresh-stats"); }
             }
-            SettingItem {
-                title: T.t("Очистить кэш и освободить память");
-                desc: T.t("Сбросить кэш обложек, страниц и GPU-ресурсов прямо сейчас");
-                clicked => { App.setting("clear-memory"); }
-            }
+
             if App.is-macos: SettingItem {
                 title: T.t("Текст песни в строке меню");
                 desc: T.t("Показывать текущую строку синхронного текста в Menu Bar");

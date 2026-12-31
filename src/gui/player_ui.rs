@@ -294,7 +294,7 @@ impl Ctx {
             app.set_track_version(t.version.clone().into());
             app.set_track_album(t.album_title.clone().into());
             app.set_track_explicit(t.explicit);
-            app.set_has_lyrics(t.lyrics);
+            app.set_has_lyrics(t.lyrics || !t.is_nonmusic());
             if let Some(c) = t.color {
                 app.set_tint(player_tint(c));
                 let acc = rgb(c);
