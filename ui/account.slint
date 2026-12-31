@@ -598,7 +598,7 @@ export component SettingsPage inherits Rectangle {
                 clicked => { App.setting("pause-on-disconnect"); }
             }
             SettingItem {
-                title: T.t("Порог кнопки «Назад»") + ": " + (App.prev-restart-secs == 0 ? T.t("всегда пред.") : App.prev-restart-secs + " с");
+                title: T.t("Порог кнопки «Назад»") + ": " + (App.prev-restart-secs == 0 ? T.t("всегда пред.") : "" + App.prev-restart-secs + " с");
                 desc: T.t("Нажмите, чтобы выбрать: 0 с (сразу предыдущий трек) / 4 с / 10 с");
                 clicked => { App.setting("prev-restart-secs"); }
             }
