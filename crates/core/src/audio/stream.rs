@@ -183,6 +183,19 @@ impl Buf {
         buf
     }
 
+    /// Открыть локальный аудиофайл как готовый потоковый буфер (для ручной подмены трека).
+    pub fn from_file(path: &std::path::Path) -> Result<Arc<Self>, String> {
+        let file = File::open(path).map_err(|e| format!("локальный файл: {e}"))?;
+        let len = file.metadata().map_err(|e| format!("метаданные файла: {e}"))?.len();
+        let buf = Arc::new(Buf {
+            file,
+            state: Mutex::new(State { have: len, len: Some(len), done: true, err: None }),
+            cv: Condvar::new(),
+            cancelled: std::sync::atomic::AtomicBool::new(false),
+        });
+        Ok(buf)
+    }
+
     pub fn reader(self: &Arc<Self>) -> Reader {
         Reader { buf: self.clone(), pos: 0 }
     }

@@ -940,6 +940,9 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
             pl.normal.set(Some((window_pos(w), w.size(), was_max)));
             app.set_mini(true);
             app.set_maximized(false);
+            if app.get_mini_always_on_top() {
+                w.with_winit_window(|ww| ww.set_window_level(winit::window::WindowLevel::AlwaysOnTop));
+            }
             if app.get_classic() {
                 with_ctx(|c| c.load_cover_big());
             }
@@ -984,6 +987,7 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                 pl.classic_mini.set(Some(w.size()));
             }
             app.set_mini(false);
+            w.with_winit_window(|ww| ww.set_window_level(winit::window::WindowLevel::Normal));
             // Только если плашку всё же развернули: лишний set_maximized(false) на мониторе
             // со 125% возвращал обычное окно в 1,25 раза больше прежнего.
             if window_maximized(w) {

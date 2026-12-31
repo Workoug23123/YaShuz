@@ -170,6 +170,12 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
         "amoled" => (true, 1),
         "nord" => (true, 2),
         "midnight" => (true, 3),
+        "emerald" => (true, 4),
+        "ruby" => (true, 5),
+        "amethyst" => (true, 6),
+        "sunset" => (true, 7),
+        "graphite" => (true, 8),
+        "ocean" => (true, 9),
         "light" => (false, 0),
         _ => (!sys::system_light_theme(), 0),
     };
@@ -198,6 +204,9 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     }
     player.send(Cmd::Normalize(cfg.normalize_loudness));
     player.eq.set_crossfeed(cfg.crossfeed);
+    yamusic_core::api::relink::AUTO_EXPLICIT.store(cfg.auto_explicit, Ordering::Relaxed);
+    yamusic_core::api::relink::set_overrides(cfg.track_overrides.clone());
+    yamusic_core::api::ai_filter::AI_FILTER.store(cfg.ai_filter, Ordering::Relaxed);
     player.send(Cmd::Crossfade(cfg.crossfade()));
     if let Some(t) = cfg.token.clone() {
         player.send(Cmd::Login(t));
@@ -246,6 +255,10 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_log_volume(cfg.log_volume);
     app.set_normalize_loudness(cfg.normalize_loudness);
     app.set_crossfeed(cfg.crossfeed);
+    app.set_auto_explicit(cfg.auto_explicit);
+    app.set_ai_filter(cfg.ai_filter);
+    app.set_mini_always_on_top(cfg.mini_always_on_top);
+    app.set_stats_summary(yamusic_core::data::stats::format_summary().into());
     app.set_menubar_lyrics(cfg.menubar_lyrics);
     app.set_is_macos(cfg!(target_os = "macos"));
     app.set_wave_motion(cfg.wave_motion);

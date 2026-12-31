@@ -36,7 +36,23 @@ impl Engine {
         let tx = self.tx.clone();
         let gen = self.wave.batch_gen;
         let _ = self.bg.send(Box::new(move || {
-            let res = api.wave_session(&station, session, &queue, &feedbacks);
+            let mut res = api.wave_session(&station, session, &queue, &feedbacks);
+            if let Ok(ref mut batch) = res {
+                if crate::api::ai_filter::AI_FILTER.load(std::sync::atomic::Ordering::Relaxed) && batch.tracks.len() > 1 {
+                    let filtered: Vec<_> = batch
+                        .tracks
+                        .iter()
+                        .filter(|t| {
+                            let aids: Vec<String> = t.artist_list.iter().map(|a| a.id.clone()).collect();
+                            !crate::api::ai_filter::is_ai_track(&t.id, &aids)
+                        })
+                        .cloned()
+                        .collect();
+                    if !filtered.is_empty() {
+                        batch.tracks = filtered;
+                    }
+                }
+            }
             let _ = tx.send(Msg::Batch { res, replace, gen });
         }));
     }

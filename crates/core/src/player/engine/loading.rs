@@ -13,20 +13,54 @@ use super::output::NO_OUTPUT;
 use super::Engine;
 
 pub(super) fn load_track(api: &Api, t: &Track, quality: u8) -> Res<Audio> {
-    let link = api.stream_url(&t.id, quality)?;
-    if !link.expects_flac() {
-        return open_track(api, t, link);
+    // 1. Ручная локальная подмена трека (файл FLAC/MP3/M4A с диска)
+    if let Some(local_path) = crate::api::relink::local_override(&t.id) {
+        if let Ok(buf) = Buf::from_file(&local_path) {
+            if let Ok(dec) = Decoded::open(buf.reader()) {
+                let fmt = dec.describe("LOCAL");
+                log(format!("трек {}: играет локальная замена {}", t.id, local_path.display()));
+                return Ok((buf, dec, fmt));
+            }
+        }
     }
-    open_track(api, t, link).or_else(|e| {
-        log(format!("трек {}: FLAC не открылся ({e}), играет mp3", t.id));
-        open_track(api, t, api.mp3_url(&t.id, quality)?)
+
+    // 2. Автопоиск explicit-версии (без цензуры), если включён в настройках
+    let mut play_id = t.id.clone();
+    if crate::api::relink::AUTO_EXPLICIT.load(std::sync::atomic::Ordering::Relaxed)
+        && !t.explicit
+        && !t.is_nonmusic()
+        && crate::api::allow_explicit()
+    {
+        if let Some(exp_id) = crate::api::relink::find_copy(api, t, true) {
+            play_id = exp_id;
+        }
+    }
+
+    // 3. Загрузка потока; если трек недоступен — автопоиск копии в сборниках/переизданиях
+    let link = match api.stream_url(&play_id, quality) {
+        Ok(l) => l,
+        Err(first_err) => {
+            if let Some(alt_id) = crate::api::relink::find_copy(api, t, false) {
+                play_id = alt_id;
+                api.stream_url(&play_id, quality).map_err(|_| first_err)?
+            } else {
+                return Err(first_err);
+            }
+        }
+    };
+    if !link.expects_flac() {
+        return open_track(api, &play_id, link);
+    }
+    open_track(api, &play_id, link).or_else(|e| {
+        log(format!("трек {play_id}: FLAC не открылся ({e}), играет mp3"));
+        open_track(api, &play_id, api.mp3_url(&play_id, quality)?)
     })
 }
 
-fn open_track(api: &Api, t: &Track, link: StreamUrl) -> Res<Audio> {
+fn open_track(api: &Api, track_id: &str, link: StreamUrl) -> Res<Audio> {
     let expect_flac = link.expects_flac();
     let (first, format) = (api.open_from(&link.url, 0)?, link.format.clone());
-    let (again, id) = (api.clone(), t.id.clone());
+    let (again, id) = (api.clone(), track_id.to_string());
     let buf = Buf::download(first, move |from| again.open_from(&again.stream_again(&id, &link)?, from))?;
     let dec = Decoded::open_stream(buf.reader(), expect_flac).map_err(|e| format!("не удалось декодировать: {e}"))?;
     let format = dec.describe(&format);

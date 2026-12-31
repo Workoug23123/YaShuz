@@ -100,9 +100,18 @@ fn prune_disk_cache(dir: &std::path::Path) {
     }
 }
 
+const MAX_DECODE_SIDE: u32 = 3000;
+
 pub fn decode(bytes: &[u8], px: u32) -> Option<RgbaImage> {
     if bytes.is_empty() || bytes.len() > MAX_COVER_BYTES || px == 0 {
         return None;
+    }
+    if let Ok(reader) = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format() {
+        if let Ok((w, h)) = reader.into_dimensions() {
+            if w == 0 || h == 0 || w > MAX_DECODE_SIDE || h > MAX_DECODE_SIDE {
+                return None;
+            }
+        }
     }
     let mut img = image::load_from_memory(bytes).ok()?.into_rgba8();
     if img.width() > px || img.height() > px {

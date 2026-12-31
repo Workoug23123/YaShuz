@@ -476,7 +476,19 @@ export component SettingsPage inherits Rectangle {
                     spacing: 10px;
                     ThemeSwatch { horizontal-stretch: 1; label: "Nord"; bg: #242933; card: #3b4252; accent: #88c0d0; selected: App.theme-mode == "nord"; clicked => { App.account-action("theme:nord"); } }
                     ThemeSwatch { horizontal-stretch: 1; label: "Midnight"; bg: #0a0d16; card: #171e33; accent: #818cf8; selected: App.theme-mode == "midnight"; clicked => { App.account-action("theme:midnight"); } }
-                    ThemeSwatch { horizontal-stretch: 1; label: T.t("Системная"); bg: #2a2a2e; card: #d8d8dc; accent: #ffd60a; selected: App.theme-mode != "light" && App.theme-mode != "dark" && App.theme-mode != "amoled" && App.theme-mode != "nord" && App.theme-mode != "midnight"; clicked => { App.account-action("theme:system"); } }
+                    ThemeSwatch { horizontal-stretch: 1; label: "Emerald"; bg: #081411; card: #132b24; accent: #10b981; selected: App.theme-mode == "emerald"; clicked => { App.account-action("theme:emerald"); } }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    ThemeSwatch { horizontal-stretch: 1; label: "Ruby"; bg: #16090d; card: #2e141d; accent: #f43f5e; selected: App.theme-mode == "ruby"; clicked => { App.account-action("theme:ruby"); } }
+                    ThemeSwatch { horizontal-stretch: 1; label: "Amethyst"; bg: #110b1c; card: #24183a; accent: #a855f7; selected: App.theme-mode == "amethyst"; clicked => { App.account-action("theme:amethyst"); } }
+                    ThemeSwatch { horizontal-stretch: 1; label: "Sunset"; bg: #180f0a; card: #301d13; accent: #fb923c; selected: App.theme-mode == "sunset"; clicked => { App.account-action("theme:sunset"); } }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    ThemeSwatch { horizontal-stretch: 1; label: "Graphite"; bg: #16181c; card: #272b33; accent: #94a3b8; selected: App.theme-mode == "graphite"; clicked => { App.account-action("theme:graphite"); } }
+                    ThemeSwatch { horizontal-stretch: 1; label: "Ocean"; bg: #07131c; card: #122b3f; accent: #38bdf8; selected: App.theme-mode == "ocean"; clicked => { App.account-action("theme:ocean"); } }
+                    ThemeSwatch { horizontal-stretch: 1; label: T.t("Системная"); bg: #2a2a2e; card: #d8d8dc; accent: #ffd60a; selected: App.theme-mode == "system" || App.theme-mode == ""; clicked => { App.account-action("theme:system"); } }
                 }
             }
             SettingItem {
@@ -540,6 +552,32 @@ export component SettingsPage inherits Rectangle {
                 toggle: true;
                 on: App.crossfeed;
                 clicked => { App.setting("crossfeed"); }
+            }
+            SettingItem {
+                title: T.t("Автопоиск версий без цензуры (Explicit)");
+                desc: T.t("Искать и включать explicit-версию трека вместо зацензуренной");
+                toggle: true;
+                on: App.auto-explicit;
+                clicked => { App.setting("auto-explicit"); }
+            }
+            SettingItem {
+                title: T.t("Фильтр ИИ-музыки");
+                desc: T.t("Автоматически пропускать нейросетевых артистов по базе slopless.art");
+                toggle: true;
+                on: App.ai-filter;
+                clicked => { App.setting("ai-filter"); }
+            }
+            SettingItem {
+                title: T.t("Мини-плеер поверх всех окон");
+                desc: T.t("Закреплять компактный мини-плеер поверх остальных приложений");
+                toggle: true;
+                on: App.mini-always-on-top;
+                clicked => { App.setting("mini-always-on-top"); }
+            }
+            SettingItem {
+                title: T.t("Статистика прослушиваний");
+                desc: App.stats-summary != "" ? App.stats-summary : T.t("Нажмите, чтобы обновить статистику и ударную серию");
+                clicked => { App.setting("refresh-stats"); }
             }
             SettingItem {
                 title: T.t("Очистить кэш и освободить память");

@@ -272,6 +272,12 @@ impl Ctx {
                 "amoled" => (true, 1),
                 "nord" => (true, 2),
                 "midnight" => (true, 3),
+                "emerald" => (true, 4),
+                "ruby" => (true, 5),
+                "amethyst" => (true, 6),
+                "sunset" => (true, 7),
+                "graphite" => (true, 8),
+                "ocean" => (true, 9),
                 "light" => (false, 0),
                 _ => (!sys::system_light_theme(), 0),
             };
@@ -697,6 +703,39 @@ impl Ctx {
                 let mut st = self.st.borrow_mut();
                 st.cfg.crossfeed = on;
                 st.cfg.save();
+            }
+            "auto-explicit" => {
+                let on = !app.get_auto_explicit();
+                app.set_auto_explicit(on);
+                yamusic_core::api::relink::AUTO_EXPLICIT.store(on, std::sync::atomic::Ordering::Relaxed);
+                let mut st = self.st.borrow_mut();
+                st.cfg.auto_explicit = on;
+                st.cfg.save();
+            }
+            "ai-filter" => {
+                let on = !app.get_ai_filter();
+                app.set_ai_filter(on);
+                yamusic_core::api::ai_filter::AI_FILTER.store(on, std::sync::atomic::Ordering::Relaxed);
+                let mut st = self.st.borrow_mut();
+                st.cfg.ai_filter = on;
+                st.cfg.save();
+            }
+            "mini-always-on-top" => {
+                let on = !app.get_mini_always_on_top();
+                app.set_mini_always_on_top(on);
+                {
+                    let mut st = self.st.borrow_mut();
+                    st.cfg.mini_always_on_top = on;
+                    st.cfg.save();
+                }
+                if app.get_mini() {
+                    use slint::winit_030::{winit::window::WindowLevel, WinitWindowAccessor};
+                    let level = if on { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal };
+                    ui.window().with_winit_window(|ww| ww.set_window_level(level));
+                }
+            }
+            "refresh-stats" => {
+                app.set_stats_summary(yamusic_core::data::stats::format_summary().into());
             }
             "clear-memory" => {
                 self.images.clear();

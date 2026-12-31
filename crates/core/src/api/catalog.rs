@@ -392,6 +392,28 @@ impl Api {
                 out.text = text.lines().map(|l| l.trim_end().to_string()).collect();
             }
         }
+        // Резервный источник синхронного текста (караоке): LRCLib (без авторизации)
+        if out.synced.is_empty() {
+            if let Ok(tracks) = self.tracks(&[track_id.to_string()]) {
+                if let Some(t) = tracks.first() {
+                    if !t.title.trim().is_empty() && !t.artists.trim().is_empty() {
+                        if let Some(lrc) = fetch_lrclib(&t.title, &t.artists, t.duration_ms) {
+                            if !lrc.synced.is_empty() {
+                                out.synced = lrc.synced;
+                                if out.source.is_empty() {
+                                    out.source = "LRCLib".into();
+                                }
+                            } else if out.text.is_empty() && !lrc.text.is_empty() {
+                                out.text = lrc.text;
+                                if out.source.is_empty() {
+                                    out.source = "LRCLib".into();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         Ok(out)
     }
 
@@ -482,4 +504,32 @@ mod tests {
         assert_eq!(r.podcast_episodes.len(), 1);
         assert_eq!((r.podcast_episodes[0].id.as_str(), r.podcast_episodes[0].album_title.as_str()), ("20", "Подкаст"));
     }
+}
+
+
+fn fetch_lrclib(title: &str, artist: &str, duration_ms: u64) -> Option<Lyrics> {
+    let dur = (duration_ms / 1000).clamp(1, 3600).to_string();
+    let mut query = vec![("track_name", title), ("artist_name", artist)];
+    if duration_ms > 0 {
+        query.push(("duration", dur.as_str()));
+    }
+    let resp = super::shared_http()
+        .get("https://lrclib.net/api/get")
+        .timeout(std::time::Duration::from_secs(8))
+        .header("User-Agent", "YaShuz")
+        .query(&query)
+        .send()
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let v: Value = resp.json().ok()?;
+    let mut out = Lyrics::default();
+    if let Some(synced) = v.get("syncedLyrics").and_then(Value::as_str).filter(|s| !s.trim().is_empty()) {
+        out.synced = parse_lrc(synced);
+    }
+    if let Some(plain) = v.get("plainLyrics").and_then(Value::as_str).filter(|s| !s.trim().is_empty()) {
+        out.text = plain.lines().map(|l| l.trim_end().to_string()).collect();
+    }
+    (!out.synced.is_empty() || !out.text.is_empty()).then_some(out)
 }

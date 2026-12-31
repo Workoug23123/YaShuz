@@ -17,7 +17,7 @@ use yamusic_core::player::{Cmd, ListKind, Source};
 use super::{covers, pages, with_ctx, App, CardItem, Ctx, MenuEntry, Page};
 
 /// Сторона размытой картинки: растянутая на всю шапку она всё равно без деталей.
-const BLUR_SIDE: u32 = 96;
+const BLUR_SIDE: u32 = 48;
 /// Размытие 50 на шапке шириной около 1350 в пикселях уменьшенной картинки.
 const BLUR_RADIUS: usize = 3;
 

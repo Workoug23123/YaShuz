@@ -6,3 +6,4 @@ pub mod net_store;
 pub mod palette;
 pub mod save;
 pub mod tags;
+pub mod stats;

@@ -210,6 +210,9 @@ impl Engine {
         }
         self.save_progress(reason == "finish");
         let pos = self.pos();
+        if pos >= 5.0 {
+            crate::data::stats::record_seconds(pos.round() as u64);
+        }
         let sent = self.play_sent();
         self.wave.end_current(&self.q.source, self.api.clone(), &self.uid, &self.bg, pos, fb, defer, reason, sent);
     }
