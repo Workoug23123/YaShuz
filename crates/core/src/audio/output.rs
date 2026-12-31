@@ -245,7 +245,7 @@ fn build_i16_dithered(
                 for d in data.iter_mut() {
                     let s = hold_peak(mixer.next().unwrap_or(0.0));
                     let dither = (next_u() - next_u()) * (1.0 / 32768.0);
-                    *d = i16::from_sample((s + dither).clamp(-1.0, 1.0));
+                    *d = ((s + dither).clamp(-1.0, 1.0) * 32767.0).round() as i16;
                 }
                 return;
             }
@@ -257,7 +257,7 @@ fn build_i16_dithered(
                     let s = hold_peak(mixer.next().unwrap_or(0.0));
                     sum += s;
                     let dither = (next_u() - next_u()) * (1.0 / 32768.0);
-                    *d = i16::from_sample((s + dither).clamp(-1.0, 1.0));
+                    *d = ((s + dither).clamp(-1.0, 1.0) * 32767.0).round() as i16;
                 }
                 if i >= from {
                     TAP.ring[pos].store((sum / channels as f32).to_bits(), Ordering::Relaxed);
