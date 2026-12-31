@@ -52,7 +52,9 @@ impl Ctx {
                             return;
                         }
                     }
-                    self.st.borrow_mut().list.sort_mode = 0;
+                    if previous.is_none() {
+                        self.st.borrow_mut().list.sort_mode = 0;
+                    }
                     self.show_list_header(l);
                     self.track_card_list_loaded(l);
                     self.apply_filter();
@@ -188,7 +190,7 @@ impl Ctx {
 
     /// Вставляем или убираем одну строку, чтобы сохранить фильтр и загруженные обложки.
     fn update_liked_rows(&self, old: &[Track], new: &[Track]) -> bool {
-        if old.len().abs_diff(new.len()) != 1 { return false; }
+        if self.st.borrow().list.sort_mode != 0 || old.len().abs_diff(new.len()) != 1 { return false; }
         let added = new.len() > old.len();
         let (long, short) = if added { (new, old) } else { (old, new) };
         let i = long.iter().zip(short).position(|(a, b)| a.id != b.id).unwrap_or(short.len());
@@ -422,10 +424,19 @@ impl Ctx {
             (_, _, Some(a)) => Source::Seed { station: target::artist(&a.id), header: "Моя волна по исполнителю".into(), title: a.name.clone() },
             _ => Source::Wave,
         };
+        let (tracks, play_start) = {
+            let st = self.st.borrow();
+            if st.list.sort_mode != 0 && !st.list.view.is_empty() {
+                let ordered: Vec<Track> = st.list.view.iter().filter_map(|&idx| l.tracks.get(idx).cloned()).collect();
+                (ordered, i.min(st.list.view.len().saturating_sub(1)))
+            } else {
+                (l.tracks.clone(), start)
+            }
+        };
         self.player.send(Cmd::PlayList {
             source: Source::List { kind: l.kind, id: self.shown_list_id(l), title: l.title.clone() },
-            tracks: l.tracks.clone(),
-            start,
+            tracks,
+            start: play_start,
             after: After::Wave(wave),
         });
         self.start();

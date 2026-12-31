@@ -162,9 +162,9 @@ pub fn start_guest(host_addr: String, player: Player, api: Option<Api>) {
                             && local.track.as_ref().map(|t| t.id.as_str()) == Some(snap.track_id.as_str());
                         if !snap.track_id.is_empty() && !same_track && last_requested_id != snap.track_id {
                             if let Some(ref api) = api {
-                                last_requested_id = snap.track_id.clone();
                                 if let Ok(tracks) = api.tracks(&[snap.track_id.clone()]) {
                                     if let Some(track) = tracks.into_iter().next() {
+                                        last_requested_id = snap.track_id.clone();
                                         player.send(Cmd::PlayList {
                                             source: Source::List {
                                                 kind: ListKind::Tracks,
