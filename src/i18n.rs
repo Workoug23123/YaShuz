@@ -97,6 +97,12 @@ fn yashuz_en(s: &str) -> Option<&'static str> {
         "Слушать вместе по LAN (порт 28915)" => Some("Listen Together over LAN (port 28915)"),
         "Локальный хост синхронизации трека и позиции для друзей в локальной сети или VPN" => Some("Local sync host for sharing playback position with friends over LAN or VPN"),
         "LAN-хост остановлен" => Some("LAN sync host stopped"),
+        "Подключиться к LAN-хосту (из буфера)" => Some("Join LAN host (from clipboard)"),
+        "Скопируйте адрес хоста IP:28915 и нажмите для синхронного воспроизведения" => Some("Copy host address IP:28915 and click to sync playback"),
+        "Отключено от LAN-хоста" => Some("Disconnected from LAN host"),
+        "Сначала скопируйте адрес хоста вида 192.168.x.x:28915" => Some("Copy a host address like 192.168.x.x:28915 first"),
+        "Компенсация задержки Bluetooth (LAN)" => Some("Bluetooth latency offset (LAN)"),
+        "Нажмите, чтобы переключить сдвиг (0 / +150 / +300 / -150 мс)" => Some("Click to cycle offset (0 / +150 / +300 / -150 ms)"),
         _ => None,
     }
 }

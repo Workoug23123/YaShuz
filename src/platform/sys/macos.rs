@@ -245,6 +245,16 @@ pub fn copy_text(text: &str) {
     });
 }
 
+pub fn paste_text() -> Option<String> {
+    CLIPBOARD.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.is_none() {
+            *c = arboard::Clipboard::new().ok();
+        }
+        c.as_mut().and_then(|cb| cb.get_text().ok())
+    })
+}
+
 pub fn copy_image(width: u32, height: u32, rgba: &[u8]) {
     CLIPBOARD.with(|c| {
         let mut c = c.borrow_mut();

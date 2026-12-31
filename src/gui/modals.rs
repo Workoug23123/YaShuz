@@ -792,6 +792,37 @@ impl Ctx {
                     self.toast("LAN-хост остановлен");
                 }
             }
+            "lan-sync-guest" => {
+                if app.get_lan_sync_guest() {
+                    yamusic_core::api::sync_room::stop_guest();
+                    app.set_lan_sync_guest(false);
+                    self.toast("Отключено от LAN-хоста");
+                } else {
+                    let clip = sys::paste_text().unwrap_or_default();
+                    let addr = clip.trim();
+                    let valid = !addr.is_empty()
+                        && addr.len() <= 64
+                        && addr.contains(':')
+                        && addr.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | ':' | '-' | '/' | '[' | ']'));
+                    if !valid {
+                        self.toast("Сначала скопируйте адрес хоста вида 192.168.x.x:28915");
+                    } else {
+                        yamusic_core::api::sync_room::start_guest(addr.to_string(), self.player.clone());
+                        app.set_lan_sync_guest(true);
+                        self.toast(format!("Подключено к LAN-хосту: {addr}"));
+                    }
+                }
+            }
+            "lan-sync-offset" => {
+                let next = match app.get_lan_sync_offset_ms() {
+                    0 => 150,
+                    150 => 300,
+                    300 => -150,
+                    _ => 0,
+                };
+                yamusic_core::api::sync_room::set_offset_ms(next);
+                app.set_lan_sync_offset_ms(next);
+            }
             "pause-on-disconnect" => {
                 let on = !app.get_pause_on_disconnect();
                 app.set_pause_on_disconnect(on);
