@@ -69,11 +69,25 @@ impl Ctx {
             self.menu_entry("dislike", "Не нравится", icons.get_m_dislike(), false)
         });
         if current {
+            let stop_after = self.player.state().stop_after_current;
             items.push(self.menu_entry("queue", "Открыть очередь", icons.get_m_queue(), false));
+            items.push(MenuEntry {
+                lit: stop_after,
+                ..self.menu_entry(
+                    "stop-after",
+                    if stop_after { "Отменить остановку после трека" } else { "Остановить после этого трека" },
+                    icons.get_m_repeat_one(),
+                    false,
+                )
+            });
+            items.push(self.menu_entry("dedup-queue", "Убрать дубликаты из очереди", icons.get_m_queue(), false));
         }
         items.push(self.menu_entry("playlist", "Добавить в плейлист", icons.get_m_add_playlist(), true));
         if (t.lyrics || !t.is_nonmusic()) && (current || classic) {
             items.push(self.menu_entry("lyrics", "Показать текст песни", icons.get_m_lyrics(), false));
+        }
+        if !t.is_nonmusic() {
+            items.push(self.menu_entry("find-lyrics", "Найти текст на Genius", icons.get_m_lyrics(), false));
         }
         items.push(self.menu_entry("share", "Поделиться", icons.get_m_share(), true));
         items.push(self.menu_entry("copy-name", "Скопировать название", icons.get_m_link(), false));
@@ -602,6 +616,33 @@ impl Ctx {
             }
             "remove" => self.remove_from_list(t),
             "queue" => self.open_fullscreen(1),
+            "stop-after" => {
+                let next = !self.player.state().stop_after_current;
+                self.player.send(Cmd::StopAfterCurrent(next));
+                self.toast(if next {
+                    "Воспроизведение остановится после этого трека"
+                } else {
+                    "Остановка после трека отменена"
+                });
+            }
+            "dedup-queue" => {
+                self.player.send(Cmd::DeduplicateQueue);
+                self.toast("Дубликаты в очереди очищены");
+            }
+            "find-lyrics" => {
+                let q = format!("{} {}", t.artists, t.title);
+                let mut enc = String::with_capacity(q.len() * 2);
+                for b in q.bytes() {
+                    if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+                        enc.push(b as char);
+                    } else if b == b' ' {
+                        enc.push('+');
+                    } else {
+                        enc.push_str(&format!("%{b:02X}"));
+                    }
+                }
+                sys::open_url(&format!("https://genius.com/search?q={enc}"));
+            }
             "copy-name" => {
                 let tpl = self.st.borrow().cfg.copy_template.clone();
                 let formatted = tpl

@@ -94,6 +94,7 @@ pub(super) struct Engine {
     errors_in_row: u32,
     was_playing: bool,
     handled_seek: u64,
+    stop_after_current: bool,
 }
 
 impl Engine {
@@ -150,6 +151,7 @@ impl Engine {
             errors_in_row: 0,
             was_playing: false,
             handled_seek: 0,
+            stop_after_current: false,
             fade_out: Arc::default(),
             fading: None,
             crossfade: Duration::ZERO,
@@ -211,7 +213,13 @@ impl Engine {
         self.save_progress(reason == "finish");
         let pos = self.pos();
         if pos >= 5.0 {
-            crate::data::stats::record_seconds(pos.round() as u64);
+            let artist = self
+                .q
+                .current
+                .as_ref()
+                .and_then(|t| t.artist_list.first().map(|a| a.name.as_str()).filter(|s| !s.is_empty()).or(Some(t.artists.as_str())))
+                .unwrap_or("");
+            crate::data::stats::record_play(artist, pos.round() as u64);
         }
         let sent = self.play_sent();
         self.wave.end_current(&self.q.source, self.api.clone(), &self.uid, &self.bg, pos, fb, defer, reason, sent);
@@ -234,6 +242,7 @@ impl Engine {
     fn reset(&mut self) {
         self.ynison.reset();
         self.paused = true;
+        self.stop_after_current = false;
         self.resume_at = None;
         self.broke_at = None;
         self.errors_in_row = 0;
@@ -254,6 +263,7 @@ impl Engine {
         s.loading = false;
         s.playing = false;
         s.paused = true;
+        s.stop_after_current = false;
         s.position = 0.0;
         s.duration = 0.0;
         s.format.clear();
@@ -293,6 +303,7 @@ impl Engine {
         s.volume = self.volume;
         s.repeat = self.q.repeat;
         s.shuffle = self.q.shuffle;
+        s.stop_after_current = self.stop_after_current;
         let expected_len = self.q.queue.len().min(30);
         let unchanged = s.upcoming.len() == expected_len
             && s.upcoming.iter().zip(self.q.queue.iter().take(30)).all(|(a, b)| a.id == b.id);
@@ -334,7 +345,7 @@ impl Engine {
         if self.fading.as_ref().is_some_and(|s| s.empty()) {
             self.fading = None;
         }
-        if self.crossfade_due() {
+        if !self.stop_after_current && self.crossfade_due() {
             self.start_crossfade();
             self.sync();
             (self.notify)();
@@ -364,6 +375,16 @@ impl Engine {
             return;
         }
         self.errors_in_row = 0;
+        if self.stop_after_current {
+            self.stop_after_current = false;
+            self.sh().stop_after_current = false;
+            self.end_current(Some("trackFinished"), true, "finish");
+            self.stop_audio();
+            self.paused = true;
+            self.release_output();
+            self.publish_status();
+            return;
+        }
         if self.q.repeat == Repeat::One && self.current_buf.is_some() {
             if let Some(l) = &mut self.wave.listen {
                 l.repeated = true;
@@ -768,6 +789,19 @@ impl Engine {
             Cmd::Crossfade(over) => self.crossfade = over,
             Cmd::Shuffle(on) => {
                 if self.q.set_shuffle(on) {
+                    self.publish_queue();
+                    self.prefetch = None;
+                    if self.loaded {
+                        self.prefetch_next();
+                    }
+                }
+            }
+            Cmd::StopAfterCurrent(on) => {
+                self.stop_after_current = on;
+                self.sh().stop_after_current = on;
+            }
+            Cmd::DeduplicateQueue => {
+                if self.q.deduplicate_queue() > 0 {
                     self.publish_queue();
                     self.prefetch = None;
                     if self.loaded {

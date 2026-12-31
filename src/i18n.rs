@@ -60,6 +60,13 @@ fn yashuz_en(s: &str) -> Option<&'static str> {
         "Масштаб интерфейса" => Some("Interface scale"),
         "Нажмите, чтобы переключить масштаб (85% / 100% / 115% / 130%)" => Some("Click to cycle interface scale (85% / 100% / 115% / 130%)"),
         "Экспорт в M3U8" => Some("Export to M3U8"),
+        "Остановить после этого трека" => Some("Stop after this track"),
+        "Отменить остановку после трека" => Some("Cancel stop after track"),
+        "Воспроизведение остановится после этого трека" => Some("Playback will stop after this track"),
+        "Остановка после трека отменена" => Some("Stop after track cancelled"),
+        "Убрать дубликаты из очереди" => Some("Remove duplicates from queue"),
+        "Дубликаты в очереди очищены" => Some("Queue duplicates removed"),
+        "Найти текст на Genius" => Some("Find lyrics on Genius"),
         _ => None,
     }
 }

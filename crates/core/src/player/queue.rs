@@ -1,23 +1,81 @@
 //! Чистая логика очереди воспроизведения: шаффл, повторы, история и фильтр треков 18+.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::api::Track;
 
 use super::{After, Repeat, Source};
 
-/// Перемешивание без лишних зависимостей (xorshift от времени).
-pub fn shuffle<T>(v: &mut [T]) {
-    let mut x = std::time::SystemTime::now()
+fn prng_seed() -> u64 {
+    std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos() as u64)
         .unwrap_or(1)
-        | 1;
+        | 1
+}
+
+fn next_u64(x: &mut u64) -> u64 {
+    *x ^= *x << 13;
+    *x ^= *x >> 7;
+    *x ^= *x << 17;
+    *x
+}
+
+fn next_f64(x: &mut u64) -> f64 {
+    (next_u64(x) >> 11) as f64 / ((1u64 << 53) as f64)
+}
+
+/// Перемешивание без лишних зависимостей (xorshift от времени).
+pub fn shuffle<T>(v: &mut [T]) {
+    let mut x = prng_seed();
     for i in (1..v.len()).rev() {
-        x ^= x << 13;
-        x ^= x >> 7;
-        x ^= x << 17;
-        v.swap(i, (x % (i as u64 + 1)) as usize);
+        let j = (next_u64(&mut x) % (i as u64 + 1)) as usize;
+        v.swap(i, j);
+    }
+}
+
+/// Умное перемешивание треков: равномерно разносит треки одного исполнителя по очереди,
+/// чтобы один и тот же артист не шёл по 2–4 раза подряд.
+pub fn shuffle_tracks(v: &mut [Track]) {
+    if v.len() <= 2 {
+        shuffle(v);
+        return;
+    }
+    let mut x = prng_seed();
+    let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
+    for (idx, t) in v.iter().enumerate() {
+        let key = t
+            .artist_list
+            .first()
+            .map(|a| a.name.to_lowercase())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| t.artists.to_lowercase());
+        groups.entry(key).or_default().push(idx);
+    }
+    let mut slots: Vec<(f64, usize)> = Vec::with_capacity(v.len());
+    for (_, mut idxs) in groups {
+        // Перемешиваем треки внутри одного исполнителя.
+        for i in (1..idxs.len()).rev() {
+            let j = (next_u64(&mut x) % (i as u64 + 1)) as usize;
+            idxs.swap(i, j);
+        }
+        let k = idxs.len();
+        if k == 1 {
+            slots.push((next_f64(&mut x), idxs[0]));
+        } else {
+            let phase = next_f64(&mut x);
+            let kf = k as f64;
+            for (pos, idx) in idxs.into_iter().enumerate() {
+                let jitter = (next_f64(&mut x) - 0.5) * 0.35;
+                let key = ((pos as f64 + 0.5 + jitter + phase) / kf).rem_euclid(1.0);
+                slots.push((key, idx));
+            }
+        }
+    }
+    slots.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let snapshot: Vec<Track> = v.to_vec();
+    for (dst, (_, src_idx)) in v.iter_mut().zip(slots) {
+        *dst = snapshot[src_idx].clone();
     }
 }
 
@@ -57,6 +115,28 @@ impl QueueState {
     pub fn clear_queue(&mut self) {
         self.queue.clear();
         self.returned = 0;
+    }
+
+    /// Удаляет повторяющиеся треки из активной очереди (сохраняя первое вхождение).
+    pub fn deduplicate_queue(&mut self) -> usize {
+        let mut seen = HashSet::with_capacity(self.queue.len() + 1);
+        if let Some(cur) = &self.current {
+            seen.insert(cur.id.clone());
+        }
+        let before = self.queue.len();
+        let mut new_returned = 0usize;
+        let mut kept = VecDeque::with_capacity(self.queue.len());
+        for (i, t) in self.queue.drain(..).enumerate() {
+            if seen.insert(t.id.clone()) {
+                if i < self.returned {
+                    new_returned += 1;
+                }
+                kept.push_back(t);
+            }
+        }
+        self.queue = kept;
+        self.returned = new_returned;
+        before.saturating_sub(self.queue.len())
     }
 
     pub fn set_source(&mut self, src: Source) {
@@ -122,7 +202,7 @@ impl QueueState {
         order.rotate_left(start);
         let first = order.remove(0);
         if self.shuffle {
-            shuffle(&mut order);
+            shuffle_tracks(&mut order);
         }
         self.queue.push_back(first);
         self.queue.extend(order);
@@ -166,7 +246,7 @@ impl QueueState {
         let Some(list) = &mut self.list else { return false };
         let mut v: Vec<Track> = self.queue.drain(..).collect();
         if on {
-            shuffle(&mut v);
+            shuffle_tracks(&mut v);
         } else {
             // Сохраняем несыгранные дубликаты и ручные добавления.
             v.sort_by_key(|t| t.queue_index);
@@ -176,7 +256,7 @@ impl QueueState {
         if let Some((first, tail)) = list.deferred.make_contiguous().split_first_mut() {
             let mut rest: Vec<_> = tail.iter().filter(|t| t.queue_index != usize::MAX).cloned().collect();
             if on {
-                shuffle(&mut rest);
+                shuffle_tracks(&mut rest);
             } else {
                 let start = first.queue_index.wrapping_add(1);
                 rest.sort_by_key(|t| (t.queue_index < start, t.queue_index));
