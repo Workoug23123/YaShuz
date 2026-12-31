@@ -222,6 +222,7 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_repository(env!("CARGO_PKG_REPOSITORY").into());
     app.set_theme_mode(cfg.theme.clone().into());
     ui.global::<Theme>().set_preset(preset);
+    ui.global::<Theme>().set_dynamic_accent(cfg.dynamic_accent);
     app.set_lang(cfg.lang.clone().into());
     ui.global::<T>().set_lang(cfg.lang.clone().into());
     ui.global::<T>().on_tr(|s: SharedString| SharedString::from(crate::i18n::tr(s.as_str())));
@@ -260,6 +261,8 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_ai_filter(cfg.ai_filter);
     app.set_mini_always_on_top(cfg.mini_always_on_top);
     app.set_obs_widget(cfg.obs_widget);
+    app.set_dynamic_accent(cfg.dynamic_accent);
+    app.set_ui_zoom(cfg.ui_zoom.clamp(85, 130) as i32);
     app.set_stats_summary(yamusic_core::data::stats::format_summary().into());
     app.set_menubar_lyrics(cfg.menubar_lyrics);
     app.set_is_macos(cfg!(target_os = "macos"));

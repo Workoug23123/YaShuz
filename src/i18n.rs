@@ -55,6 +55,11 @@ fn yashuz_en(s: &str) -> Option<&'static str> {
         "Убрать локальную замену" => Some("Remove local replacement"),
         "Локальный файл привязан к треку" => Some("Local audio file linked to track"),
         "Локальная замена удалена" => Some("Local replacement removed"),
+        "Динамический акцент под обложку" => Some("Dynamic accent from cover"),
+        "Подстраивать акцентный цвет плеера под обложку текущего трека" => Some("Adapt player accent color to the current track cover"),
+        "Масштаб интерфейса" => Some("Interface scale"),
+        "Нажмите, чтобы переключить масштаб (85% / 100% / 115% / 130%)" => Some("Click to cycle interface scale (85% / 100% / 115% / 130%)"),
+        "Экспорт в M3U8" => Some("Export to M3U8"),
         _ => None,
     }
 }

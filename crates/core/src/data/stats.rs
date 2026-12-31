@@ -51,6 +51,8 @@ fn save_store(s: &Store) {
     let tmp = path.with_extension("part");
     if let Ok(json) = serde_json::to_string(s) {
         if std::fs::write(&tmp, json).is_ok() {
+            #[cfg(windows)]
+            let _ = std::fs::remove_file(&path);
             let _ = std::fs::rename(&tmp, &path);
         }
     }
@@ -85,6 +87,7 @@ pub fn record_seconds(secs: u64) {
     if secs == 0 || cfg!(test) {
         return;
     }
+    let secs = secs.min(14_400);
     let key = day_key(today_epoch_days());
     let mut g = store().lock().unwrap_or_else(|e| e.into_inner());
     *g.days.entry(key).or_insert(0) += secs;

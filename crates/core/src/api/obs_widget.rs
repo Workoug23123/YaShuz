@@ -6,7 +6,7 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::OnceLock;
+use std::sync::{Condvar, Mutex, OnceLock};
 use std::time::Duration;
 
 use serde_json::json;
@@ -18,10 +18,18 @@ pub const PORT: u16 = 28910;
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static SPAWNED: OnceLock<()> = OnceLock::new();
+static WAKE: OnceLock<(Mutex<bool>, Condvar)> = OnceLock::new();
+
+fn wake_pair() -> &'static (Mutex<bool>, Condvar) {
+    WAKE.get_or_init(|| (Mutex::new(false), Condvar::new()))
+}
 
 /// Включить или выключить локальный HTTP-сервер OBS-виджета.
 pub fn set_enabled(on: bool, player: Player) {
     RUNNING.store(on, Ordering::Relaxed);
+    let (lock, cv) = wake_pair();
+    *lock.lock().unwrap_or_else(|e| e.into_inner()) = on;
+    cv.notify_all();
     if !on {
         return;
     }
@@ -35,7 +43,11 @@ pub fn set_enabled(on: bool, player: Player) {
 fn serve_loop(player: Player) {
     loop {
         if !RUNNING.load(Ordering::Relaxed) {
-            std::thread::sleep(Duration::from_secs(1));
+            let (lock, cv) = wake_pair();
+            let mut on = lock.lock().unwrap_or_else(|e| e.into_inner());
+            while !*on {
+                on = cv.wait(on).unwrap_or_else(|e| e.into_inner());
+            }
             continue;
         }
         let listener = match TcpListener::bind(("127.0.0.1", PORT)) {
@@ -69,7 +81,18 @@ fn handle_client(mut stream: TcpStream, player: &Player) {
         _ => return,
     };
     let req = String::from_utf8_lossy(&buf[..n]);
-    let path = req.lines().next().and_then(|l| l.split_whitespace().nth(1)).unwrap_or("/");
+    let first_line = req.lines().next().unwrap_or("");
+    if first_line.starts_with("OPTIONS ") {
+        let resp = "HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: GET, OPTIONS
+Connection: close
+
+";
+        let _ = stream.write_all(resp.as_bytes());
+        return;
+    }
+    let path = first_line.split_whitespace().nth(1).unwrap_or("/");
 
     if path.starts_with("/api/now") {
         let s = player.state();

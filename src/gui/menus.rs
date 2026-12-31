@@ -241,6 +241,9 @@ impl Ctx {
             // У «Мне нравится» скачивание вынесено кнопкой в шапку.
             items.push(self.menu_entry("list-download", "Скачать", icons.get_m_download(), false));
         }
+        if !l.tracks.is_empty() {
+            items.push(self.menu_entry("list-export-m3u", "Экспорт в M3U8", icons.get_m_download(), false));
+        }
         items.push(self.menu_entry("list-share", "Поделиться", icons.get_m_share(), true));
         if app.get_list_own() {
             items.push(self.menu_entry("list-rename", "Изменить название", icons.get_pencil(), false));
@@ -499,6 +502,29 @@ impl Ctx {
                 }
                 "trailer" => self.ui().global::<App>().invoke_list_trailer(),
                 "download" => self.ui().global::<App>().invoke_list_download(),
+                "export-m3u" => {
+                    let Some(data) = self.list() else { return };
+                    let Data::List(l) = &*data else { return };
+                    if l.tracks.is_empty() {
+                        return;
+                    }
+                    let dir = super::modals::music_dir(&self.st.borrow().cfg);
+                    let _ = std::fs::create_dir_all(&dir);
+                    let name = yamusic_core::data::save::file_name_max(&l.title, 100);
+                    let path = dir.join(format!("{name}.m3u8"));
+                    let mut out = String::from("#EXTM3U
+");
+                    for t in &l.tracks {
+                        let secs = t.duration_ms / 1000;
+                        out.push_str(&format!("#EXTINF:{secs},{} - {}
+{}
+", t.artists, t.title, track_link(t)));
+                    }
+                    match std::fs::write(&path, out) {
+                        Ok(()) => self.toast(format!("Плейлист сохранён: {name}.m3u8")),
+                        Err(e) => self.toast(format!("Не удалось сохранить M3U8: {e}")),
+                    }
+                }
                 "download-stop" => {
                     if let Some(stop) = self.st.borrow().download_stop() {
                         stop.store(true, Ordering::Relaxed);

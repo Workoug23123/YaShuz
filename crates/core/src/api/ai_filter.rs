@@ -52,6 +52,8 @@ fn save_cache(map: &HashMap<String, ArtistVerdict>) {
     let tmp = path.with_extension("part");
     if let Ok(json) = serde_json::to_string(map) {
         if std::fs::write(&tmp, json).is_ok() {
+            #[cfg(windows)]
+            let _ = std::fs::remove_file(&path);
             let _ = std::fs::rename(&tmp, &path);
         }
     }

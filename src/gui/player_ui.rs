@@ -297,7 +297,21 @@ impl Ctx {
             app.set_has_lyrics(t.lyrics);
             if let Some(c) = t.color {
                 app.set_tint(player_tint(c));
-                app.set_accent(rgb(c));
+                let acc = rgb(c);
+                app.set_accent(acc);
+                // Корректируем слишком тёмные обложки, чтобы динамический акцент оставался контрастным
+                let luma = 0.2126 * c[0] as f32 + 0.7152 * c[1] as f32 + 0.0722 * c[2] as f32;
+                let boosted = if luma < 95.0 {
+                    let lift = (95.0 - luma) * 0.85;
+                    Color::from_rgb_u8(
+                        (c[0] as f32 + lift).min(255.0) as u8,
+                        (c[1] as f32 + lift).min(255.0) as u8,
+                        (c[2] as f32 + lift).min(255.0) as u8,
+                    )
+                } else {
+                    acc
+                };
+                ui.global::<super::Theme>().set_track_accent(boosted);
             }
             if app.get_classic() {
                 app.set_cover_big(Image::default());

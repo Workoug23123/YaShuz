@@ -747,6 +747,29 @@ impl Ctx {
                     self.toast("OBS-виджет: http://127.0.0.1:28910");
                 }
             }
+            "dynamic-accent" => {
+                let on = !app.get_dynamic_accent();
+                app.set_dynamic_accent(on);
+                ui.global::<Theme>().set_dynamic_accent(on);
+                let mut st = self.st.borrow_mut();
+                st.cfg.dynamic_accent = on;
+                st.cfg.save();
+            }
+            "ui-zoom" => {
+                let next = match app.get_ui_zoom() {
+                    z if z < 100 => 100,
+                    100 => 115,
+                    115 => 130,
+                    _ => 85,
+                };
+                app.set_ui_zoom(next);
+                {
+                    let mut st = self.st.borrow_mut();
+                    st.cfg.ui_zoom = next as u16;
+                    st.cfg.save();
+                }
+                super::shell::rescale(&ui, true);
+            }
             "refresh-stats" => {
                 app.set_stats_summary(yamusic_core::data::stats::format_summary().into());
             }

@@ -63,7 +63,9 @@ fn write_disk_cover(url: &str, bytes: &[u8]) {
     }
     let tmp = path.with_extension("part");
     if std::fs::write(&tmp, bytes).is_ok() {
-        let _ = std::fs::rename(&tmp, &path);
+        #[cfg(windows)]
+            let _ = std::fs::remove_file(&path);
+            let _ = std::fs::rename(&tmp, &path);
     }
     static WRITES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     if WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 64 == 0 {

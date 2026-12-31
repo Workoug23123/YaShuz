@@ -44,7 +44,9 @@ pub(super) fn rescale(ui: &AppWindow, force: bool) {
     }
     let base = std::env::var("SLINT_SCALE_FACTOR").ok().and_then(|s| s.parse::<f32>().ok()).unwrap_or_else(|| sys::scale(ui.window()));
     let css_w = phys.width as f32 / base;
-    let k = if css_w >= 1920.0 && !ui.global::<App>().get_classic() { (12.0 + 0.003 * css_w) / 16.0 } else { 1.0 };
+    let auto_k = if css_w >= 1920.0 && !ui.global::<App>().get_classic() { (12.0 + 0.003 * css_w) / 16.0 } else { 1.0 };
+    let zoom = (ui.global::<App>().get_ui_zoom().clamp(85, 130) as f32) / 100.0;
+    let k = auto_k * zoom;
     let target = base * k;
     ui.global::<App>().set_ui_scale(k);
     ui.global::<App>().set_dpr(target);

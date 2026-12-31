@@ -228,7 +228,7 @@ export component AccountMenu inherits Rectangle {
             PickRow { y: 88px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-dark; text: "AMOLED"; selected: App.theme-mode == "amoled"; clicked => { root.act("theme:amoled"); } }
             PickRow { y: 132px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-dark; text: "Nord"; selected: App.theme-mode == "nord"; clicked => { root.act("theme:nord"); } }
             PickRow { y: 176px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-dark; text: "Midnight"; selected: App.theme-mode == "midnight"; clicked => { root.act("theme:midnight"); } }
-            PickRow { y: 220px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-system; text: T.t("Как в системе"); selected: App.theme-mode != "light" && App.theme-mode != "dark" && App.theme-mode != "amoled" && App.theme-mode != "nord" && App.theme-mode != "midnight"; clicked => { root.act("theme:system"); } }
+            PickRow { y: 220px; height: 44px; width: parent.width; ink: ink; icon: Icons.id-system; text: T.t("Как в системе"); selected: App.theme-mode == "system" || App.theme-mode == ""; clicked => { root.act("theme:system"); } }
         }
     }
 }
@@ -573,6 +573,18 @@ export component SettingsPage inherits Rectangle {
                 toggle: true;
                 on: App.mini-always-on-top;
                 clicked => { App.setting("mini-always-on-top"); }
+            }
+            SettingItem {
+                title: T.t("Динамический акцент под обложку");
+                desc: T.t("Подстраивать акцентный цвет плеера под обложку текущего трека");
+                toggle: true;
+                on: App.dynamic-accent;
+                clicked => { App.setting("dynamic-accent"); }
+            }
+            SettingItem {
+                title: T.t("Масштаб интерфейса") + ": " + App.ui-zoom + "%";
+                desc: T.t("Нажмите, чтобы переключить масштаб (85% / 100% / 115% / 130%)");
+                clicked => { App.setting("ui-zoom"); }
             }
             SettingItem {
                 title: T.t("OBS-виджет (http://127.0.0.1:28910)");
