@@ -193,7 +193,12 @@ impl Ctx {
         match kind {
             "album" | "playlist" | "new-episodes" => self.navigate(Page::List, Some(target.to_string()), true),
             "shelf" | "nm-category" => {
-                self.st.borrow_mut().browse.grid_titles.entry(target.to_string()).or_insert_with(|| title.to_string());
+                let mut st = self.st.borrow_mut();
+                if st.browse.grid_titles.len() > 64 {
+                    st.browse.grid_titles.clear();
+                }
+                st.browse.grid_titles.entry(target.to_string()).or_insert_with(|| title.to_string());
+                drop(st);
                 self.navigate(Page::Grid, Some(target.to_string()), true);
             }
             "artist" => self.navigate(Page::Artist, Some(target.to_string()), true),
@@ -261,7 +266,13 @@ impl Ctx {
         }
         let Some((prev, spot)) = self.st.borrow_mut().nav.history.pop() else { return };
         let cur = (self.here(), scroll_memory::take(&ui.global::<App>()));
-        self.st.borrow_mut().nav.forward.push(cur);
+        {
+            let mut st = self.st.borrow_mut();
+            st.nav.forward.push(cur);
+            if st.nav.forward.len() > 50 {
+                st.nav.forward.remove(0);
+            }
+        }
         self.open_page(prev.0, prev.1, false, Some(spot));
     }
 

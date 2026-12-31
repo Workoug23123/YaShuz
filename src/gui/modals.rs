@@ -794,6 +794,15 @@ impl Ctx {
             "refresh-stats" => {
                 app.set_stats_summary(yamusic_core::data::stats::format_summary().into());
             }
+            "open-data-dir" => {
+                let dir = yamusic_core::config::dir();
+                let cfg_file = dir.join("config.json");
+                if cfg_file.exists() {
+                    sys::reveal_file(&cfg_file.display().to_string());
+                } else {
+                    sys::reveal_file(&dir.display().to_string());
+                }
+            }
             "clear-memory" => {
                 self.images.clear();
                 super::classic::clear_blur_cache();

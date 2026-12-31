@@ -614,6 +614,11 @@ export component SettingsPage inherits Rectangle {
                 desc: App.stats-summary != "" ? App.stats-summary : T.t("Нажмите, чтобы обновить статистику и ударную серию");
                 clicked => { App.setting("refresh-stats"); }
             }
+            SettingItem {
+                title: T.t("Открыть папку данных и логов");
+                desc: T.t("Показать config.json, статистику stats.json и файл лога yashuz.log");
+                clicked => { App.setting("open-data-dir"); }
+            }
 
             if App.is-macos: SettingItem {
                 title: T.t("Текст песни в строке меню");

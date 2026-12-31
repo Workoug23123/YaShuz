@@ -103,6 +103,8 @@ pub struct Shared {
     pub shuffle: bool,
     /// Остановить воспроизведение сразу после окончания текущего трека.
     pub stop_after_current: bool,
+    /// Повтор фрагмента трека (точка A, точка B в секундах).
+    pub ab_loop: (Option<f32>, Option<f32>),
     pub error: Option<(String, Instant)>,
     /// Трек продолжен с того места, где его оставили в прошлый раз: плеер виден сразу, на паузе.
     pub resumed: bool,
@@ -155,6 +157,8 @@ pub enum Cmd {
     StopAfterCurrent(bool),
     /// Удалить дубликаты из активной очереди.
     DeduplicateQueue,
+    /// Установить или сбросить повтор фрагмента трека (A, B в секундах).
+    SetAbLoop(Option<f32>, Option<f32>),
     /// «Играть следующим» (`next`) или «Добавить в конец очереди».
     Enqueue { tracks: Vec<Track>, next: bool },
     /// Переключатель «Треки 18+».

@@ -82,6 +82,7 @@ impl Engine {
     pub(super) fn start_current(&mut self) {
         self.gen += 1;
         self.loaded = false;
+        self.ab_loop = (None, None);
         self.ynison.seek_due = None;
         self.wave.listen = None;
         if let Some(old) = self.current_buf.take() {
@@ -95,6 +96,7 @@ impl Engine {
             s.track_generation = self.gen;
             s.disliked = self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).contains(&t.id);
             s.track = Some(t.clone());
+            s.ab_loop = (None, None);
             s.position = 0.0;
             s.duration = t.duration_ms as f32 / 1000.0;
             s.format.clear();

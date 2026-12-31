@@ -80,6 +80,16 @@ impl Ctx {
                     false,
                 )
             });
+            let (ab_a, ab_b) = self.player.state().ab_loop;
+            let (ab_label, ab_lit) = match (ab_a, ab_b) {
+                (Some(_), Some(_)) => ("Снять повтор фрагмента (A–B)", true),
+                (Some(_), None) => ("Повтор фрагмента: задать точку B", true),
+                _ => ("Повтор фрагмента: задать точку A", false),
+            };
+            items.push(MenuEntry {
+                lit: ab_lit,
+                ..self.menu_entry("ab-loop", ab_label, icons.get_m_repeat(), false)
+            });
             items.push(self.menu_entry("dedup-queue", "Убрать дубликаты из очереди", icons.get_m_queue(), false));
         }
         items.push(self.menu_entry("playlist", "Добавить в плейлист", icons.get_m_add_playlist(), true));
@@ -688,6 +698,34 @@ impl Ctx {
                 } else {
                     "Остановка после трека отменена"
                 });
+            }
+            "ab-loop" => {
+                let s = self.player.state();
+                let fmt_t = |sec: f32| -> String {
+                    let total = sec.max(0.0).round() as u32;
+                    format!("{}:{:02}", total / 60, total % 60)
+                };
+                match s.ab_loop {
+                    (Some(_), Some(_)) => {
+                        self.player.send(Cmd::SetAbLoop(None, None));
+                        self.toast("Повтор фрагмента снят");
+                    }
+                    (Some(a), None) => {
+                        let b = s.position;
+                        if b > a + 0.5 {
+                            self.player.send(Cmd::SetAbLoop(Some(a), Some(b)));
+                            self.toast(format!("Повтор фрагмента: {} — {}", fmt_t(a), fmt_t(b)));
+                        } else {
+                            self.player.send(Cmd::SetAbLoop(None, None));
+                            self.toast("Точка B должна быть позже точки A");
+                        }
+                    }
+                    _ => {
+                        let a = s.position;
+                        self.player.send(Cmd::SetAbLoop(Some(a), None));
+                        self.toast(format!("Точка A задана: {}", fmt_t(a)));
+                    }
+                }
             }
             "dedup-queue" => {
                 self.player.send(Cmd::DeduplicateQueue);

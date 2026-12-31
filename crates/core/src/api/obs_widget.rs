@@ -64,7 +64,7 @@ fn serve_loop(player: Player) {
             match listener.accept() {
                 Ok((stream, _)) => handle_client(stream, &player),
                 Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                    std::thread::sleep(Duration::from_millis(80));
+                    std::thread::sleep(Duration::from_millis(150));
                 }
                 Err(_) => break,
             }
@@ -73,6 +73,8 @@ fn serve_loop(player: Player) {
 }
 
 fn handle_client(mut stream: TcpStream, player: &Player) {
+    // На macOS/BSD accept() от неблокирующего TcpListener наследует O_NONBLOCK.
+    let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
     let mut buf = [0u8; 1024];

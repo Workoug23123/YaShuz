@@ -95,6 +95,7 @@ pub(super) struct Engine {
     was_playing: bool,
     handled_seek: u64,
     stop_after_current: bool,
+    pub(super) ab_loop: (Option<f32>, Option<f32>),
 }
 
 impl Engine {
@@ -152,6 +153,7 @@ impl Engine {
             was_playing: false,
             handled_seek: 0,
             stop_after_current: false,
+            ab_loop: (None, None),
             fade_out: Arc::default(),
             fading: None,
             crossfade: Duration::ZERO,
@@ -243,6 +245,7 @@ impl Engine {
         self.ynison.reset();
         self.paused = true;
         self.stop_after_current = false;
+        self.ab_loop = (None, None);
         self.resume_at = None;
         self.broke_at = None;
         self.errors_in_row = 0;
@@ -266,6 +269,7 @@ impl Engine {
         s.playing = false;
         s.paused = true;
         s.stop_after_current = false;
+        s.ab_loop = (None, None);
         s.position = 0.0;
         s.duration = 0.0;
         s.format.clear();
@@ -306,6 +310,7 @@ impl Engine {
         s.repeat = self.q.repeat;
         s.shuffle = self.q.shuffle;
         s.stop_after_current = self.stop_after_current;
+        s.ab_loop = self.ab_loop;
         let expected_len = self.q.queue.len().min(30);
         let unchanged = s.upcoming.len() == expected_len
             && s.upcoming.iter().zip(self.q.queue.iter().take(30)).all(|(a, b)| a.id == b.id);
@@ -329,6 +334,11 @@ impl Engine {
         }
         if playing {
             let (pos, sent) = (self.pos(), self.play_sent());
+            if let (Some(a), Some(b)) = self.ab_loop {
+                if b > a + 0.5 && pos >= b {
+                    let _ = self.seek_to(a);
+                }
+            }
             self.wave.report_partial(self.api.clone(), &self.uid, &self.bg, pos, sent);
         }
         if let Some(at) = self.wave.retry_at {
@@ -813,6 +823,10 @@ impl Engine {
                         self.prefetch_next();
                     }
                 }
+            }
+            Cmd::SetAbLoop(a, b) => {
+                self.ab_loop = (a, b);
+                self.sh().ab_loop = (a, b);
             }
         }
     }
