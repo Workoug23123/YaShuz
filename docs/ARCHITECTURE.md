@@ -24,6 +24,7 @@ api/            клиент, модели Яндекса и внешние пр
   relink.rs     автопоиск копий недоступных треков, анти-цензура, локальные замены
   ai_filter.rs  фильтр ИИ-артистов по slopless.art (кэш 7 дней)
   obs_widget.rs локальный HTTP-виджет для OBS Studio (127.0.0.1:28910 + /api/now)
+  sync_room.rs  локальный мультирум «Слушать вместе» по LAN/VPN (порт 28915)
   links.rs      ссылки на music.yandex.ru и код плеера для вставки
   target.rs     ключи страниц: album:ID, artist:ID, playlist:UID:KIND
 audio/          звуковой тракт, про API ничего не знает
