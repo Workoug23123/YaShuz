@@ -219,6 +219,38 @@ fn retry_checks_foreign_updates_in_server_clock() {
 }
 
 #[test]
+fn quick_first_connection_ignores_a_fresh_foreign_status() {
+    // В первом ответе timestamp_ms отстаёт: это время старого состояния, а не текущее (видели 53 с).
+    // Последняя запись с телефона рядом с ним казалась новее Play, и пауза повторялась каждый раз (#2).
+    let server_now = now_ms() - 53_000;
+    for key in ["status", "player_queue"] {
+        let (_session, updates, events) = Session::channel();
+        let mut worker = Worker::new("pc".into(), events, updates, 0.5, 50);
+        worker.started_at = Instant::now() - Duration::from_millis(700);
+        let mut state = json!({ "timestamp_ms": server_now, "active_device_id_optional": "phone", "player_state": {} });
+        state["player_state"][key] = json!({ "version": version("phone", server_now - 300) });
+        assert!(worker.receive(&state, true).unwrap(), "{key}");
+    }
+}
+
+#[test]
+fn slow_first_connection_yields_to_a_newer_phone_action() {
+    // Подключались 5 секунд, за это время музыку включили на телефоне.
+    let server_now = now_ms();
+    let (_session, updates, events) = Session::channel();
+    let mut worker = Worker::new("pc".into(), events, updates, 0.5, 50);
+    worker.started_at = Instant::now() - Duration::from_secs(5);
+    let state = |age: u64| json!({
+        "timestamp_ms": server_now,
+        "active_device_id_optional": "phone",
+        "player_state": { "status": { "version": version("phone", server_now - age) } }
+    });
+    // Статус старше нажатия Play на ПК захвату не мешает.
+    assert!(worker.receive(&state(10_000), true).unwrap());
+    assert!(!worker.receive(&state(1_000), true).unwrap());
+}
+
+#[test]
 fn unconfirmed_queue_is_resent_after_reconnect() {
     let server = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let addr = server.local_addr().unwrap();
