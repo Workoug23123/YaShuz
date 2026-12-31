@@ -425,6 +425,21 @@ pub fn log(msg: impl AsRef<str>) {
     }
 }
 
+/// Атомарная кроссплатформенная запись JSON (через `.part` + `rename`, безопасно на Windows).
+pub fn write_json_atomic<T: Serialize>(path: &Path, val: &T) {
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let tmp = path.with_extension("part");
+    if let Ok(json) = serde_json::to_string(val) {
+        if std::fs::write(&tmp, json).is_ok() {
+            #[cfg(windows)]
+            let _ = std::fs::remove_file(path);
+            let _ = std::fs::rename(&tmp, path);
+        }
+    }
+}
+
 pub fn now_secs() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

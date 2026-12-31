@@ -90,6 +90,18 @@ impl Ctx {
                 lit: ab_lit,
                 ..self.menu_entry("ab-loop", ab_label, icons.get_m_repeat(), false)
             });
+            let cur_speed = self.player.state().speed;
+            let (sp_label, sp_lit) = if cur_speed < 0.99 {
+                ("Скорость: Slowed (0.85×) → Sped up", true)
+            } else if cur_speed > 1.01 {
+                ("Скорость: Sped up (1.2×) → 1.0×", true)
+            } else {
+                ("Скорость: 1.0× → Slowed (0.85×)", false)
+            };
+            items.push(MenuEntry {
+                lit: sp_lit,
+                ..self.menu_entry("speed-preset", sp_label, icons.get_m_vibe(), false)
+            });
             items.push(self.menu_entry("dedup-queue", "Убрать дубликаты из очереди", icons.get_m_queue(), false));
         }
         items.push(self.menu_entry("playlist", "Добавить в плейлист", icons.get_m_add_playlist(), true));
@@ -726,6 +738,18 @@ impl Ctx {
                         self.toast(format!("Точка A задана: {}", fmt_t(a)));
                     }
                 }
+            }
+            "speed-preset" => {
+                let cur = self.player.state().speed;
+                let (next, msg) = if cur < 0.99 {
+                    (1.2, "Скорость: Sped up (1.2×)")
+                } else if cur > 1.01 {
+                    (1.0, "Скорость: обычная (1.0×)")
+                } else {
+                    (0.85, "Скорость: Slowed (0.85×)")
+                };
+                self.player.send(Cmd::Speed(next));
+                self.toast(msg);
             }
             "dedup-queue" => {
                 self.player.send(Cmd::DeduplicateQueue);

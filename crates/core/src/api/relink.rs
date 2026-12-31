@@ -42,18 +42,7 @@ fn cache() -> &'static Mutex<HashMap<String, CacheEntry>> {
 }
 
 fn save_cache(map: &HashMap<String, CacheEntry>) {
-    let path = cache_path();
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let tmp = path.with_extension("part");
-    if let Ok(json) = serde_json::to_string(map) {
-        if std::fs::write(&tmp, json).is_ok() {
-            #[cfg(windows)]
-            let _ = std::fs::remove_file(&path);
-            let _ = std::fs::rename(&tmp, &path);
-        }
-    }
+    config::write_json_atomic(&cache_path(), map);
 }
 
 /// Синхронизировать карту локальных подмен (`track_id -> путь к аудиофайлу`) из `Config`.
@@ -73,17 +62,17 @@ pub fn local_override(track_id: &str) -> Option<PathBuf> {
 /// Нормализация названия/артиста для устойчивого сравнения.
 pub fn normalize(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
-    let mut in_paren = false;
+    let mut depth: u32 = 0;
     for c in s.chars() {
         if c == '(' || c == '[' {
-            in_paren = true;
+            depth = depth.saturating_add(1);
             continue;
         }
         if c == ')' || c == ']' {
-            in_paren = false;
+            depth = depth.saturating_sub(1);
             continue;
         }
-        if in_paren {
+        if depth > 0 {
             continue;
         }
         if c.is_alphanumeric() {
@@ -107,7 +96,9 @@ fn matches_track(orig: &Track, cand: &Track) -> bool {
     if cand.id == orig.id {
         return false;
     }
-    if normalize(&orig.title) != normalize(&cand.title) {
+    let nt_orig = normalize(&orig.title);
+    let nt_cand = normalize(&cand.title);
+    if nt_orig.is_empty() || nt_orig != nt_cand {
         return false;
     }
     if !same_artist(&orig.artists, &cand.artists) {
@@ -160,6 +151,13 @@ pub fn find_copy(api: &Api, t: &Track, require_explicit: bool) -> Option<String>
         let mut map = cache().lock().unwrap_or_else(|e| e.into_inner());
         if map.len() > 2000 {
             map.retain(|_, v| now.saturating_sub(v.at) < FOUND_TTL);
+            if map.len() > 2000 {
+                let mut by_age: Vec<(String, u64)> = map.iter().map(|(k, v)| (k.clone(), v.at)).collect();
+                by_age.sort_by_key(|(_, at)| *at);
+                for (k, _) in by_age.into_iter().take(map.len().saturating_sub(1500)) {
+                    map.remove(&k);
+                }
+            }
         }
         map.insert(key, CacheEntry { target_id: found.clone(), at: now });
         save_cache(&map);

@@ -45,21 +45,13 @@ fn cache() -> &'static Mutex<HashMap<String, ArtistVerdict>> {
 }
 
 fn save_cache(map: &HashMap<String, ArtistVerdict>) {
-    let path = cache_path();
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let tmp = path.with_extension("part");
-    if let Ok(json) = serde_json::to_string(map) {
-        if std::fs::write(&tmp, json).is_ok() {
-            #[cfg(windows)]
-            let _ = std::fs::remove_file(&path);
-            let _ = std::fs::rename(&tmp, &path);
-        }
-    }
+    config::write_json_atomic(&cache_path(), map);
 }
 
 fn fetch_artist(artist_id: &str) -> Option<ArtistVerdict> {
+    if !artist_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return None;
+    }
     let url = format!("{API_BASE}/artist/{artist_id}");
     let resp = super::shared_http()
         .get(&url)
@@ -115,6 +107,13 @@ pub fn is_ai_track(track_id: &str, artist_ids: &[String]) -> bool {
                     let mut map = cache().lock().unwrap_or_else(|e| e.into_inner());
                     if map.len() > 2000 {
                         map.retain(|_, e| now.saturating_sub(e.at) < FRESH_SECS);
+                        if map.len() > 2000 {
+                            let mut by_age: Vec<(String, u64)> = map.iter().map(|(k, e)| (k.clone(), e.at)).collect();
+                            by_age.sort_by_key(|(_, at)| *at);
+                            for (k, _) in by_age.into_iter().take(map.len().saturating_sub(1500)) {
+                                map.remove(&k);
+                            }
+                        }
                     }
                     map.insert(aid.clone(), v.clone());
                     save_cache(&map);

@@ -53,18 +53,7 @@ fn store() -> &'static Mutex<Store> {
 }
 
 fn save_store(s: &Store) {
-    let path = stats_path();
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let tmp = path.with_extension("part");
-    if let Ok(json) = serde_json::to_string(s) {
-        if std::fs::write(&tmp, json).is_ok() {
-            #[cfg(windows)]
-            let _ = std::fs::remove_file(&path);
-            let _ = std::fs::rename(&tmp, &path);
-        }
-    }
+    config::write_json_atomic(&stats_path(), s);
 }
 
 /// Перевод числа дней от 1970-01-01 (UTC) в `(year, month, day)` по алгоритму Howard Hinnant.
