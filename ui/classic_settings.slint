@@ -336,6 +336,12 @@ export component ClassicSettings inherits Rectangle {
                         on: App.obs-widget;
                         clicked => { App.setting("obs-widget"); }
                     }
+                    SwitchItem {
+                        title: T.t("Слушать вместе по LAN (порт 28915)");
+                        desc: T.t("Локальный хост синхронизации трека и позиции для друзей в локальной сети или VPN");
+                        on: App.lan-sync-host;
+                        clicked => { App.setting("lan-sync-host"); }
+                    }
                     if App.is-macos: SwitchItem {
                         title: T.t("Текст песни в строке меню");
                         desc: T.t("Показывать текущую строку синхронного текста в Menu Bar");

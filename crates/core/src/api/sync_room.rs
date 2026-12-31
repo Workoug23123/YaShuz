@@ -4,9 +4,9 @@
 //! - В выключенном состоянии не потребляет CPU и не открывает сокетов.
 
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
-use std::sync::{Arc, Condvar, Mutex, OnceLock};
+use std::net::{TcpListener, TcpStream, UdpSocket};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
+use std::sync::{Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -27,7 +27,15 @@ pub struct SyncSnapshot {
 
 static HOST_ON: AtomicBool = AtomicBool::new(false);
 static GUEST_ON: AtomicBool = AtomicBool::new(false);
+static GUEST_GEN: AtomicU64 = AtomicU64::new(0);
 static OFFSET_MS: AtomicI32 = AtomicI32::new(0);
+
+/// Определить локальный LAN IP-адрес машины (без отправки сетевых пакетов).
+pub fn local_ip() -> Option<String> {
+    let sock = UdpSocket::bind("0.0.0.0:0").ok()?;
+    sock.connect("8.8.8.8:80").ok()?;
+    Some(sock.local_addr().ok()?.ip().to_string())
+}
 static HOST_WAKE: OnceLock<(Mutex<u16>, Condvar)> = OnceLock::new();
 static HOST_SPAWNED: OnceLock<()> = OnceLock::new();
 
@@ -123,22 +131,23 @@ fn serve_sync(mut stream: TcpStream, player: &Player) {
 /// Остановить клиентскую синхронизацию (режим гостя).
 pub fn stop_guest() {
     GUEST_ON.store(false, Ordering::Relaxed);
+    GUEST_GEN.fetch_add(1, Ordering::Relaxed);
 }
 
 /// Подключиться к хосту `host_addr` (например `192.168.1.42:28915`) и синхронизировать воспроизведение.
 pub fn start_guest(host_addr: String, player: Player) {
+    let gen = GUEST_GEN.fetch_add(1, Ordering::Relaxed) + 1;
     GUEST_ON.store(true, Ordering::Relaxed);
     let url = if host_addr.starts_with("http://") {
         format!("{}/sync", host_addr.trim_end_matches('/'))
     } else {
         format!("http://{}/sync", host_addr.trim_end_matches('/'))
     };
-    let stop = Arc::new(AtomicBool::new(false));
     let _ = std::thread::Builder::new()
         .name("lan-sync-guest".into())
         .spawn(move || {
             let http = super::shared_http();
-            while GUEST_ON.load(Ordering::Relaxed) && !stop.load(Ordering::Relaxed) {
+            while GUEST_ON.load(Ordering::Relaxed) && GUEST_GEN.load(Ordering::Relaxed) == gen {
                 let t0 = Instant::now();
                 if let Ok(resp) = http.get(&url).timeout(Duration::from_secs(2)).send() {
                     if let Ok(snap) = resp.json::<SyncSnapshot>() {

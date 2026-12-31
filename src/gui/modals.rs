@@ -771,6 +771,27 @@ impl Ctx {
                 }
                 super::shell::rescale(&ui, true);
             }
+            "lan-sync-host" => {
+                let on = !app.get_lan_sync_host();
+                app.set_lan_sync_host(on);
+                let port = yamusic_core::api::sync_room::DEFAULT_PORT;
+                yamusic_core::api::sync_room::set_host(on, port, self.player.clone());
+                {
+                    let mut st = self.st.borrow_mut();
+                    st.cfg.lan_sync_host = on;
+                    st.cfg.save();
+                }
+                if on {
+                    let addr = format!(
+                        "{}:{port}",
+                        yamusic_core::api::sync_room::local_ip().unwrap_or_else(|| "127.0.0.1".into())
+                    );
+                    sys::copy_text(&addr);
+                    self.toast(format!("LAN-хост запущен: {addr} (адрес скопирован)"));
+                } else {
+                    self.toast("LAN-хост остановлен");
+                }
+            }
             "pause-on-disconnect" => {
                 let on = !app.get_pause_on_disconnect();
                 app.set_pause_on_disconnect(on);

@@ -610,6 +610,13 @@ export component SettingsPage inherits Rectangle {
                 clicked => { App.setting("obs-widget"); }
             }
             SettingItem {
+                title: T.t("Слушать вместе по LAN (порт 28915)");
+                desc: T.t("Локальный хост синхронизации трека и позиции для друзей в локальной сети или VPN");
+                toggle: true;
+                on: App.lan-sync-host;
+                clicked => { App.setting("lan-sync-host"); }
+            }
+            SettingItem {
                 title: T.t("Статистика прослушиваний");
                 desc: App.stats-summary != "" ? App.stats-summary : T.t("Нажмите, чтобы обновить статистику и ударную серию");
                 clicked => { App.setting("refresh-stats"); }

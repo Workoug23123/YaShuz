@@ -76,6 +76,8 @@ pub struct Config {
     pub track_overrides: std::collections::HashMap<String, String>,
     /// Локальный HTTP-виджет для OBS Studio (http://127.0.0.1:28910).
     pub obs_widget: bool,
+    /// Локальный хост «Слушать вместе» по LAN/VPN (порт 28915).
+    pub lan_sync_host: bool,
     /// Подстраивать акцентный цвет плеера под обложку текущего трека.
     pub dynamic_accent: bool,
     /// Ручной масштаб интерфейса в процентах (85 / 100 / 115 / 130).
@@ -171,6 +173,7 @@ impl Default for Config {
             copy_template: "{artist} — {title}".into(),
             track_overrides: std::collections::HashMap::new(),
             obs_widget: false,
+            lan_sync_host: false,
             dynamic_accent: false,
             ui_zoom: 100,
             pause_on_disconnect: false,

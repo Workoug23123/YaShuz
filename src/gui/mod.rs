@@ -265,6 +265,10 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_ai_filter(cfg.ai_filter);
     app.set_mini_always_on_top(cfg.mini_always_on_top);
     app.set_obs_widget(cfg.obs_widget);
+    app.set_lan_sync_host(cfg.lan_sync_host);
+    if cfg.lan_sync_host {
+        yamusic_core::api::sync_room::set_host(true, yamusic_core::api::sync_room::DEFAULT_PORT, player.clone());
+    }
     app.set_dynamic_accent(cfg.dynamic_accent);
     app.set_ui_zoom(cfg.ui_zoom.clamp(85, 130) as i32);
     app.set_pause_on_disconnect(cfg.pause_on_disconnect);

@@ -54,6 +54,9 @@ const PEAK_KNEE: f32 = 0.8912509;
 /// и шипящих это плоский срез. Здесь та же гладкая кривая, что у эквалайзера: в колене
 /// производная равна единице, дальше кривая подходит к ±1 и до края не доходит.
 fn hold_peak(sample: f32) -> f32 {
+    if !sample.is_finite() {
+        return 0.0;
+    }
     let magnitude = sample.abs();
     if magnitude <= PEAK_KNEE {
         return sample;

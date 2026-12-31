@@ -94,6 +94,9 @@ fn yashuz_en(s: &str) -> Option<&'static str> {
         "Скопировать текст песни" => Some("Copy lyrics"),
         "Текст песни скопирован" => Some("Lyrics copied"),
         "Показать файл в папке" => Some("Reveal file in folder"),
+        "Слушать вместе по LAN (порт 28915)" => Some("Listen Together over LAN (port 28915)"),
+        "Локальный хост синхронизации трека и позиции для друзей в локальной сети или VPN" => Some("Local sync host for sharing playback position with friends over LAN or VPN"),
+        "LAN-хост остановлен" => Some("LAN sync host stopped"),
         _ => None,
     }
 }
