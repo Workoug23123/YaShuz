@@ -105,7 +105,7 @@ struct TrayHost {
     state: Box<dyn Fn() -> MenuState>,
     last_state: MenuState,
     last_labels: Labels,
-    last_lang_check: String,
+    last_lang_rev: u32,
 }
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
@@ -221,7 +221,7 @@ pub fn install(on_event: impl Fn(Event) + 'static, state: impl Fn() -> MenuState
                         state: state_fn,
                         last_state: initial,
                         last_labels: labels,
-                        last_lang_check: crate::i18n::tr("Закрыть приложение"),
+                        last_lang_rev: crate::i18n::revision(),
                     });
                 });
             }
@@ -245,11 +245,11 @@ pub fn refresh() {
         let Ok(mut guard) = cell.try_borrow_mut() else { return };
         let Some(t) = guard.as_mut() else { return };
         let state = (t.state)();
-        let lang_probe = crate::i18n::tr("Закрыть приложение");
-        if state == t.last_state && lang_probe == t.last_lang_check {
+        let lang_rev = crate::i18n::revision();
+        if state == t.last_state && lang_rev == t.last_lang_rev {
             return;
         }
-        t.last_lang_check = lang_probe;
+        t.last_lang_rev = lang_rev;
         let labels = Labels::for_state(&state);
         if labels.toggle != t.last_labels.toggle {
             t.items.toggle.set_text(&labels.toggle);

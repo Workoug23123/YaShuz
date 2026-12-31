@@ -113,7 +113,17 @@ pub fn save_track(api: &Api, dir: &std::path::Path, t: &Track, naming: Naming, f
     let mut last = String::new();
     for attempt in 0..3 {
         if attempt > 0 {
-            std::thread::sleep(Duration::from_secs(2 * attempt));
+            for _ in 0..(20 * attempt) {
+                if stop.load(Ordering::Relaxed) {
+                    last = STOPPED.into();
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            if stop.load(Ordering::Relaxed) {
+                last = STOPPED.into();
+                break;
+            }
         }
         let url = || {
             if flac {

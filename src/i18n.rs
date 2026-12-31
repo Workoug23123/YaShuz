@@ -6,6 +6,14 @@ use yamusic_core::data::assets::Asar;
 use serde_json::Value;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+static LANG_REV: AtomicU32 = AtomicU32::new(1);
+
+/// Счётчик смен языка (zero-allocation проверка для трея на macOS/Linux).
+pub fn revision() -> u32 {
+    LANG_REV.load(Ordering::Relaxed)
+}
 
 const CHUNKS: &str = "app/_next/static/chunks";
 
@@ -27,6 +35,11 @@ fn yashuz_en(s: &str) -> Option<&'static str> {
         "Открыть трек" => Some("Open track"),
         "На Яндекс Станцию" => Some("Cast to Yandex Station"),
         "Вернуть сюда" => Some("Play here"),
+        "Crossfeed для наушников" => Some("Headphone Crossfeed"),
+        "Мягкое бинауральное сведение каналов (Bauer) для снижения усталости слуха" => Some("Gentle Bauer binaural crossfeed to reduce listening fatigue"),
+        "Очистить кэш и освободить память" => Some("Clear cache & free memory"),
+        "Сбросить кэш обложек, страниц и GPU-ресурсов прямо сейчас" => Some("Flush cover, page, and GPU caches right now"),
+        "Кэш очищен, память освобождена" => Some("Cache cleared, memory freed"),
         _ => None,
     }
 }
@@ -49,6 +62,7 @@ pub fn set_lang(lang: &str) {
     let dict = if lang == "ru" { HashMap::new() } else { load(lang).unwrap_or_default() };
     LANG.with(|l| *l.borrow_mut() = lang.to_string());
     DICT.with(|d| *d.borrow_mut() = dict);
+    LANG_REV.fetch_add(1, Ordering::Relaxed);
 }
 
 /// Есть ли откуда взять словари: без официального клиента остаётся только русский.

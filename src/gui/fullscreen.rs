@@ -95,9 +95,11 @@ impl Ctx {
             let mut st = self.st.borrow_mut();
             st.lyrics.for_key = None;
             st.lyrics.lines.clear();
+            st.lyrics.lines.shrink_to_fit();
             st.lyrics.is_static = false;
             st.lyrics.target = -1;
             st.lyrics.wheel_timer = None;
+            st.lyrics.mouse_timer = None;
         }
         let ui = self.ui();
         let app = ui.global::<App>();
@@ -156,6 +158,10 @@ impl Ctx {
         app.set_lyrics_upper(false);
         app.set_lyrics_scrolled(true);
         if self.st.borrow().lyrics.is_static {
+            return;
+        }
+        if let Some(t) = &self.st.borrow().lyrics.wheel_timer {
+            t.restart();
             return;
         }
         let w = self.ui.clone();

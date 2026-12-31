@@ -78,6 +78,7 @@ struct TrayHost {
     state: Box<dyn Fn() -> MenuState>,
     last_state: MenuState,
     last_labels: Labels,
+    last_lang_rev: u32,
 }
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
@@ -201,6 +202,7 @@ pub fn install(on_event: impl Fn(Event) + 'static, state: impl Fn() -> MenuState
                     state: Box::new(state),
                     last_state: initial,
                     last_labels: labels,
+                    last_lang_rev: crate::i18n::revision(),
                 });
             });
         }
@@ -225,11 +227,13 @@ pub fn refresh() {
         let Ok(mut guard) = cell.try_borrow_mut() else { return };
         let Some(t) = guard.as_mut() else { return };
         let state = (t.state)();
-        let labels = Labels::for_state(state);
-        if state == t.last_state && labels == t.last_labels {
+        let lang_rev = crate::i18n::revision();
+        if state == t.last_state && lang_rev == t.last_lang_rev {
             return;
         }
+        let labels = Labels::for_state(state);
         t.last_state = state;
+        t.last_lang_rev = lang_rev;
         t.last_labels = labels.clone();
         t.handle.update(move |tray| {
             tray.state = state;
