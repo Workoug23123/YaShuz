@@ -26,19 +26,13 @@ pub enum Poll {
     Failed(String),
 }
 
-fn client() -> &'static reqwest::blocking::Client {
-    static HTTP: std::sync::OnceLock<reqwest::blocking::Client> = std::sync::OnceLock::new();
-    HTTP.get_or_init(|| {
-        reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(20))
-            .connect_timeout(Duration::from_secs(10))
-            .build()
-            .unwrap_or_else(|_| reqwest::blocking::Client::new())
-    })
-}
-
 fn post(form: &[(&str, &str)], path: &str) -> Result<Value, String> {
-    let resp = client().post(format!("{OAUTH_BASE}{path}")).form(form).send().map_err(|e| format!("сеть: {}", crate::config::chain(&e)))?;
+    let resp = super::client::shared_http()
+        .post(format!("{OAUTH_BASE}{path}"))
+        .timeout(Duration::from_secs(20))
+        .form(form)
+        .send()
+        .map_err(|e| format!("сеть: {}", crate::config::chain(&e)))?;
     let text = resp.text().map_err(|e| format!("сеть: {}", crate::config::chain(&e)))?;
     serde_json::from_str(&text).map_err(|_| format!("ответ OAuth: {}", text.chars().take(200).collect::<String>()))
 }

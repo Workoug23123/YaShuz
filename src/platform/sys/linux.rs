@@ -131,6 +131,7 @@ pub fn reveal_file(path: &str) {
 }
 
 pub fn trim_memory() {
+    skia_safe::graphics::purge_all_caches();
     #[cfg(target_env = "gnu")]
     unsafe {
         extern "C" {

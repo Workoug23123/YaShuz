@@ -76,23 +76,45 @@ fn bands(x: &[f32; FFT], rate: u32) -> [f64; 3] {
     out
 }
 
+struct DftLut {
+    window: [f64; FFT],
+    twiddle: [[(f64, f64); FFT]; FFT / 2],
+}
+
+fn dft_lut() -> &'static DftLut {
+    static LUT: std::sync::OnceLock<DftLut> = std::sync::OnceLock::new();
+    LUT.get_or_init(|| {
+        use std::f64::consts::PI;
+        let mut window = [0f64; FFT];
+        for (i, v) in window.iter_mut().enumerate() {
+            let p = i as f64 / FFT as f64;
+            *v = 0.42 - 0.5 * (2.0 * PI * p).cos() + 0.08 * (4.0 * PI * p).cos();
+        }
+        let mut twiddle = [[(0f64, 0f64); FFT]; FFT / 2];
+        for (k, row) in twiddle.iter_mut().enumerate() {
+            for (n, cell) in row.iter_mut().enumerate() {
+                let a = 2.0 * PI * (k * n) as f64 / FFT as f64;
+                *cell = (a.cos(), a.sin());
+            }
+        }
+        DftLut { window, twiddle }
+    })
+}
+
 /// `AnalyserNode.getByteFrequencyData` при `smoothingTimeConstant = 0`: окно Блэкмана, БПФ,
 /// модуль, делённый на размер окна, децибелы от −100 до −30 в байт.
 fn byte_frequency_data(x: &[f32; FFT]) -> [u8; FFT / 2] {
-    use std::f64::consts::PI;
+    let lut = dft_lut();
     let mut w = [0f64; FFT];
-    for (i, v) in w.iter_mut().enumerate() {
-        let p = i as f64 / FFT as f64;
-        let window = 0.42 - 0.5 * (2.0 * PI * p).cos() + 0.08 * (4.0 * PI * p).cos();
-        *v = x[i] as f64 * window;
+    for ((v, &s), &win) in w.iter_mut().zip(x).zip(&lut.window) {
+        *v = s as f64 * win;
     }
     let mut out = [0u8; FFT / 2];
-    for (k, o) in out.iter_mut().enumerate() {
+    for (o, row) in out.iter_mut().zip(&lut.twiddle) {
         let (mut re, mut im) = (0f64, 0f64);
-        for (n, v) in w.iter().enumerate() {
-            let a = 2.0 * PI * (k * n) as f64 / FFT as f64;
-            re += v * a.cos();
-            im -= v * a.sin();
+        for (&v, &(c, s)) in w.iter().zip(row) {
+            re += v * c;
+            im -= v * s;
         }
         let mag = (re * re + im * im).sqrt() / FFT as f64;
         let db = if mag == 0.0 { -100.0 } else { 20.0 * mag.log10() };

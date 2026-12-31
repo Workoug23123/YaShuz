@@ -246,7 +246,7 @@ impl Engine {
         s.position = 0.0;
         s.duration = 0.0;
         s.format.clear();
-        s.upcoming.clear();
+        s.upcoming = Arc::new(Vec::new());
         s.error = None;
     }
 
@@ -286,7 +286,7 @@ impl Engine {
         let unchanged = s.upcoming.len() == expected_len
             && s.upcoming.iter().zip(self.q.queue.iter().take(30)).all(|(a, b)| a.id == b.id);
         if !unchanged {
-            s.upcoming = self.q.upcoming(30);
+            s.upcoming = Arc::new(self.q.upcoming(30));
         }
     }
 

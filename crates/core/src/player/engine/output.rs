@@ -54,13 +54,15 @@ fn open_surround() -> Option<Output> {
 /// Кроме него — выходы сервера звука, карты (`hw:…`) не берём.
 fn open_output() -> Result<Output, rodio::StreamError> {
     use rodio::cpal::traits::HostTrait;
-    #[cfg(windows)]
-    if let Some(out) = open_surround() {
-        return Ok(out);
-    }
     let host = rodio::cpal::default_host();
     let mut last = None;
     let wanted = crate::audio::output::preferred_device();
+    #[cfg(windows)]
+    if wanted.is_empty() {
+        if let Some(out) = open_surround() {
+            return Ok(out);
+        }
+    }
     if !wanted.is_empty() {
         if let Ok(devs) = host.output_devices() {
             for dev in devs {
@@ -235,7 +237,10 @@ impl Engine {
 
     #[cfg(any(windows, target_os = "macos"))]
     pub(super) fn check_output(&mut self) {
-        if self.audio.is_none() || self.out_checked.elapsed() < Duration::from_secs(1) {
+        if self.audio.is_none()
+            || !crate::audio::output::preferred_device().is_empty()
+            || self.out_checked.elapsed() < Duration::from_secs(2)
+        {
             return;
         }
         self.out_checked = Instant::now();

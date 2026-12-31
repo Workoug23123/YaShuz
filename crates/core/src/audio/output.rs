@@ -179,7 +179,7 @@ impl Output {
             SampleFormat::F32 => build::<f32>(dev, &cfg, out, &broken),
             SampleFormat::F64 => build::<f64>(dev, &cfg, out, &broken),
             SampleFormat::I8 => build::<i8>(dev, &cfg, out, &broken),
-            SampleFormat::I16 => build::<i16>(dev, &cfg, out, &broken),
+            SampleFormat::I16 => build_i16_dithered(dev, &cfg, out, &broken),
             SampleFormat::I32 => build::<i32>(dev, &cfg, out, &broken),
             SampleFormat::I64 => build::<i64>(dev, &cfg, out, &broken),
             SampleFormat::U8 => build::<u8>(dev, &cfg, out, &broken),
@@ -219,6 +219,61 @@ impl Output {
     pub fn broken(&self) -> bool {
         self.broken.load(Ordering::Relaxed)
     }
+}
+
+/// TPDF-дитеринг (±1 LSB) при выводе f32 в i16: устраняет ступеньки квантования на тихих затуханиях.
+fn build_i16_dithered(
+    dev: &cpal::Device,
+    cfg: &StreamConfig,
+    mut mixer: DynamicMixer<f32>,
+    broken: &Arc<AtomicBool>,
+) -> Result<cpal::Stream, cpal::BuildStreamError> {
+    let broken = broken.clone();
+    let channels = cfg.channels.max(1) as usize;
+    let mut rng: u32 = 0x9E37_79B9;
+    let mut next_u = move || -> f32 {
+        rng ^= rng << 13;
+        rng ^= rng >> 17;
+        rng ^= rng << 5;
+        (rng as f32) * (1.0 / 4_294_967_296.0)
+    };
+    dev.build_output_stream::<i16, _, _>(
+        cfg,
+        move |data, _| {
+            let tap_on = TAP.on.load(Ordering::Relaxed);
+            if !tap_on {
+                for d in data.iter_mut() {
+                    let s = hold_peak(mixer.next().unwrap_or(0.0));
+                    let dither = (next_u() - next_u()) * (1.0 / 32768.0);
+                    *d = i16::from_sample((s + dither).clamp(-1.0, 1.0));
+                }
+                return;
+            }
+            let from = (data.len() / channels).saturating_sub(TAP_LEN);
+            let mut pos = TAP.pos.load(Ordering::Relaxed);
+            for (i, frame) in data.chunks_mut(channels).enumerate() {
+                let mut sum = 0.0;
+                for d in frame {
+                    let s = hold_peak(mixer.next().unwrap_or(0.0));
+                    sum += s;
+                    let dither = (next_u() - next_u()) * (1.0 / 32768.0);
+                    *d = i16::from_sample((s + dither).clamp(-1.0, 1.0));
+                }
+                if i >= from {
+                    TAP.ring[pos].store((sum / channels as f32).to_bits(), Ordering::Relaxed);
+                    pos = (pos + 1) % TAP_LEN;
+                }
+            }
+            TAP.pos.store(pos, Ordering::Relaxed);
+            TAP.writes.fetch_add(1, Ordering::Relaxed);
+        },
+        move |e| {
+            if !broken.swap(true, Ordering::Relaxed) {
+                log(format!("аудиовыход: {e}"));
+            }
+        },
+        None,
+    )
 }
 
 fn build<T: SizedSample + FromSample<f32>>(

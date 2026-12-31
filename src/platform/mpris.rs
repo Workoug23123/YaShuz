@@ -95,7 +95,7 @@ async fn follow(server: &Server, player: &Player) {
     let mut last: Option<(Instant, f32)> = None;
     let mut was_playing = false;
     loop {
-        Timer::after(Duration::from_millis(if was_playing { 500 } else { 1500 })).await;
+        Timer::after(Duration::from_millis(if was_playing { 500 } else { 3000 })).await;
         let s = player.state();
         was_playing = s.playing;
         let id = s.track.as_ref().map(|t| t.id.clone());
@@ -206,16 +206,9 @@ fn repeat_of(status: LoopStatus) -> Repeat {
 /// https-ссылку он не скачивает. Кладём картинку в кэш приложения, перезаписывая файл.
 fn cover_file(t: &Track) -> Option<PathBuf> {
     let url = t.cover_url(400)?;
-    static COVER_HTTP: std::sync::OnceLock<reqwest::blocking::Client> = std::sync::OnceLock::new();
-    let http = COVER_HTTP.get_or_init(|| {
-        reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(10))
-            .connect_timeout(Duration::from_secs(5))
-            .build()
-            .unwrap_or_else(|_| reqwest::blocking::Client::new())
-    });
-    let bytes = http
+    let bytes = yamusic_core::api::shared_http()
         .get(url)
+        .timeout(Duration::from_secs(10))
         .send()
         .ok()?
         .error_for_status()

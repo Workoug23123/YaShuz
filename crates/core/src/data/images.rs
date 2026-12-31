@@ -4,7 +4,6 @@
 use crate::config::log;
 use reqwest::blocking::Client;
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
 
 const WORKERS: usize = 4;
 /// Сколько запросов `Ask::Shown` ждёт в очереди: при быстрой прокрутке старые снимаются.
@@ -33,6 +32,73 @@ type OnDone = Arc<dyn Fn(String, Option<RgbaImage>) + Send + Sync>;
 
 /// Декодировать картинку и уменьшить так, чтобы большая сторона не превышала `px`.
 const MAX_COVER_BYTES: usize = 16 * 1024 * 1024;
+/// Лимит дискового кэша сжатых обложек (64 МБ, автоочистка старых файлов).
+const DISK_CACHE_LIMIT: u64 = 64 * 1024 * 1024;
+
+fn cover_cache_path(url: &str) -> std::path::PathBuf {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in url.as_bytes() {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    crate::config::cache_dir().join("covers").join(format!("{h:016x}.img"))
+}
+
+fn read_disk_cover(url: &str) -> Option<Vec<u8>> {
+    let path = cover_cache_path(url);
+    let data = std::fs::read(&path).ok()?;
+    if data.is_empty() || data.len() > MAX_COVER_BYTES {
+        return None;
+    }
+    Some(data)
+}
+
+fn write_disk_cover(url: &str, bytes: &[u8]) {
+    if bytes.is_empty() || bytes.len() > MAX_COVER_BYTES {
+        return;
+    }
+    let path = cover_cache_path(url);
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let tmp = path.with_extension("part");
+    if std::fs::write(&tmp, bytes).is_ok() {
+        let _ = std::fs::rename(&tmp, &path);
+    }
+    static WRITES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    if WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 64 == 0 {
+        if let Some(dir) = path.parent() {
+            prune_disk_cache(dir);
+        }
+    }
+}
+
+fn prune_disk_cache(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let mut files: Vec<(std::path::PathBuf, u64, std::time::SystemTime)> = Vec::new();
+    let mut total: u64 = 0;
+    for e in entries.flatten() {
+        let Ok(meta) = e.metadata() else { continue };
+        if !meta.is_file() { continue; }
+        let len = meta.len();
+        total = total.saturating_add(len);
+        let mtime = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
+        files.push((e.path(), len, mtime));
+    }
+    if total <= DISK_CACHE_LIMIT {
+        return;
+    }
+    files.sort_by_key(|(_, _, mtime)| *mtime);
+    let target = DISK_CACHE_LIMIT * 3 / 4;
+    for (p, len, _) in files {
+        if total <= target {
+            break;
+        }
+        if std::fs::remove_file(p).is_ok() {
+            total = total.saturating_sub(len);
+        }
+    }
+}
 
 pub fn decode(bytes: &[u8], px: u32) -> Option<RgbaImage> {
     if bytes.is_empty() || bytes.len() > MAX_COVER_BYTES || px == 0 {
@@ -63,15 +129,24 @@ fn worker(http: Client, queue: Queue, on_done: OnDone) {
             (key, px)
         };
         let src = key.rsplit_once('#').map_or(key.as_str(), |(u, _)| u);
-        let img = http
-            .get(src)
-            .send()
-            .and_then(|r| r.error_for_status())
-            .map_err(|e| log(format!("обложка {key}: {}", crate::config::chain(&e))))
-            .ok()
-            .filter(|r| r.content_length().is_none_or(|n| n <= MAX_COVER_BYTES as u64))
-            .and_then(|r| r.bytes().ok())
-            .and_then(|b| decode(&b, px));
+        let img = if let Some(cached) = read_disk_cover(src) {
+            decode(&cached, px)
+        } else {
+            http.get(src)
+                .send()
+                .and_then(|r| r.error_for_status())
+                .map_err(|e| log(format!("обложка {key}: {}", crate::config::chain(&e))))
+                .ok()
+                .filter(|r| r.content_length().is_none_or(|n| n <= MAX_COVER_BYTES as u64))
+                .and_then(|r| r.bytes().ok())
+                .and_then(|b| {
+                    let decoded = decode(&b, px);
+                    if decoded.is_some() {
+                        write_disk_cover(src, &b);
+                    }
+                    decoded
+                })
+        };
         on_done(key, img);
     }
 }
@@ -85,7 +160,7 @@ pub struct Loader {
 impl Loader {
     /// Запустить пул воркеров; `on_done` вызывается из рабочего потока.
     pub fn new(on_done: impl Fn(String, Option<RgbaImage>) + Send + Sync + 'static) -> Loader {
-        let http = Client::builder().connect_timeout(Duration::from_secs(10)).timeout(Duration::from_secs(30)).pool_max_idle_per_host(WORKERS).build().expect("http client");
+        let http = crate::api::shared_http();
         let queue: Queue = Default::default();
         let on_done: OnDone = Arc::new(on_done);
         for i in 0..WORKERS {

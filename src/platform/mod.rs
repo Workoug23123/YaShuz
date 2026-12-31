@@ -59,7 +59,7 @@ impl PlatformHandles {
     }
 
     pub fn set_lastfm_enabled(&self, on: bool) {
-        self.lastfm.cfg.lock().unwrap_or_else(|e| e.into_inner()).enabled = on;
+        self.lastfm.set_enabled(on);
     }
 
     /// Текущий статус подключения к Discord.
@@ -69,7 +69,7 @@ impl PlatformHandles {
 
     /// Включить или выключить Discord Rich Presence на лету.
     pub fn set_discord_enabled(&self, on: bool) {
-        self.discord.cfg.lock().unwrap_or_else(|e| e.into_inner()).enabled = on;
+        self.discord.set_enabled(on);
     }
 
     /// Обновить кнопки управления в превью панели задач Windows.

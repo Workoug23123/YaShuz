@@ -7,7 +7,7 @@ use yamusic_core::player::{Player, Status};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::io::{Read, Write};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -38,6 +38,7 @@ pub struct DiscordCfg {
 pub struct Discord {
     pub cfg: Mutex<DiscordCfg>,
     pub status: Mutex<String>,
+    wake: Condvar,
 }
 
 #[cfg(windows)]
@@ -228,7 +229,7 @@ fn activity(t: &Track, start: i64, end: Option<i64>, playing: bool, listening: b
 
 impl Discord {
     pub fn spawn(player: Player, cfg: DiscordCfg) -> Arc<Discord> {
-        let d = Arc::new(Discord { cfg: Mutex::new(cfg), status: Mutex::new(String::new()) });
+        let d = Arc::new(Discord { cfg: Mutex::new(cfg), status: Mutex::new(String::new()), wake: Condvar::new() });
         let me = d.clone();
         thread::Builder::new()
             .name("discord".into())
@@ -247,6 +248,11 @@ impl Discord {
 
     pub fn status(&self) -> String {
         self.status.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub fn set_enabled(&self, on: bool) {
+        self.cfg.lock().unwrap_or_else(|e| e.into_inner()).enabled = on;
+        self.wake.notify_all();
     }
 
     fn run(&self, player: Player) {
@@ -280,7 +286,11 @@ impl Discord {
             }
             if !cfg.enabled {
                 self.set_status("Выключено");
-                idle_sleep = Duration::from_secs(4);
+                let mut g = self.cfg.lock().unwrap_or_else(|e| e.into_inner());
+                while !g.enabled {
+                    g = self.wake.wait(g).unwrap_or_else(|e| e.into_inner());
+                }
+                idle_sleep = Duration::from_millis(50);
                 continue;
             }
             idle_sleep = Duration::from_secs(1);

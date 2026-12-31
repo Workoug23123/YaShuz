@@ -184,7 +184,7 @@ impl<S: Source<Item = f32>> Resampler<S> {
         } else {
             // 128 отсчётов и таблица на 128 долей: для обычного 44.1 → 48 кГц этого
             // достаточно. Таблица — десятки килобайт и живёт, только пока играет трек.
-            let params = SincInterpolationParameters::new(128, WindowFunction::BlackmanHarris2);
+            let params = SincInterpolationParameters::new(256, WindowFunction::BlackmanHarris2);
             Some(
                 Async::<f32>::new_sinc(
                     f64::from(output_rate) / f64::from(input_rate),

@@ -65,7 +65,7 @@ pub fn spawn(player: Player, on_event: impl Fn(Event) + Send + 'static) {
         let mut last_pos_sync: Option<(Instant, f32)> = None;
 
         loop {
-            std::thread::sleep(Duration::from_millis(if last_playing == Some(true) { 500 } else { 2000 }));
+            std::thread::sleep(Duration::from_millis(if last_playing == Some(true) { 500 } else { 3500 }));
             let s = player.state();
             let id = s.track.as_ref().map(|t| t.id.clone());
 

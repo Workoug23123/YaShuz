@@ -72,21 +72,24 @@ impl EqParams {
 
 #[derive(Clone, Copy, Default)]
 struct Biquad {
-    b0: f32,
-    b1: f32,
-    b2: f32,
-    a1: f32,
-    a2: f32,
+    b0: f64,
+    b1: f64,
+    b2: f64,
+    a1: f64,
+    a2: f64,
 }
 
 impl Biquad {
-    /// Пиковый фильтр по RBJ Audio EQ Cookbook, добротность 1,4 — примерно октава.
+    /// Пиковый фильтр по RBJ Audio EQ Cookbook (f64, добротность 1,4 — примерно октава).
+    /// Расчёт в двойной точности исключает шум квантования на 60 Гц при 96 кГц / 24-bit.
     fn peaking(freq: f32, gain_db: f32, rate: f32) -> Biquad {
         if !rate.is_finite() || rate <= 0.0 || !gain_db.is_finite() || gain_db.abs() < 1e-3 {
             return Biquad { b0: 1.0, b1: 0.0, b2: 0.0, a1: 0.0, a2: 0.0 };
         }
-        let a = 10f32.powf(gain_db / 40.0);
-        let w0 = 2.0 * std::f32::consts::PI * (freq.min(rate * 0.45)) / rate;
+        let rate = rate as f64;
+        let freq = (freq as f64).min(rate * 0.45);
+        let a = 10f64.powf(gain_db as f64 / 40.0);
+        let w0 = 2.0 * std::f64::consts::PI * freq / rate;
         let alpha = w0.sin() / (2.0 * 1.4);
         let cos = w0.cos();
         let a0 = 1.0 + alpha / a;
@@ -174,11 +177,15 @@ pub struct Eq<S> {
     /// Кадров с начала трека: часы для рамп, перемотка их не двигает.
     frame: u64,
     bands: [Band; 10],
-    /// Состояние фильтров: [канал][полоса] = (x1, x2, y1, y2).
-    state: Vec<[[f32; 4]; 10]>,
+    /// Состояние фильтров Transposed Direct Form II в f64: [канал][полоса] = (z1, z2).
+    state: Vec<[[f64; 2]; 10]>,
+    /// Плавный микс wet/dry при включении/выключении EQ на лету (без щелчка).
+    wet: f32,
     ch: usize,
     count: u32,
 }
+
+const BYPASS_STEP: f32 = 1.0 / 256.0;
 
 impl<S: Source<Item = f32>> Eq<S> {
     pub fn new(inner: S, params: Arc<EqParams>) -> Self {
@@ -191,13 +198,15 @@ impl<S: Source<Item = f32>> Eq<S> {
             frame: 0,
             bands: std::array::from_fn(|_| Band::new()),
             state: Vec::new(),
+            wet: 0.0,
             ch: 0,
             count: 0,
         };
         eq.version = eq.params.version.load(Ordering::Acquire);
         eq.on = eq.params.on.load(Ordering::Relaxed);
+        eq.wet = if eq.on { 1.0 } else { 0.0 };
         let channels = eq.inner.channels().max(1) as usize;
-        eq.state = vec![[[0.0; 4]; 10]; channels];
+        eq.state = vec![[[0.0; 2]; 10]; channels];
         // Новый трек начинает с уже установленного значения, без рампы.
         eq.preamp = Ramp::new(f32::from_bits(eq.params.preamp.load(Ordering::Relaxed)));
         eq.snap_bands();
@@ -214,8 +223,12 @@ impl<S: Source<Item = f32>> Eq<S> {
             return;
         }
         self.version = v;
+        let was_on = self.on;
         self.on = self.params.on.load(Ordering::Relaxed);
         let rate = self.rate();
+        if self.on && !was_on && self.wet <= 0.0 {
+            self.state.fill([[0.0; 2]; 10]);
+        }
         // Оригинал применяет настройки, только пока эквалайзер включён.
         if self.on {
             let at = self.frame + (0.3 * rate) as u64;
@@ -228,7 +241,7 @@ impl<S: Source<Item = f32>> Eq<S> {
         }
         let channels = self.inner.channels().max(1) as usize;
         if self.state.len() != channels {
-            self.state = vec![[[0.0; 4]; 10]; channels];
+            self.state = vec![[[0.0; 2]; 10]; channels];
         }
     }
 
@@ -273,25 +286,35 @@ impl<S: Source<Item = f32>> Iterator for Eq<S> {
         if ch == 0 {
             self.frame += 1;
         }
-        if !self.on {
+        if ch == 0 {
+            if self.on && self.wet < 1.0 {
+                self.wet = (self.wet + BYPASS_STEP).min(1.0);
+            } else if !self.on && self.wet > 0.0 {
+                self.wet = (self.wet - BYPASS_STEP).max(0.0);
+            }
+        }
+        if !self.on && self.wet <= 0.0 {
             return Some(x);
         }
         if ch == 0 {
             self.update_bands();
         }
-        let mut y = x * self.preamp.at(self.frame);
+        let mut y = (x * self.preamp.at(self.frame)) as f64;
         let st = &mut self.state[ch];
         for (i, band) in self.bands.iter().enumerate() {
             let f = band.filter;
             let s = &mut st[i];
-            let out = f.b0 * y + f.b1 * s[0] + f.b2 * s[1] - f.a1 * s[2] - f.a2 * s[3];
-            s[1] = s[0];
-            s[0] = y;
-            s[3] = s[2];
-            s[2] = out;
+            let out = f.b0 * y + s[0];
+            s[0] = f.b1 * y - f.a1 * out + s[1];
+            s[1] = f.b2 * y - f.a2 * out;
             y = out;
         }
-        Some(soft_limit(y))
+        let wet_out = soft_limit(y as f32);
+        if self.wet >= 1.0 {
+            Some(wet_out)
+        } else {
+            Some(x + (wet_out - x) * self.wet)
+        }
     }
 }
 
@@ -313,7 +336,7 @@ impl<S: Source<Item = f32>> Source for Eq<S> {
     }
 
     fn try_seek(&mut self, pos: Duration) -> Result<(), SeekError> {
-        self.state.fill([[0.0; 4]; 10]);
+        self.state.fill([[0.0; 2]; 10]);
         self.ch = 0;
         self.inner.try_seek(pos)
     }

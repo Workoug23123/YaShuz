@@ -37,15 +37,7 @@ pub struct Station {
 }
 
 fn http_client() -> Res<reqwest::blocking::Client> {
-    static HTTP: std::sync::OnceLock<Result<reqwest::blocking::Client, String>> = std::sync::OnceLock::new();
-    HTTP.get_or_init(|| {
-        reqwest::blocking::Client::builder()
-            .timeout(HTTP_TIMEOUT)
-            .connect_timeout(Duration::from_secs(5))
-            .build()
-            .map_err(|e| format!("glagol http: {e}"))
-    })
-    .clone()
+    Ok(super::client::shared_http())
 }
 
 fn now_ms() -> u64 {
@@ -59,6 +51,7 @@ fn now_ms() -> u64 {
 pub fn discover(token: &str) -> Res<Vec<Station>> {
     let resp = http_client()?
         .get(DEVICE_LIST_URL)
+        .timeout(HTTP_TIMEOUT)
         .header("Authorization", format!("OAuth {token}"))
         .send()
         .map_err(|e| format!("glagol device_list: {}", crate::config::chain(&e)))?;
@@ -546,6 +539,7 @@ pub struct StationState {
     pub track_id: String,
     pub title: String,
     pub subtitle: String,
+    pub cover_uri: String,
     pub duration: f32,
     pub progress: f32,
     pub has_next: bool,
@@ -628,6 +622,9 @@ fn parse_station_state(v: &Value, dst: &mut StationState) {
         }
         if let Some(sub) = ps.get("subtitle").and_then(Value::as_str) {
             dst.subtitle = sub.to_string();
+        }
+        if let Some(cov) = ps.pointer("/extra/coverURI").and_then(Value::as_str) {
+            dst.cover_uri = cov.to_string();
         }
         if let Some(d) = ps.get("duration").and_then(Value::as_f64) {
             dst.duration = d.max(0.0) as f32;

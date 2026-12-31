@@ -406,6 +406,7 @@ pub fn reveal_file(path: &str) {
 /// Отдать системе память, которую процесс сейчас не трогает (в основном —
 /// буферы драйвера видеокарты). Вызываем, когда окно спрятано в трей.
 pub fn trim_memory() {
+    skia_safe::graphics::purge_all_caches();
     unsafe {
         SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
     }

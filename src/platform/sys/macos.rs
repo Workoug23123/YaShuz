@@ -152,6 +152,12 @@ pub fn reveal_file(path: &str) {
 
 pub fn trim_memory() {
     skia_safe::graphics::purge_all_caches();
+    unsafe {
+        extern "C" {
+            fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
+        }
+        malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
+    }
 }
 
 pub fn release_memory() {

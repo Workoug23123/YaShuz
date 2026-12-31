@@ -35,17 +35,8 @@ pub fn changes_url(app: AppInfo<'_>, version: &str) -> String {
 }
 
 /// HTTP-клиент с обязательным для GitHub API заголовком User-Agent.
-pub fn http_client(app: AppInfo<'_>) -> Result<reqwest::blocking::Client, String> {
-    static HTTP: std::sync::OnceLock<Result<reqwest::blocking::Client, String>> = std::sync::OnceLock::new();
-    HTTP.get_or_init(|| {
-        reqwest::blocking::Client::builder()
-            .user_agent(format!("{}/{}", app.name, app.version))
-            .timeout(Duration::from_secs(30))
-            .connect_timeout(Duration::from_secs(10))
-            .build()
-            .map_err(|e| e.to_string())
-    })
-    .clone()
+pub fn http_client(_app: AppInfo<'_>) -> Result<reqwest::blocking::Client, String> {
+    Ok(crate::api::shared_http())
 }
 
 /// «v1.2.3» / «1.2.3» → (1, 2, 3). Пре-релизы (`/releases/latest` их и так не отдаёт) не нужны.

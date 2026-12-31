@@ -3,7 +3,7 @@
 use md5::{Digest, Md5};
 use reqwest::blocking::Client;
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::Duration;
 use yamusic_core::config::log;
@@ -27,6 +27,7 @@ impl LastFmCfg {
 
 pub struct LastFm {
     pub cfg: Mutex<LastFmCfg>,
+    wake: Condvar,
 }
 
 fn sign(params: &BTreeMap<&str, String>, secret: &str) -> String {
@@ -47,7 +48,7 @@ fn post(http: &Client, cfg: &LastFmCfg, method: &str, mut params: BTreeMap<&str,
     let mut form: Vec<(String, String)> = params.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
     form.push(("api_sig".into(), sig));
     form.push(("format".into(), "json".into()));
-    match http.post(API_URL).form(&form).send() {
+    match http.post(API_URL).timeout(Duration::from_secs(10)).form(&form).send() {
         Ok(resp) => {
             let status = resp.status();
             let body = resp.text().unwrap_or_default();
@@ -70,14 +71,19 @@ fn unix_now() -> u64 {
 
 impl LastFm {
     pub fn spawn(player: Player, cfg: LastFmCfg) -> Arc<LastFm> {
-        let lf = Arc::new(LastFm { cfg: Mutex::new(cfg) });
+        let lf = Arc::new(LastFm { cfg: Mutex::new(cfg), wake: Condvar::new() });
         let me = lf.clone();
         let _ = thread::Builder::new().name("lastfm".into()).spawn(move || me.run(player));
         lf
     }
 
+    pub fn set_enabled(&self, on: bool) {
+        self.cfg.lock().unwrap_or_else(|e| e.into_inner()).enabled = on;
+        self.wake.notify_all();
+    }
+
     fn run(&self, player: Player) {
-        let Ok(http) = Client::builder().connect_timeout(Duration::from_secs(5)).timeout(Duration::from_secs(10)).build() else { return };
+        let http = yamusic_core::api::shared_http();
         let mut last_id: Option<String> = None;
         let mut started_at: u64 = 0;
         let mut played_secs: f32 = 0.0;
@@ -85,11 +91,13 @@ impl LastFm {
         let mut scrobbled = false;
 
         loop {
-            let cfg = self.cfg.lock().unwrap_or_else(|e| e.into_inner()).clone();
-            if !cfg.ready() {
-                thread::sleep(Duration::from_secs(2));
-                continue;
-            }
+            let cfg = {
+                let mut g = self.cfg.lock().unwrap_or_else(|e| e.into_inner());
+                while !g.ready() {
+                    g = self.wake.wait(g).unwrap_or_else(|e| e.into_inner());
+                }
+                g.clone()
+            };
             let s = player.state();
             if let Some(t) = s.track.as_ref() {
                 if !t.is_nonmusic() && !t.title.is_empty() && !t.artists.is_empty() {

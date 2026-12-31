@@ -186,6 +186,27 @@ fn after_dpi_change() {
     }
 }
 
+/// Глубокая очистка кэшей при скрытии или сворачивании окна (macOS / Linux / Windows).
+pub(super) fn release_hidden_memory() {
+    with_ctx(|c| {
+        c.images.trim();
+        let ui = c.ui();
+        let app = ui.global::<App>();
+        if !app.get_fullscreen() {
+            app.set_cover_big(Image::default());
+        }
+        let mut st = c.st.borrow_mut();
+        st.menu.image = None;
+        st.wave.cutout_raw = None;
+        st.wave.blob_src = None;
+        if let Some(net) = st.net.as_ref() {
+            net.trim_cache(6);
+        }
+    });
+    super::classic::clear_blur_cache();
+    sys::release_memory();
+}
+
 pub(super) fn quit() {
     platform::cleanup_tray();
     let _ = slint::quit_event_loop();
@@ -675,12 +696,12 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                             sys::raise(ui.window());
                         } else {
                             ui.window().set_minimized(true);
+                            release_hidden_memory();
                         }
                         #[cfg(any(target_os = "linux", target_os = "macos"))]
                         {
                             sys::hide(ui.window());
-                            with_ctx(|c| c.images.trim());
-                            with_ctx(|c| { c.images.trim(); if !c.ui().global::<App>().get_fullscreen() { c.ui().global::<App>().set_cover_big(Image::default()); } }); sys::trim_memory();
+                            release_hidden_memory();
                             platform::tray::refresh();
                         }
                     }
@@ -773,10 +794,11 @@ struct SleepTimer {
     deadline: Option<std::time::Instant>,
     track_id: Option<String>,
     last_mins: u64,
+    fade_saved_vol: Option<f32>,
 }
 
 thread_local! {
-    static SLEEP: RefCell<SleepTimer> = const { RefCell::new(SleepTimer { mode: SleepMode::Off, deadline: None, track_id: None, last_mins: 0 }) };
+    static SLEEP: RefCell<SleepTimer> = const { RefCell::new(SleepTimer { mode: SleepMode::Off, deadline: None, track_id: None, last_mins: 0, fade_saved_vol: None }) };
 }
 
 pub(super) fn cycle_sleep_timer(player: &Player) -> String {
@@ -793,6 +815,9 @@ pub(super) fn cycle_sleep_timer(player: &Player) -> String {
             SleepMode::Off => {
                 st.deadline = None;
                 st.track_id = None;
+                if let Some(v) = st.fade_saved_vol.take() {
+                    player.send(Cmd::Volume(v));
+                }
                 String::new()
             }
             SleepMode::Minutes(m) => {
@@ -817,11 +842,14 @@ fn tick_sleep_timer() {
     }
     let mut fired = false;
     let mut label = None;
-    let cur_track = if mode == SleepMode::EndOfTrack {
-        CTX.with(|c| c.borrow().as_ref().and_then(|c| c.player.state().track.map(|t| t.id)))
-    } else {
-        None
-    };
+    let mut fade_target: Option<f32> = None;
+    let mut restore_vol: Option<f32> = None;
+    let (cur_track, cur_vol) = CTX.with(|c| {
+        c.borrow().as_ref().map_or((None, 0.6), |c| {
+            let s = c.player.state();
+            (s.track.map(|t| t.id), s.volume)
+        })
+    });
     SLEEP.with(|cell| {
         let mut st = cell.borrow_mut();
         match st.mode {
@@ -833,10 +861,16 @@ fn tick_sleep_timer() {
                         st.mode = SleepMode::Off;
                         st.deadline = None;
                         st.last_mins = 0;
+                        restore_vol = st.fade_saved_vol.take();
                         fired = true;
                         label = Some(String::new());
                     } else {
-                        let rem = dl.duration_since(now).as_secs();
+                        let rem_f = dl.duration_since(now).as_secs_f32();
+                        if rem_f <= 15.0 {
+                            let base = *st.fade_saved_vol.get_or_insert(cur_vol);
+                            fade_target = Some((base * (rem_f / 15.0)).clamp(0.0, base));
+                        }
+                        let rem = rem_f.ceil() as u64;
                         let mins = (rem + 59) / 60;
                         if mins != st.last_mins {
                             st.last_mins = mins;
@@ -855,6 +889,9 @@ fn tick_sleep_timer() {
             }
         }
     });
+    if let Some(v) = fade_target {
+        with_ctx(|c| c.player.send(Cmd::Volume(v)));
+    }
     if let Some(l) = label {
         with_ctx(|c| {
             let ui = c.ui();
@@ -865,6 +902,9 @@ fn tick_sleep_timer() {
             if fired {
                 if c.player.state().playing {
                     c.player.send(Cmd::PlayPause);
+                }
+                if let Some(v) = restore_vol {
+                    c.player.send(Cmd::Volume(v));
                 }
                 c.toast("Таймер сна: воспроизведение остановлено");
             }
@@ -1043,8 +1083,7 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                 if let Some(ui) = weak.upgrade() {
                     if sys::created(ui.window()) {
                         sys::hide(ui.window());
-                        with_ctx(|c| c.images.trim());
-                        with_ctx(|c| { c.images.trim(); if !c.ui().global::<App>().get_fullscreen() { c.ui().global::<App>().set_cover_big(Image::default()); } }); sys::trim_memory();
+                        release_hidden_memory();
                         #[cfg(any(target_os = "linux", target_os = "macos"))]
                         platform::tray::refresh();
                         return;
@@ -1174,12 +1213,32 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
     // пока открыт полноэкранный текст и играет музыка (0 пробуждений в фоне и на паузе).
     let lyric_tick_ctl = Timer::default();
     let tick = Timer::default();
+    let idle_div = Cell::new(0u8);
     tick.start(TimerMode::Repeated, Duration::from_millis(250), move || {
+        let mut did_work = false;
         with_ctx(|c| {
-            c.sync_player();
             let ui = c.ui();
             let app = ui.global::<App>();
+            let active_ui = sys::is_shown(ui.window())
+                && !ui.window().is_minimized()
+                && (app.get_playing() || c.st.borrow().station_remote.is_some());
+            // В фоне или на паузе достаточно 1 Гц (push-события плеера всё равно приходят мгновенно через notifier).
+            if !active_ui {
+                let n = idle_div.get().wrapping_add(1);
+                idle_div.set(n);
+                if n % 4 != 0 {
+                    if lyric_tick_ctl.running() {
+                        lyric_tick_ctl.stop();
+                    }
+                    return;
+                }
+            } else {
+                idle_div.set(0);
+            }
+            did_work = true;
+            c.sync_player();
             let need_lyrics = sys::is_shown(ui.window())
+                && !ui.window().is_minimized()
                 && app.get_fullscreen()
                 && app.get_fs_mode() == 2
                 && app.get_playing();
@@ -1188,7 +1247,7 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                     with_ctx(|c| {
                         let ui = c.ui();
                         let app = ui.global::<App>();
-                        if sys::is_shown(ui.window()) && app.get_fullscreen() && app.get_fs_mode() == 2 && app.get_playing() {
+                        if sys::is_shown(ui.window()) && !ui.window().is_minimized() && app.get_fullscreen() && app.get_fs_mode() == 2 && app.get_playing() {
                             c.update_lyric_current(c.player.state().position);
                         }
                     })
@@ -1197,9 +1256,11 @@ pub(super) fn bind_window(ui: &AppWindow, places: &Rc<Places>, player: &Player) 
                 lyric_tick_ctl.stop();
             }
         });
-        tick_sleep_timer();
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
-        platform::tray::refresh();
+        if did_work {
+            tick_sleep_timer();
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            platform::tray::refresh();
+        }
     });
 
     // «Как в системе» следит за темой Windows и на ходу. На Linux её отдаёт портал через

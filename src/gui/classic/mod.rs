@@ -28,11 +28,15 @@ thread_local! {
 pub(in crate::gui) fn text_width(text: &str, bold: bool) -> f32 {
     FONTS.with(|f| {
         let font = f[bold as usize].get_or_init(|| {
-            let face = skia_safe::FontMgr::new().match_family_style("Segoe UI", skia_safe::FontStyle::new(
+            let mgr = skia_safe::FontMgr::new();
+            let style = skia_safe::FontStyle::new(
                 if bold { skia_safe::font_style::Weight::SEMI_BOLD } else { skia_safe::font_style::Weight::NORMAL },
                 skia_safe::font_style::Width::NORMAL,
                 skia_safe::font_style::Slant::Upright,
-            ))?;
+            );
+            let face = ["YS Text", "SF Pro Text", "Segoe UI", "Inter", "DejaVu Sans", "Liberation Sans"]
+                .into_iter()
+                .find_map(|fam| mgr.match_family_style(fam, style))?;
             Some(skia_safe::Font::from_typeface(face, 14.0))
         });
         match font {
@@ -107,6 +111,10 @@ fn blur(px: &mut Vec<[f32; 3]>, side: usize) {
 
 thread_local! {
     static BLUR_CACHE: std::cell::RefCell<Option<(Image, Image)>> = const { std::cell::RefCell::new(None) };
+}
+
+pub(in crate::gui) fn clear_blur_cache() {
+    BLUR_CACHE.with(|c| *c.borrow_mut() = None);
 }
 
 fn blurred(image: &Image) -> Image {

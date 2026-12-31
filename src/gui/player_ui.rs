@@ -172,6 +172,15 @@ impl Ctx {
             if !rs.title.is_empty() && app.get_title().as_str() != rs.title {
                 app.set_title(rs.title.into());
                 app.set_artists(rs.subtitle.into());
+                if !rs.cover_uri.is_empty() {
+                    let url = yamusic_core::api::pic(&rs.cover_uri, 200);
+                    let weak = self.ui.clone();
+                    self.images.get(&url, 128, move |img| {
+                        if let Some(ui) = weak.upgrade() {
+                            ui.global::<App>().set_cover(img.clone());
+                        }
+                    });
+                }
             }
             return;
         }
@@ -523,7 +532,7 @@ impl Ctx {
         {
             let st = self.st.borrow();
             let prev = &st.playback.queue_ids;
-            if prev.len() == s.upcoming.len() && prev.iter().zip(&s.upcoming).all(|(a, b)| a == &b.id) {
+            if prev.len() == s.upcoming.len() && prev.iter().zip(s.upcoming.iter()).all(|(a, b)| a == &b.id) {
                 return;
             }
         }

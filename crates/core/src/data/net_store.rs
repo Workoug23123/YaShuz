@@ -249,6 +249,19 @@ impl Net {
         self.store.lock().unwrap_or_else(|e| e.into_inner()).remove(key);
     }
 
+    /// Ужать кэш страниц до `keep` самых свежих (вызывается при скрытии окна в трей).
+    pub fn trim_cache(&self, keep: usize) {
+        let mut st = self.store.lock().unwrap_or_else(|e| e.into_inner());
+        while st.len() > keep {
+            let oldest = st.iter().filter(|(_, s)| !s.loading).min_by_key(|(_, s)| s.at).map(|(k, _)| k.clone());
+            match oldest {
+                Some(k) => { st.remove(&k); }
+                None => break,
+            }
+        }
+        st.shrink_to_fit();
+    }
+
     pub fn dislike_saved(&self, track: &Track) {
         self.forget("dislikes");
         // Дизлайк мог относиться к треку, у которого вообще не было лайка.

@@ -162,6 +162,12 @@ impl Images {
     pub fn trim(&self) {
         let mut inner = self.inner.borrow_mut();
         Self::evict(&mut inner, TRIMMED[self.lite.get() as usize]);
+        Self::compact_lru(&mut inner);
+        inner.lru.shrink_to_fit();
+        inner.cache.shrink_to_fit();
+        if inner.waiting.is_empty() {
+            inner.waiting.shrink_to_fit();
+        }
     }
 
     /// Сменился режим работы: в лёгком кэш сразу ужимается до его бюджета.
