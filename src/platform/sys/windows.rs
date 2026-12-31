@@ -558,7 +558,14 @@ pub fn paste_text() -> Option<String> {
     use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
     const CF_UNICODETEXT: u32 = 13;
     unsafe {
-        if OpenClipboard(null_mut()) == 0 {
+        let opened = (0..5).any(|_| {
+            let ok = OpenClipboard(null_mut()) != 0;
+            if !ok {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            ok
+        });
+        if !opened {
             return None;
         }
         let mut out = None;

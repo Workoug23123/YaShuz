@@ -807,7 +807,8 @@ impl Ctx {
                     if !valid {
                         self.toast("Сначала скопируйте адрес хоста вида 192.168.x.x:28915");
                     } else {
-                        yamusic_core::api::sync_room::start_guest(addr.to_string(), self.player.clone());
+                        let api = self.st.borrow().net.as_ref().map(|n| n.api.clone());
+                        yamusic_core::api::sync_room::start_guest(addr.to_string(), self.player.clone(), api);
                         app.set_lan_sync_guest(true);
                         self.toast(format!("Подключено к LAN-хосту: {addr}"));
                     }

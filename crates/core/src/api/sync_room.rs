@@ -12,7 +12,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::config::log;
-use crate::player::{Cmd, Player};
+use crate::api::Api;
+use crate::player::{After, Cmd, ListKind, Player, Source};
 
 pub const DEFAULT_PORT: u16 = 28915;
 
@@ -134,8 +135,9 @@ pub fn stop_guest() {
     GUEST_GEN.fetch_add(1, Ordering::Relaxed);
 }
 
-/// Подключиться к хосту `host_addr` (например `192.168.1.42:28915`) и синхронизировать воспроизведение.
-pub fn start_guest(host_addr: String, player: Player) {
+/// Подключиться к хосту `host_addr` (например `192.168.1.42:28915`) и синхронизировать воспроизведение
+/// (включая автоматическое переключение трека при смене трека на хосте).
+pub fn start_guest(host_addr: String, player: Player, api: Option<Api>) {
     let gen = GUEST_GEN.fetch_add(1, Ordering::Relaxed) + 1;
     GUEST_ON.store(true, Ordering::Relaxed);
     let url = if host_addr.starts_with("http://") {
@@ -147,6 +149,7 @@ pub fn start_guest(host_addr: String, player: Player) {
         .name("lan-sync-guest".into())
         .spawn(move || {
             let http = super::shared_http();
+            let mut last_requested_id = String::new();
             while GUEST_ON.load(Ordering::Relaxed) && GUEST_GEN.load(Ordering::Relaxed) == gen {
                 let t0 = Instant::now();
                 if let Ok(resp) = http.get(&url).timeout(Duration::from_secs(2)).send() {
@@ -155,9 +158,30 @@ pub fn start_guest(host_addr: String, player: Player) {
                         let offset = OFFSET_MS.load(Ordering::Relaxed) as f32 / 1000.0;
                         let target_pos = (snap.position + if snap.playing { rtt_half } else { 0.0 } + offset).max(0.0);
                         let local = player.state();
-                        if !snap.track_id.is_empty()
-                            && local.track.as_ref().map(|t| t.id.as_str()) == Some(snap.track_id.as_str())
-                        {
+                        let same_track = !snap.track_id.is_empty()
+                            && local.track.as_ref().map(|t| t.id.as_str()) == Some(snap.track_id.as_str());
+                        if !snap.track_id.is_empty() && !same_track && last_requested_id != snap.track_id {
+                            if let Some(ref api) = api {
+                                last_requested_id = snap.track_id.clone();
+                                if let Ok(tracks) = api.tracks(&[snap.track_id.clone()]) {
+                                    if let Some(track) = tracks.into_iter().next() {
+                                        player.send(Cmd::PlayList {
+                                            source: Source::List {
+                                                kind: ListKind::Tracks,
+                                                id: "lan-sync".into(),
+                                                title: "Слушать вместе (LAN)".into(),
+                                            },
+                                            tracks: vec![track],
+                                            start: 0,
+                                            after: After::Loop,
+                                        });
+                                        if !snap.playing {
+                                            player.send(Cmd::PlayPause);
+                                        }
+                                    }
+                                }
+                            }
+                        } else if same_track && !local.loading {
                             if snap.playing != local.playing {
                                 player.send(Cmd::PlayPause);
                             }
