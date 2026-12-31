@@ -706,7 +706,7 @@ impl Backend {
             #[cfg(skia_wgpu_vulkan)]
             Self::Vulkan { .. } => unsafe { vulkan::make_vulkan_context(device, queue) },
         }?;
-        ctx.set_resource_cache_limit(24 * 1024 * 1024);
+        ctx.set_resource_cache_limit(16 * 1024 * 1024);
         Some(ctx)
     }
 

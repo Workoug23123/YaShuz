@@ -285,6 +285,7 @@ impl Ctx {
             Page::List => {
                 st.list.shown = None;
                 st.list.view.clear();
+                st.list.view.shrink_to_fit();
                 drop(st);
                 self.tracks.set_vec(Vec::new());
                 app.set_list_disks(ModelRc::default());
@@ -293,6 +294,8 @@ impl Ctx {
             }
             Page::Artist => {
                 st.artist.shown = None;
+                st.artist.tracks.clear();
+                st.artist.tracks.shrink_to_fit();
                 drop(st);
                 app.set_ar_cover(Image::default());
                 app.set_ar_popular(ModelRc::default());
@@ -303,6 +306,8 @@ impl Ctx {
             Page::Search => {
                 st.search.shown = None;
                 st.search.results_shown = None;
+                st.search.results.clear();
+                st.search.results.shrink_to_fit();
                 drop(st);
                 for f in [App::set_search_mixes, App::set_search_missed, App::set_search_newpl, App::set_search_history, App::set_sr_artists, App::set_sr_albums, App::set_sr_playlists] {
                     f(&app, ModelRc::default());
@@ -342,6 +347,7 @@ impl Ctx {
                 st.browse.cards.remove("label-artists");
                 st.browse.cards.remove("grid");
                 st.browse.grid.clear();
+                st.browse.grid.shrink_to_fit();
                 drop(st);
                 app.set_grid_cards(ModelRc::default());
                 app.set_grid_label_releases(ModelRc::default());

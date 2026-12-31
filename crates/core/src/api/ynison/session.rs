@@ -185,7 +185,7 @@ enum Leave {
     Open,
     WaitPong(Instant),
     SendPause,
-    WaitPause(Instant),
+    WaitPause(Instant, u64),
 }
 
 const CLAIM_TIMEOUT: Duration = Duration::from_secs(5);
@@ -205,6 +205,8 @@ struct Worker {
     queue_version: Option<u64>,
     /// Отправленная, но ещё не подтверждённая сервером очередь.
     inflight_queue: Option<(u64, Now)>,
+    /// Отправленный, но ещё не подтверждённый сервером статус воспроизведения (#399).
+    inflight_status: Option<(u64, Playback)>,
     /// Отправленный захват активности, пока сервер его ещё не отразил в ответе.
     claiming: Option<(u64, Instant)>,
     started: u64,
@@ -229,6 +231,7 @@ impl Worker {
             floor: 0,
             queue_version: None,
             inflight_queue: None,
+            inflight_status: None,
             claiming: None,
         }
     }
@@ -320,6 +323,11 @@ impl Worker {
                 self.inflight_queue = None;
             }
         }
+        if let Some((ver, _)) = &self.inflight_status {
+            if status["device_id"] == self.device && num(&status["version"]) == Some(*ver) {
+                self.inflight_status = None;
+            }
+        }
         // После задержки без сети сверяем время по серверным часам, а не по локальным.
         let server_now = num(&state["timestamp_ms"]).unwrap_or_default();
         let origin = if server_now > 0 {
@@ -331,7 +339,8 @@ impl Worker {
             foreign(v, &self.device)
                 && num(&v["timestamp_ms"]).is_some_and(|t| t > origin && (server_now == 0 || t <= server_now))
         };
-        if initial && self.retried && (newer(status) || newer(queue)) {
+        // #397: проверяем и на первой медленной попытке подключения, а не только при self.retried.
+        if initial && (newer(status) || newer(queue)) {
             return Ok(false);
         }
         let active = state["active_device_id_optional"].as_str().unwrap_or_default();
@@ -353,6 +362,7 @@ impl Worker {
                     self.pending.queue = None;
                     self.pending.status = None;
                     self.inflight_queue = None;
+                    self.inflight_status = None;
                 }
                 Event::Volume(v) => {
                     self.volume = v;
@@ -380,14 +390,14 @@ impl Worker {
         result
     }
 
-    /// Возвращает true, если отправили позицию и можно ждать подтверждения.
-    fn send_pending(&mut self, ws: &mut Socket, reclaim: &mut bool) -> Res<bool> {
-        let mut sent_player = false;
+    /// Возвращает точную версию отправленного статуса плеера (для WaitPause #398).
+    fn send_pending(&mut self, ws: &mut Socket, reclaim: &mut bool) -> Res<Option<u64>> {
+        let mut sent_player = None;
         let claim = self.queue_version.is_none() && self.inflight_queue.is_none();
-        if self.pending.status.is_some() {
+        if let Some(pb) = self.pending.status {
             let ts = self.next_ts();
             if let Some(mut msg) = self.pending.player_request(&self.device, ts, claim) {
-                let playing = self.pending.status.is_some_and(|s| !s.paused);
+                let playing = !pb.paused;
                 let mut claimed = claim && playing;
                 if *reclaim && playing {
                     msg["activity_interception_type"] = json!("INTERCEPT_IF_NO_ONE_ACTIVE");
@@ -395,14 +405,18 @@ impl Worker {
                     claimed = true;
                 }
                 send_json(ws, msg)?;
-                if let Some(now) = self.pending.queue.take() {
+                if let Some(mut now) = self.pending.queue.take() {
+                    now.playback = pb;
                     self.inflight_queue = Some((ts, now));
+                } else if let Some((_, ref mut now)) = self.inflight_queue {
+                    now.playback = pb;
                 }
+                self.inflight_status = Some((ts, pb));
                 self.pending.status = None;
                 if claimed {
                     self.claiming = Some((ts, Instant::now()));
                 }
-                sent_player = true;
+                sent_player = Some(ts);
             }
         }
         if let Some(volume) = self.pending.volume {
@@ -432,14 +446,30 @@ impl Worker {
     }
 
     fn exchange(&mut self, ws: &mut Socket, state: &Value) -> Res<()> {
-        if let Some((ver, now)) = self.inflight_queue.take() {
+        let latest_pb = self.inflight_status.take().and_then(|(ver, pb)| {
+            let sv = &state["player_state"]["status"]["version"];
+            if sv["device_id"] == self.device && num(&sv["version"]) == Some(ver) {
+                None
+            } else {
+                Some(pb)
+            }
+        });
+        if let Some((ver, mut now)) = self.inflight_queue.take() {
             let qv = &state["player_state"]["player_queue"]["version"];
             if qv["device_id"] == self.device && num(&qv["version"]) == Some(ver) {
                 self.queue_version = Some(ver);
+                if let Some(pb) = latest_pb {
+                    self.pending.status.get_or_insert(pb);
+                }
             } else if self.pending.queue.is_none() {
+                if let Some(pb) = latest_pb {
+                    now.playback = pb;
+                }
                 self.pending.status.get_or_insert(now.playback);
                 self.pending.queue = Some(now);
             }
+        } else if let Some(pb) = latest_pb {
+            self.pending.status.get_or_insert(pb);
         }
         if self.queue_version.is_some_and(|sent| !self.can_resume(state, sent)) {
             return Ok(());
@@ -467,14 +497,14 @@ impl Worker {
                     }
                     let sent = self.send_pending(ws, &mut reclaim)?;
                     if self.pending.done.is_some() {
-                        if !sent {
+                        let Some(ver) = sent else {
                             return Ok(());
-                        }
-                        leave = Leave::WaitPause(Instant::now());
+                        };
+                        leave = Leave::WaitPause(Instant::now(), ver);
                     }
                 }
                 Leave::WaitPong(at) if at.elapsed() >= Duration::from_secs(1) => return Ok(()),
-                Leave::WaitPause(at) if at.elapsed() >= Duration::from_secs(2) => return Ok(()),
+                Leave::WaitPause(at, _) if at.elapsed() >= Duration::from_secs(2) => return Ok(()),
                 _ => {}
             }
             if last_read.elapsed() >= Duration::from_secs(60) {
@@ -496,8 +526,10 @@ impl Worker {
                         return Ok(());
                     }
                     let v = &state["player_state"]["status"]["version"];
-                    if matches!(leave, Leave::WaitPause(_)) && v["device_id"] == self.device && num(&v["version"]) == Some(self.sent) {
-                        return Ok(());
+                    if let Leave::WaitPause(_, ver) = leave {
+                        if v["device_id"] == self.device && num(&v["version"]) == Some(ver) {
+                            return Ok(());
+                        }
                     }
                 }
                 Message::Pong(data) if matches!(leave, Leave::WaitPong(_)) && data.as_ref() == b"leave" => {

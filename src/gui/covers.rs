@@ -253,7 +253,7 @@ pub(super) struct CoverModel<T> {
 }
 
 /// Сколько строк длинного списка держат обложки.
-const RECENT: usize = 160;
+const RECENT: usize = 80;
 
 /// Строки с обложками в порядке показа.
 #[derive(Default)]

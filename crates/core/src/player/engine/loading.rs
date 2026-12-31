@@ -107,14 +107,18 @@ impl Engine {
         let paused = self.paused;
         if !paused || self.audio.is_some() {
             if !self.ensure_audio() {
-                // Трек уже скачан: оставляем его на паузе, чтобы Play открыл выход заново,
-                // когда тот появится, и качать трек второй раз не пришлось.
+                // Трек уже скачан: оставляем его на паузе с исходной позицией (#400)
+                // и сообщаем Ynison о вынужденной паузе.
+                let resume = self.resume_at.take().filter(|(id, _)| *id == t.id).map(|(_, pos)| pos);
+                let pos = resume.or_else(|| self.progress_of(&t)).unwrap_or(0.0).max(0.0);
                 self.current_buf = Some(buf);
                 self.loaded = true;
-                self.held_pos = Some(0.0);
+                self.held_pos = Some(pos);
                 self.paused = true;
                 self.sh().format = format;
                 self.sh().loading = false;
+                self.ynison.remote_load.take();
+                self.publish_status();
                 self.error(NO_OUTPUT);
                 return;
             }
