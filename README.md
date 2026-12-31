@@ -1,5 +1,9 @@
 <div align="center">
-  <img src="docs/banner.svg" width="100%" alt="YaShuz — Нативный клиент Яндекс Музыки на Rust" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/banner-light.svg" />
+    <img src="docs/banner-dark.svg" width="100%" alt="YaShuz — Нативный клиент Яндекс Музыки на Rust" />
+  </picture>
   <br /><br />
   <p>
     <a href="https://github.com/Workoug23123/YaShuz/releases/latest"><img src="https://img.shields.io/github/v/release/Workoug23123/YaShuz?style=flat&color=2563EB&label=release" alt="Release" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/releases"><img src="https://img.shields.io/github/downloads/Workoug23123/YaShuz/total?style=flat&color=10B981&label=downloads" alt="Downloads" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/stargazers"><img src="https://img.shields.io/github/stars/Workoug23123/YaShuz?style=flat&color=F59E0B&label=%E2%98%85%20stars" alt="Stars" height="22"></a>&#32;<img src="https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-111827?style=flat" alt="OS" height="22">&#32;<img src="https://img.shields.io/badge/Rust%20%2B%20Slint%20%2B%20Skia-F97316?style=flat" alt="Rust + Slint + Skia" height="22">&#32;<a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-6B7280?style=flat" alt="GPL-3.0" height="22"></a>
@@ -19,6 +23,7 @@
 
 Музыкальный плеер в фоне не должен съедать полгигабайта оперативной памяти, крутить кулеры и запускаться по пять секунд. **YaShuz** написан на Rust с нативным GPU-рендерингом (Slint + Skia), весит около 10–13 МБ, открывается за долю секунды и аккуратно отдаёт память системе, когда вы сворачиваете окно.
 
+> [!NOTE]
 > Неофициальный клиент Яндекс Музыки с открытым исходным кодом. Не связан с ООО «Яндекс». Для прослушивания нужна действующая подписка Яндекс Плюс.
 
 ---
@@ -35,11 +40,12 @@
 | **Linux** (Ubuntu / Debian) | `yashuz_*_amd64.deb` | `sudo apt install ./yashuz_*_amd64.deb` |
 | **Linux** (Fedora / openSUSE) | `yashuz-*.x86_64.rpm` | `sudo dnf install ./yashuz-*.x86_64.rpm` |
 
-**macOS в одну команду** (сам определит Apple Silicon или Intel, поставит последнюю версию и снимет карантин Gatekeeper):
-```bash
-curl -fsSL https://raw.githubusercontent.com/Workoug23123/YaShuz/main/tools/install-macos.sh | sh
-```
-Для пользователей Homebrew также есть Cask-манифест: [`Casks/yashuz.rb`](Casks/yashuz.rb).
+> [!TIP]
+> **Установка и обновление на macOS одной командой** (автоматически определяет Apple Silicon / Intel и снимает карантин Gatekeeper):
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/Workoug23123/YaShuz/main/tools/install-macos.sh | sh
+> ```
+> Для Homebrew также доступен Cask-манифест: [`Casks/yashuz.rb`](Casks/yashuz.rb).
 
 ---
 

@@ -25,7 +25,7 @@
   <rect width="1200" height="240" rx="20" fill="url(#glow2)"/>
   <rect x="1" y="1" width="1198" height="238" rx="19" stroke="#ffffff" stroke-opacity="0.1"/>
 
-  <!-- Warm gradient equalizer wave on the right -->
+  <!-- Warm gradient equalizer wave -->
   <g transform="translate(864, 54)" opacity="0.9">
     <rect x="0" y="54" width="12" height="76" rx="6" fill="url(#accent)" opacity="0.42"/>
     <rect x="24" y="28" width="12" height="102" rx="6" fill="url(#accent)" opacity="0.68"/>
