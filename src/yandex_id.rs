@@ -43,14 +43,35 @@ pub fn cached() -> Option<Svgs> {
 }
 
 /// Скачать код Яндекс ID и собрать иконки. Долго: звать из фонового потока.
+fn trusted_yandex_asset(url: &str) -> bool {
+    let Ok(u) = reqwest::Url::parse(url) else { return false };
+    if u.scheme() != "https" || !u.username().is_empty() || u.password().is_some() {
+        return false;
+    }
+    let Some(host) = u.host_str().map(str::to_ascii_lowercase) else { return false };
+    ["yandex.ru", "yandex.net", "yastatic.net"]
+        .iter()
+        .any(|d| host == *d || host.ends_with(&format!(".{d}")))
+}
+
 pub fn download() -> Result<Svgs, String> {
+    const MAX_ASSET_BYTES: u64 = 8 * 1024 * 1024;
     let http = yamusic_core::api::shared_http();
     let get = |url: &str| -> Result<String, String> {
+        if !trusted_yandex_asset(url) {
+            return Err(format!("недоверенный адрес ресурса: {url}"));
+        }
         let r = http.get(url).timeout(Duration::from_secs(20)).send().map_err(|e| format!("{url}: {}", yamusic_core::config::chain(&e)))?;
         if !r.status().is_success() {
             return Err(format!("{url}: HTTP {}", r.status()));
         }
-        r.text().map_err(|e| format!("{url}: {}", yamusic_core::config::chain(&e)))
+        use std::io::Read as _;
+        let mut buf = Vec::new();
+        r.take(MAX_ASSET_BYTES + 1).read_to_end(&mut buf).map_err(|e| format!("{url}: {e}"))?;
+        if buf.len() as u64 > MAX_ASSET_BYTES {
+            return Err(format!("{url}: ответ слишком большой"));
+        }
+        String::from_utf8(buf).map_err(|e| format!("{url}: {e}"))
     };
 
     let page = get(PAGE)?;
@@ -148,6 +169,9 @@ fn svg_around(src: &str, mark: &str) -> Option<String> {
 /// она перед вызовом стоит после `):`, а у дочернего элемента перед ним `children:`.
 fn to_svg(el: &str, vars: &HashMap<String, String>) -> Option<String> {
     let view_box = between(el, "viewBox:\"", "\"")?;
+    if view_box.contains(['<', '>', '"']) {
+        return None;
+    }
     let root_fill = if el[..el.find("children")?].contains("fill:\"none\"") { " fill=\"none\"" } else { "" };
     let mut body = String::new();
     let mut rest = el;
@@ -169,7 +193,8 @@ fn to_svg(el: &str, vars: &HashMap<String, String>) -> Option<String> {
         for (key, value) in props_of(props) {
             let value = resolve(&value, vars);
             let value = if value == "currentColor" { "#000".to_string() } else { value };
-            body.push_str(&format!(" {}=\"{}\"", kebab(key), value.replace('"', "")));
+            let clean = value.replace(['"', '<', '>'], "");
+            body.push_str(&format!(" {}=\"{}\"", kebab(key), clean));
         }
         body.push_str("/>");
     }

@@ -33,8 +33,10 @@ fn post(form: &[(&str, &str)], path: &str) -> Result<Value, String> {
         .form(form)
         .send()
         .map_err(|e| format!("сеть: {}", crate::config::chain(&e)))?;
-    let text = resp.text().map_err(|e| format!("сеть: {}", crate::config::chain(&e)))?;
-    serde_json::from_str(&text).map_err(|_| format!("ответ OAuth: {}", text.chars().take(200).collect::<String>()))
+    use std::io::Read as _;
+    let mut buf = Vec::new();
+    resp.take(64 * 1024).read_to_end(&mut buf).map_err(|e| format!("сеть: {e}"))?;
+    serde_json::from_slice(&buf).map_err(|_| "некорректный JSON в ответе OAuth".into())
 }
 
 /// Постоянный id устройства: Яндекс показывает его в списке устройств аккаунта.
@@ -46,10 +48,18 @@ pub fn device_id() -> String {
             return id;
         }
     }
-    let seed = format!("{:?}{}{}", std::time::SystemTime::now(), std::process::id(), crate::config::dir().display());
+    let stack_anchor = 0u8;
+    let seed = format!(
+        "{:?}{:?}{:p}{}{}",
+        std::time::SystemTime::now(),
+        std::time::Instant::now(),
+        &stack_anchor,
+        std::process::id(),
+        crate::config::dir().display()
+    );
     let id: String = {
-        use md5::{Digest, Md5};
-        Md5::digest(seed.as_bytes()).iter().map(|x| format!("{x:02x}")).collect()
+        use sha2::{Digest, Sha256};
+        Sha256::digest(seed.as_bytes())[..16].iter().map(|x| format!("{x:02x}")).collect()
     };
     let _ = std::fs::create_dir_all(crate::config::dir());
     let _ = crate::config::write_private(&path, id.as_bytes());

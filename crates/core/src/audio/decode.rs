@@ -90,11 +90,13 @@ impl Decoded {
             let t = base.calc_time(n);
             Duration::from_secs(t.seconds) + Duration::from_secs_f64(t.frac)
         });
+        let is_flac = track.codec_params.codec == symphonia::core::codecs::CODEC_TYPE_FLAC;
+        // Для FLAC включаем проверку CRC фреймов, чтобы битый пакет не прострелил шумом в наушники.
+        let dec_opts = DecoderOptions { verify: is_flac, ..Default::default() };
         let decoder = symphonia::default::get_codecs()
-            .make(&track.codec_params, &DecoderOptions::default())
+            .make(&track.codec_params, &dec_opts)
             .map_err(|e| format!("кодек: {e}"))?;
         let bits_per_sample = track.codec_params.bits_per_sample;
-        let is_flac = track.codec_params.codec == symphonia::core::codecs::CODEC_TYPE_FLAC;
         let track = track.id;
         // Заготовка до первого пакета: у SampleBuffer каналов не может быть ноль.
         let spec = SignalSpec::new(44100, Channels::FRONT_LEFT | Channels::FRONT_RIGHT);
@@ -180,6 +182,9 @@ impl Decoded {
             }
             match self.decoder.decode(&packet) {
                 Ok(decoded) => {
+                    if decoded.frames() == 0 {
+                        continue;
+                    }
                     self.spec = *decoded.spec();
                     if self.buffer.capacity() < decoded.capacity() * self.spec.channels.count() {
                         self.buffer = SampleBuffer::new(decoded.capacity() as u64, self.spec);

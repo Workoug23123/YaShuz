@@ -12,7 +12,16 @@ use std::time::Duration;
 pub fn file_name_max(s: &str, max: usize) -> String {
     let mut out: String = s
         .chars()
-        .map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { '_' } else { c })
+        .map(|c| {
+            if "\\/:*?\"<>|".contains(c)
+                || c.is_control()
+                || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+            {
+                '_'
+            } else {
+                c
+            }
+        })
         .collect();
     if out.chars().count() > max {
         out = out.chars().take(max).collect();
