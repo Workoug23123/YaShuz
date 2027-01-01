@@ -345,11 +345,11 @@ impl Worker {
             foreign(v, &self.device)
                 && num(&v["timestamp_ms"]).is_some_and(|t| t > origin && (server_now == 0 || t <= server_now))
         };
-        // Проверяем на первой попытке, только если подключение затянулось (>= 3 с) или было повторным.
-        // В первом ответе timestamp_ms может быть временем старого состояния, из-за чего на быстром
-        // подключении чужой статус ложно отменял Play (#2).
+        // Проверяем на первой попытке, только если подключение затянулось (>= 3 с) или было повторным,
+        // и при этом server_now не устарел (>15 с позади локальных часов — старое состояние сервера, #2).
+        let stale_server_clock = server_now > 0 && now_ms().saturating_sub(server_now) > 15_000;
         let slow = self.retried || self.started_at.elapsed() >= SLOW_CONNECT;
-        if initial && slow && (newer(status) || newer(queue)) {
+        if initial && slow && !stale_server_clock && (newer(status) || newer(queue)) {
             log("ynison: пока подключались, играть начало другое устройство, пауза");
             return Ok(false);
         }
@@ -357,7 +357,12 @@ impl Worker {
         let mut waiting_claim = false;
         if let Some((claim_ts, at)) = self.claiming {
             let confirmed = |v: &Value| v["device_id"] == self.device && num(&v["version"]).is_some_and(|n| n >= claim_ts);
-            if active == self.device || confirmed(status) || confirmed(queue) || at.elapsed() >= CLAIM_TIMEOUT {
+            // Не снимаем claiming, пока active_device_id_optional всё ещё указывает на другое устройство,
+            // даже если наша версия status/queue уже вернулась — иначе observe() ложно отдаст Event::Lost (#2).
+            if active == self.device
+                || (active.is_empty() && (confirmed(status) || confirmed(queue)))
+                || at.elapsed() >= CLAIM_TIMEOUT
+            {
                 self.claiming = None;
             } else {
                 waiting_claim = true;

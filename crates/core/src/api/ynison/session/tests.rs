@@ -247,6 +247,22 @@ fn slow_first_connection_yields_to_a_newer_phone_action() {
 }
 
 #[test]
+fn claiming_waits_until_active_device_switches() {
+    let server_now = now_ms();
+    let (_session, updates, events) = Session::channel();
+    let mut worker = Worker::new("pc".into(), events, updates, 0.5, 50);
+    worker.claiming = Some((server_now, Instant::now()));
+    // Наша версия очереди уже вернулась, но active_device_id_optional ещё указывает на телефон.
+    let intermediate = json!({
+        "timestamp_ms": server_now,
+        "active_device_id_optional": "phone",
+        "player_state": { "player_queue": { "version": version("pc", server_now) } }
+    });
+    assert!(worker.receive(&intermediate, false).unwrap());
+    assert!(worker.claiming.is_some());
+}
+
+#[test]
 fn unconfirmed_queue_is_resent_after_reconnect() {
     let server = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let addr = server.local_addr().unwrap();

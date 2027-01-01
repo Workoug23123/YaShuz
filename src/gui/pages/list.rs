@@ -573,6 +573,22 @@ impl Ctx {
         });
     }
 
+    fn list_move_track(self: &Rc<Self>, from: usize, to: usize) {
+        if from == to || self.st.borrow().list.sort_mode != 0 {
+            return;
+        }
+        let Some((uid, kind, _)) = self.own_playlist() else { return };
+        let Some(net) = self.st.borrow().net.clone() else { return };
+        let Some(t) = self.view_track(from) else { return };
+        let to_idx = self.st.borrow().list.view.get(to).copied().unwrap_or(to);
+        std::thread::spawn(move || {
+            match net.api.move_in_playlist_to(&uid, &kind, &t, to_idx) {
+                Ok(()) => Self::refresh_playlist(&net, &uid, &kind),
+                Err(e) => net.say(format!("Не удалось переместить трек: {e}")),
+            }
+        });
+    }
+
     fn list_remove_track(self: &Rc<Self>, row: usize) {
         let Some(at) = self.st.borrow().list.view.get(row).copied() else { return };
         let Some(t) = self.list().and_then(|d| match &*d {
@@ -666,6 +682,7 @@ pub(super) fn bind(app: &App) {
     app.on_list_change_cover(|| with_ctx(|c| c.list_change_cover()));
     app.on_list_upload(|| with_ctx(|c| c.list_upload()));
     app.on_list_remove_track(|i| with_ctx(|c| c.list_remove_track(i.max(0) as usize)));
+    app.on_list_move_track(|a, b| with_ctx(|c| c.list_move_track(a.max(0) as usize, b.max(0) as usize)));
     app.on_list_open_artist(|i| {
         with_ctx(|c| {
             let Some(data) = c.list() else { return };

@@ -340,8 +340,8 @@ impl Api {
         .map(|_| ())
     }
 
-    /// Переместить трек в собственном плейлисте (`delta`: -1 выше, +1 ниже, `isize::MIN` в начало).
-    pub fn move_in_playlist(&self, uid: &str, kind: &str, t: &Track, delta: isize) -> Res<()> {
+    /// Переместить трек в собственном плейлисте на точную позицию `to` (или относительный сдвиг `delta`).
+    fn move_playlist_inner(&self, uid: &str, kind: &str, t: &Track, target: Result<usize, isize>) -> Res<()> {
         let v = self.get(&format!("/users/{uid}/playlists/{kind}"), &[])?;
         let revision = v.get("revision").and_then(Value::as_u64).ok_or("нет ревизии плейлиста")?.to_string();
         let len = v.get("tracks").and_then(Value::as_array).map(|a| a.len()).unwrap_or(0);
@@ -349,10 +349,10 @@ impl Api {
             return Ok(());
         }
         let from = playlist_remove_index(&v, t)?;
-        let to = if delta == isize::MIN {
-            0
-        } else {
-            (from as isize + delta).clamp(0, (len - 1) as isize) as usize
+        let to = match target {
+            Ok(idx) => idx.min(len - 1),
+            Err(isize::MIN) => 0,
+            Err(delta) => (from as isize + delta).clamp(0, (len - 1) as isize) as usize,
         };
         if from == to {
             return Ok(());
@@ -371,6 +371,16 @@ impl Api {
                 .form(&[("kind", kind), ("revision", revision.as_str()), ("diff", diff.as_str())]),
         )
         .map(|_| ())
+    }
+
+    /// Переместить трек в собственном плейлисте (`delta`: -1 выше, +1 ниже, `isize::MIN` в начало).
+    pub fn move_in_playlist(&self, uid: &str, kind: &str, t: &Track, delta: isize) -> Res<()> {
+        self.move_playlist_inner(uid, kind, t, Err(delta))
+    }
+
+    /// Переместить трек в собственном плейлисте на конкретный индекс `to` (drag-and-drop).
+    pub fn move_in_playlist_to(&self, uid: &str, kind: &str, t: &Track, to: usize) -> Res<()> {
+        self.move_playlist_inner(uid, kind, t, Ok(to))
     }
 
     /// Индекс и ревизия должны относиться к одному снимку плейлиста.
