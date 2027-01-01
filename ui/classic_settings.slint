@@ -26,12 +26,14 @@ component RadioOption inherits Rectangle {
     height: 32px;
     Rectangle {
         x: 0;
+        y: (parent.height - self.height) / 2;
         width: 20px;
         height: 20px;
         border-radius: 10px;
         border-width: root.selected ? 0px : 1px;
         border-color: Classic.fg.with-alpha(0.8);
         background: root.selected ? Classic.indicator : transparent;
+        animate background { duration: App.motion ? 130ms : 0ms; easing: ease-out; }
         if root.selected: Rectangle {
             width: 10px;
             height: 10px;
@@ -41,7 +43,9 @@ component RadioOption inherits Rectangle {
     }
     label := ClassicLabel {
         x: 28px;
+        height: parent.height;
         text: root.text;
+        vertical-alignment: center;
         font-family: Classic.font;
         font-size: 14px;
         color: Classic.fg;
@@ -49,6 +53,7 @@ component RadioOption inherits Rectangle {
     TouchArea {
         x: 0;
         width: 36px + label.preferred-width;
+        mouse-cursor: MouseCursor.pointer;
         clicked => { root.clicked(); }
     }
 }
@@ -67,6 +72,7 @@ component CheckOption inherits Rectangle {
         border-width: root.checked ? 0px : 1px;
         border-color: Classic.fg.with-alpha(0.8);
         background: root.checked ? Classic.indicator : transparent;
+        animate background { duration: App.motion ? 130ms : 0ms; easing: ease-out; }
         if root.checked: Icon {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
@@ -87,6 +93,7 @@ component CheckOption inherits Rectangle {
     TouchArea {
         x: 0;
         width: 36px + label.preferred-width;
+        mouse-cursor: MouseCursor.pointer;
         clicked => { root.clicked(); }
     }
 }
@@ -99,6 +106,7 @@ component Switch inherits Rectangle {
     height: 32px;
     Rectangle {
         x: 0;
+        y: (parent.height - self.height) / 2;
         width: 40px;
         height: 20px;
         border-radius: 10px;
@@ -117,12 +125,14 @@ component Switch inherits Rectangle {
     }
     ClassicLabel {
         x: 52px;
+        height: parent.height;
+        vertical-alignment: center;
         text: root.on ? T.t("Вкл.") : T.t("Откл.");
         font-family: Classic.font;
         font-size: 14px;
         color: Classic.fg;
     }
-    TouchArea { clicked => { root.clicked(); } }
+    TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { root.clicked(); } }
 }
 
 component SwitchItem inherits VerticalLayout {
@@ -154,7 +164,7 @@ component SecondsSlider inherits Rectangle {
     width: 258px;
     height: 32px;
     property <length> track: 210px;
-    property <float> k: (value - min-value) / (max-value - min-value);
+    property <float> k: clamp((value - min-value) / max(1, max-value - min-value), 0, 1);
     function pick(x: length) {
         let v = round(min-value + clamp((x - 4px) / (track - 8px), 0, 1) * (max-value - min-value));
         if v != root.value {
@@ -182,10 +192,12 @@ component SecondsSlider inherits Rectangle {
         height: 24px;
         border-radius: 4px;
         background: ta.pressed ? (Classic.dark ? #767676 : #cccccc) : ta.has-hover ? Classic.fg : Classic.indicator;
+        animate background { duration: App.motion ? 120ms : 0ms; easing: ease-out; }
     }
     ta := TouchArea {
         x: 0;
         width: track;
+        mouse-cursor: MouseCursor.pointer;
         pointer-event(e) => {
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
                 root.pick(self.mouse-x);

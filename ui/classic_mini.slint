@@ -9,9 +9,10 @@ component CornerButton inherits Rectangle {
     callback clicked;
     width: 48px;
     height: 32px;
-    background: ta.has-hover ? #ffffff1f : transparent;
+    background: ta.pressed ? #ffffff33 : ta.has-hover ? #ffffff1f : transparent;
+    animate background { duration: App.motion ? 120ms : 0ms; easing: ease-out; }
     Icon { size: 12px; source: root.icon; colorize: #ffffff; }
-    ta := TouchArea { clicked => { root.clicked(); } }
+    ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { root.clicked(); } }
 }
 
 export component ClassicMini inherits Rectangle {
@@ -71,7 +72,7 @@ export component ClassicMini inherits Rectangle {
         vertical-alignment: center;
         font-family: Classic.font;
         font-size: 12px;
-        color: #ffffff;
+        color: #ffffffb3;
     }
 
     if wide: PlayerButton {
@@ -101,8 +102,10 @@ export component ClassicMini inherits Rectangle {
         height: 40px;
         border-radius: 20px;
         background: play-ta.has-hover ? #e6e6e6 : #ffffff;
+        transform-scale: play-ta.pressed ? 0.94 : play-ta.has-hover ? 1.05 : 1.0;
+        animate background, transform-scale { duration: App.motion ? 130ms : 0ms; easing: ease-out; }
         Icon { size: 16px; source: App.playing ? CIcons.pause18 : CIcons.play18; colorize: #000000; }
-        play-ta := TouchArea { clicked => { App.play-pause(); } }
+        play-ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { App.play-pause(); } }
     }
     PlayerButton {
         x: root.width / 2 + root.step - 20px;
@@ -137,12 +140,13 @@ export component ClassicMini inherits Rectangle {
             x: 0;
             width: parent.width * root.progress;
             background: Classic.accent;
+            animate width { duration: App.motion ? 200ms : 0ms; easing: linear; }
         }
     }
     seek := TouchArea {
         x: 0;
         y: parent.height - 12px;
-        height: 8px;
+        height: 12px;
         enabled: App.has-track;
         mouse-cursor: MouseCursor.pointer;
         clicked => { App.seek(max(0, min(1, self.mouse-x / self.width)) * App.duration); }

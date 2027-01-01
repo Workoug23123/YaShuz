@@ -567,7 +567,8 @@ export component AppWindow inherits Window {
         }
         toast-text := Label {
             x: 16px + cover-w - (App.toast-has-cover ? 8px : 0px);
-            width: parent.width - self.x - 16px;
+            width: max(0px, parent.width - self.x - 16px);
+            height: parent.height;
             text: parent.kept;
             overflow: elide;
             vertical-alignment: center;
@@ -586,7 +587,7 @@ export component AppWindow inherits Window {
         // Между частями пробел и неразрывный пробел.
         rich := HorizontalLayout {
             x: toast-text.x;
-            width: parent.width - self.x - 16px;
+            width: max(0px, parent.width - self.x - 16px);
             visible: App.toast-link != "";
             alignment: start;
             spacing: 7px;
@@ -655,7 +656,7 @@ export component AppWindow inherits Window {
         drop-shadow-color: #0000003d;
         update-text := Label {
             x: Theme.spacer-size-l;
-            width: changes.x - self.x - Theme.spacer-size-m;
+            width: max(0px, changes.x - self.x - Theme.spacer-size-m);
             text: T.t("Доступна версия ") + App.update-version;
             overflow: elide;
             vertical-alignment: center;
@@ -707,8 +708,8 @@ export component AppWindow inherits Window {
     // Пояснение к «!»: над значком, как всплывающая подсказка оригинала.
     if App.hint-open: Rectangle {
         x: max(8px, min(parent.width - self.width - 8px, App.hint-x - self.width / 2));
-        y: App.hint-y - self.height - 8px;
-        width: hint-label.preferred-width + 24px;
+        y: max(8px, App.hint-y - self.height - 8px);
+        width: min(max(48px, parent.width - 16px), hint-label.preferred-width + 24px);
         height: 32px;
         border-radius: App.classic ? 0px : Theme.radius-size-m;
         border-width: 1px;
@@ -717,7 +718,12 @@ export component AppWindow inherits Window {
         drop-shadow-blur: 8px;
         drop-shadow-color: #0000003d;
         hint-label := Label {
+            x: 12px;
+            width: max(0px, parent.width - 24px);
+            height: parent.height;
             text: App.hint-text;
+            overflow: elide;
+            vertical-alignment: center;
             font-family: App.classic ? Classic.font : "YS Text";
             font-size: App.classic ? 14px : Theme.font-size-label-m;
             font-weight: App.classic ? 400 : 500;
