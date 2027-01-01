@@ -492,7 +492,6 @@ pub(super) fn load_id_icons(ui: &AppWindow) {
         };
         let img = |name: &str| try_img(name).unwrap_or_default();
         icons.set_id_logo(img("logo"));
-        icons.set_id_logo_dark(img("logo-dark"));
         icons.set_id_check(img("check"));
         icons.set_id_close(img("close"));
         icons.set_id_account(img("id"));
@@ -528,8 +527,6 @@ pub(super) fn set_icons(ui: &AppWindow, sprite: &Sprite) {
     let get = |id: &str| sprite.image(id, &none);
     let light_vars = HashMap::from([("--ym-logo-color-primary-back", "#000"), ("--ym-logo-text-color", "#000"), ("currentColor", "#fe0")]);
     let dark_vars = HashMap::from([("--ym-logo-color-primary-back", "transparent"), ("--ym-logo-text-color", "#ff0"), ("currentColor", "#ff0")]);
-    icons.set_logo(sprite.image("musicLogoLeftRu", &light_vars));
-    icons.set_logo_dark(sprite.image("musicLogoLeftRu", &dark_vars));
     icons.set_logo_mark(sprite.image("musicLogo", &light_vars));
     icons.set_logo_mark_dark(sprite.image("musicLogo", &dark_vars));
     icons.set_nav_search(get("navigationSearch_xs"));
@@ -586,7 +583,6 @@ pub(super) fn set_icons(ui: &AppWindow, sprite: &Sprite) {
     icons.set_exclamation(get("exclamation_xxxs"));
     icons.set_close_small(get("close_xxs"));
     icons.set_bucket_small(get("bucket_xxs"));
-    icons.set_more_xs(get("more_xs"));
     icons.set_play_big(get("play"));
     icons.set_pause_big(get("pause"));
     icons.set_pause_filled_xs(get("pause_filled_xs"));
@@ -642,7 +638,6 @@ pub(super) fn set_icons(ui: &AppWindow, sprite: &Sprite) {
     icons.set_m_info(get("info_xxs"));
     icons.set_m_complain(get("complain_xxs"));
     icons.set_m_bucket(get("bucket_xxs"));
-    icons.set_link(get("link_rounded_xxs"));
     icons.set_check(get("check_xxs"));
     icons.set_history_m(get("history_m"));
     icons.set_ruble(get("ruble_xxxs"));
@@ -650,7 +645,6 @@ pub(super) fn set_icons(ui: &AppWindow, sprite: &Sprite) {
     icons.set_play_xxs(get("play_xxs"));
     icons.set_play_filled_m(get("play_filled_m"));
     icons.set_like_variant(get("likeVariant_xxs"));
-    icons.set_play_filled_xl(get("play_filled_xl"));
     icons.set_edit(get("edit_xxs"));
     icons.set_close_xs(get("close_xs"));
     icons.set_close_xxxs(get("close_xxxs"));

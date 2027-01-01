@@ -10,8 +10,6 @@ export global Theme {
 
     out property <brush> background-color-primary-enabled-basic: !dark ? #f2f2f7 : preset == 1 ? #000000 : preset == 2 ? #242933 : preset == 3 ? #090d18 : preset == 4 ? #081411 : preset == 5 ? #16090d : preset == 6 ? #110b1c : preset == 7 ? #180f0a : preset == 8 ? #16181c : preset == 9 ? #07131c : #0e0e10;
     out property <brush> background-color-primary-enabled-content: !dark ? #ffffff : preset == 1 ? #050507 : preset == 2 ? #2e3440 : preset == 3 ? #0f1526 : preset == 4 ? #0d1f1a : preset == 5 ? #220e15 : preset == 6 ? #1a112b : preset == 7 ? #24160f : preset == 8 ? #1f2228 : preset == 9 ? #0c1f2e : #141417;
-    out property <brush> background-color-primary-enabled-header: !dark ? #ffffffd9 : preset == 1 ? #000000b3 : preset == 2 ? #242933cc : preset == 3 ? #090d18cc : preset == 4 ? #081411cc : preset == 5 ? #16090dcc : preset == 6 ? #110b1ccc : preset == 7 ? #180f0acc : preset == 8 ? #16181ccc : preset == 9 ? #07131ccc : #0e0e10b3;
-    out property <brush> background-color-primary-enabled-menu: !dark ? #fffffff0 : preset == 1 ? #0d0d0ff0 : preset == 2 ? #3b4252f0 : preset == 3 ? #161f38f0 : preset == 4 ? #132b24f0 : preset == 5 ? #2e141df0 : preset == 6 ? #24183af0 : preset == 7 ? #301d13f0 : preset == 8 ? #272b33f0 : preset == 9 ? #122b3ff0 : #1c1c21f0;
     out property <brush> background-color-primary-enabled-overlay: dark ? #0000008c : #00000059;
     out property <brush> background-color-primary-enabled-player: !dark ? #ffffff : preset == 1 ? #0d0d0f : preset == 2 ? #3b4252 : preset == 3 ? #161f38 : preset == 4 ? #132b24 : preset == 5 ? #2e141d : preset == 6 ? #24183a : preset == 7 ? #301d13 : preset == 8 ? #272b33 : preset == 9 ? #122b3f : #1c1c21;
     out property <brush> background-color-primary-enabled-popover: !dark ? #ffffff : preset == 1 ? #0d0d0f : preset == 2 ? #3b4252 : preset == 3 ? #161f38 : preset == 4 ? #132b24 : preset == 5 ? #2e141d : preset == 6 ? #24183a : preset == 7 ? #301d13 : preset == 8 ? #272b33 : preset == 9 ? #122b3f : #1c1c21;
@@ -22,7 +20,6 @@ export global Theme {
             : preset == 3
                 ? @linear-gradient(90deg, #161f3880 40%, #24325866 50%, #161f3880 60%)
                 : @linear-gradient(90deg, #26262b80 40%, #4848524c 50%, #26262b80 60%);
-    out property <brush> background-color-primary-enabled-tooltip: !dark ? #1c1c21 : preset == 1 ? #16161a : preset == 2 ? #434c5e : preset == 3 ? #1e2a4a : preset == 4 ? #16332a : preset == 5 ? #361722 : preset == 6 ? #2a1c45 : preset == 7 ? #382216 : preset == 8 ? #2d323b : preset == 9 ? #16334a : #26262c;
     out property <brush> background-color-primary-enabled-vibe: !dark
         ? @linear-gradient(180deg, #f2f2f7 0%, #e7e7f0 100%)
         : preset == 1
@@ -49,63 +46,39 @@ export global Theme {
         ? @linear-gradient(90deg, #0000000d 40%, #0000001a 50%, #0000000d 60%)
         : @linear-gradient(90deg, #ffffff14 40%, #ffffff29 50%, #ffffff14 60%);
 
-    out property <brush> controls-color-accent-default-enabled: #d5594d;
-    out property <brush> controls-color-accent-default-focused-stroke: #dc746a3d;
-    out property <brush> controls-color-accent-default-hovered: #da6c62;
-    out property <brush> controls-color-accent-default-pressed: #b84439;
-    out property <brush> controls-color-accent-on-default-enabled: #ffffff;
 
-    out property <brush> controls-color-plus-default-disabled: dark ? #ffffff14 : #00000012;
     out property <brush> controls-color-plus-default-enabled: @linear-gradient(90deg, #ff5c4d 0%, #eb469f 30%, #8341ef 75%, #3f68f9 100%);
-    out property <brush> controls-color-plus-default-focused-stroke: #ffffff80;
-    out property <brush> controls-color-plus-default-hovered: @linear-gradient(90deg, #ff5c4de6 0%, #eb469fe6 30%, #8341efe6 75%, #3f68f9e6 100%);
-    out property <brush> controls-color-plus-default-pressed: #ffffff3d;
-    out property <brush> controls-color-plus-on-default-disabled: #999999;
-    out property <brush> controls-color-plus-on-default-enabled: #ffffffe6;
 
     out property <brush> controls-color-primary-default-disabled: !dark ? #d4d4dc : preset == 2 ? #434c5e : preset == 3 ? #232f52 : #333338;
     out property <color> accent-base: dynamic-accent ? track-accent : (!dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00);
     out property <brush> controls-color-primary-default-enabled: accent-base;
-    out property <brush> controls-color-primary-default-focused-stroke: accent-base.with-alpha(0.5);
     out property <brush> controls-color-primary-default-hovered: dynamic-accent ? track-accent.brighter(0.12) : (!dark ? #e6ba00 : preset == 2 ? #e2bc72 : preset == 3 ? #f5c836 : preset == 4 ? #34d399 : preset == 5 ? #fb7185 : preset == 6 ? #c084fc : preset == 7 ? #fdba74 : preset == 8 ? #cbd5e1 : preset == 9 ? #7dd3fc : #e6c800);
     out property <brush> controls-color-primary-default-pressed: dynamic-accent ? track-accent.darker(0.12) : (!dark ? #ffdf4d : preset == 2 ? #d8b56c : preset == 3 ? #e6ba2e : preset == 4 ? #059669 : preset == 5 ? #e11d48 : preset == 6 ? #9333ea : preset == 7 ? #ea580c : preset == 8 ? #64748b : preset == 9 ? #0284c7 : #fff080);
-    out property <brush> controls-color-primary-on-default-disabled: !dark ? #9898a3 : #5a5a66;
     out property <brush> controls-color-primary-on-default-enabled: #111116;
 
-    out property <brush> controls-color-primary-on-outline-disabled: !dark ? #b0b0bc : #666675;
-    out property <brush> controls-color-primary-on-outline-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #f2f2f5;
-    out property <brush> controls-color-primary-outline-disabled: !dark ? #e5e5ec : preset == 2 ? #3b4252 : preset == 3 ? #1a2442 : #2c2c33;
     out property <brush> controls-color-primary-outline-enabled: !dark ? #e2e2ea : preset == 2 ? #434c5e : preset == 3 ? #1f2b4d : preset == 4 ? #1b3d33 : preset == 5 ? #421c29 : preset == 6 ? #322152 : preset == 7 ? #45291a : preset == 8 ? #353b47 : preset == 9 ? #193b57 : #32323a;
-    out property <brush> controls-color-primary-outline-focused-stroke: accent-base.with-alpha(0.5);
     out property <brush> controls-color-primary-outline-hovered: !dark ? #d4d4df : preset == 2 ? #4c566a : preset == 3 ? #2b3a66 : preset == 4 ? #255446 : preset == 5 ? #592638 : preset == 6 ? #452e70 : preset == 7 ? #5c3723 : preset == 8 ? #474f5e : preset == 9 ? #235075 : #454550;
-    out property <brush> controls-color-primary-outline-hovered-stroke: accent-base;
-    out property <brush> controls-color-primary-outline-pressed: !dark ? #c8c8d4 : preset == 2 ? #5e6a82 : preset == 3 ? #34477a : #5a5a66;
     out property <brush> controls-color-primary-outline-selected-stroke: dynamic-accent ? track-accent : (!dark ? #0449c8 : preset == 2 ? #88c0d0 : preset == 3 ? #818cf8 : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00);
 
     out property <brush> controls-color-primary-text-disabled: !dark ? #a3a3b0 : preset == 2 ? #6b768c : preset == 3 ? #50608a : #5c5c66;
     out property <brush> controls-color-primary-text-enabled: !dark ? #5c5c66 : preset == 2 ? #d8dee9b3 : preset == 3 ? #9fb0d6 : #ffffff8c;
     out property <brush> controls-color-primary-text-enabled-variant: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #f2f2f5;
     out property <brush> controls-color-primary-text-hovered: dynamic-accent ? track-accent : (!dark ? #0449c8 : preset == 2 ? #88c0d0 : preset == 3 ? #ffd84d : preset == 4 ? #34d399 : preset == 5 ? #fb7185 : preset == 6 ? #c084fc : preset == 7 ? #fdba74 : preset == 8 ? #cbd5e1 : preset == 9 ? #7dd3fc : #ffde00);
-    out property <brush> controls-color-primary-text-hovered-variant: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #ffffff : #ffffff;
     out property <brush> controls-color-primary-text-vibe: dark
         ? @linear-gradient(180deg, #ffffffeb 8.63%, #ffffffb8 77.58%)
         : @linear-gradient(167.52deg, #111116eb 27.43%, #1c1c24eb 50.08%, #2e2e3ae6 95.09%);
-    out property <brush> controls-color-primary-text-vibe-icon: dark ? #ffffffcc : #111116e6;
 
-    out property <brush> controls-color-secondary-card-disabled: !dark ? #00000014 : #ffffff3d;
     out property <brush> controls-color-secondary-card-enabled: !dark ? #ffffffeb : preset == 1 ? #141418eb : preset == 2 ? #3b4252eb : preset == 3 ? #18223deb : preset == 4 ? #122922eb : preset == 5 ? #2b121beb : preset == 6 ? #221638eb : preset == 7 ? #2e1c12eb : preset == 8 ? #252932eb : preset == 9 ? #10273aeb : #202026eb;
     out property <brush> controls-color-secondary-card-hovered: !dark ? #f0f0f5f5 : preset == 1 ? #26262cf5 : preset == 2 ? #4c566af5 : preset == 3 ? #25335af5 : preset == 4 ? #1b3d33f5 : preset == 5 ? #421c29f5 : preset == 6 ? #322152f5 : preset == 7 ? #45291af5 : preset == 8 ? #353b47f5 : preset == 9 ? #193b57f5 : #33333cf5;
 
     out property <brush> controls-color-secondary-default-disabled: !dark ? #0000000a : preset == 2 ? #434c5e4d : preset == 3 ? #8da6e812 : #ffffff12;
     out property <brush> controls-color-secondary-default-enabled: !dark ? #0000000e : preset == 2 ? #434c5e80 : preset == 3 ? #8da6e81c : #ffffff14;
     out property <brush> controls-color-secondary-default-focused: !dark ? #00000026 : #00000080;
-    out property <brush> controls-color-secondary-default-focused-stroke: !dark ? #0000004c : #ffffff80;
     out property <brush> controls-color-secondary-default-hovered: !dark ? #00000017 : preset == 2 ? #4c566aa6 : preset == 3 ? #8da6e82e : #ffffff21;
     out property <brush> controls-color-secondary-default-pressed: !dark ? #00000024 : preset == 2 ? #5e6a82b3 : preset == 3 ? #8da6e842 : #ffffff38;
 
     out property <brush> controls-color-secondary-on-default-disabled: !dark ? #0000003d : #ffffff3d;
     out property <brush> controls-color-secondary-on-default-enabled: !dark ? #111116e6 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #f2f2f5;
-    out property <brush> controls-color-secondary-on-default-enabled-variant: !dark ? #5c5c66 : preset == 2 ? #d8dee9b3 : preset == 3 ? #9fb0d6 : #ffffff8c;
     out property <brush> controls-color-secondary-on-default-hovered: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #ffffff : #ffffff;
 
     out property <brush> controls-color-secondary-on-outline-disabled: !dark ? #0000003d : #5c5c66;
@@ -114,80 +87,45 @@ export global Theme {
 
     out property <brush> controls-color-secondary-outline-disabled-stroke: !dark ? #00000018 : preset == 2 ? #d8dee91a : preset == 3 ? #9cb4f01a : #ffffff18;
     out property <brush> controls-color-secondary-outline-enabled-stroke: !dark ? #0000002e : preset == 2 ? #d8dee933 : preset == 3 ? #9cb4f033 : #ffffff2e;
-    out property <brush> controls-color-secondary-outline-focused-stroke: !dark ? #00000026 : #ffffff3d;
     out property <brush> controls-color-secondary-outline-hovered-stroke: !dark ? #0000004d : preset == 2 ? #88c0d080 : preset == 3 ? #818cf880 : #ffffff59;
-    out property <brush> controls-color-secondary-outline-pressed: !dark ? #0000001f : #ffffff26;
     out property <brush> controls-color-secondary-outline-selected: !dark ? #e4e4ec : preset == 2 ? #434c5e : preset == 3 ? #1f2b4d : #292930;
-    out property <brush> controls-color-secondary-outline-selected-stroke: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #e6e6e6;
 
     out property <brush> controls-color-secondary-text-disabled: !dark ? #00000026 : #ffffff1f;
     out property <brush> controls-color-secondary-text-enabled: !dark ? #5c5c66 : preset == 2 ? #d8dee9a6 : preset == 3 ? #9fb0d6 : #ffffff8c;
     out property <brush> controls-color-secondary-text-enabled-variant: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #ffffff;
     out property <brush> controls-color-secondary-text-hovered: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #ffffff : #ffffff;
-    out property <brush> controls-color-secondary-text-selected: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #ffffff : #ffffff;
 
-    out property <brush> logo-color-primary-back: dark ? #00000000 : #111116;
-    out property <brush> logo-color-primary-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #ffffff;
     out property <brush> logo-color-primary-player: dynamic-accent ? track-accent : (!dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00);
-    out property <brush> logo-color-primary-text: !dark ? #111116 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00;
-    out property <brush> logo-color-primary-variant: accent-base;
 
     out property <brush> message-color-error-text-enabled: #fb2904;
     out property <brush> message-color-successful-text-enabled: #37c84f;
 
     out property <brush> outline-color-primary-disabled: !dark ? #00000018 : preset == 1 ? #ffffff18 : preset == 2 ? #d8dee91c : preset == 3 ? #9cb4f020 : #ffffff14;
-    out property <brush> slider-color-primary-disabled: !dark ? #00000014 : #ffffff14;
     out property <brush> slider-color-primary-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #e6e6e6;
     out property <brush> slider-color-primary-progress: !dark ? #00000024 : preset == 2 ? #d8dee933 : preset == 3 ? #9cb4f033 : #ffffff29;
     out property <brush> surface-color-primary-enabled-entity: !dark ? #00000012 : preset == 2 ? #434c5e80 : preset == 3 ? #1c2848a3 : #000000a3;
     out property <brush> surface-color-primary-enabled-list: !dark ? #0000000e : preset == 2 ? #434c5e73 : preset == 3 ? #8da6e81c : #ffffff14;
 
-    out property <length> font-line-height-headline-l: 28px;
-    out property <length> font-line-height-headline-m: 26px;
-    out property <length> font-line-height-headline-s: 26px;
-    out property <length> font-line-height-headline-xl: 32px;
     out property <length> font-line-height-headline-xs: 22px;
-    out property <length> font-line-height-headline-xxl: 48px;
-    out property <length> font-line-height-headline-xxxl: 56px;
-    out property <length> font-line-height-headline-xxxxl: 68px;
-    out property <length> font-line-height-headline-xxxxxl: 80px;
     out property <length> font-line-height-label-l: 24px;
     out property <length> font-line-height-label-m: 20px;
-    out property <length> font-line-height-label-s: 18px;
-    out property <length> font-line-height-label-xs: 16px;
-    out property <length> font-line-height-vibe: 48px;
-    out property <length> font-size-headline-l: 26px;
     out property <length> font-size-headline-m: 24px;
     out property <length> font-size-headline-s: 22px;
     out property <length> font-size-headline-xl: 32px;
     out property <length> font-size-headline-xs: 20px;
     out property <length> font-size-headline-xxl: 48px;
-    out property <length> font-size-headline-xxxl: 56px;
-    out property <length> font-size-headline-xxxxl: 68px;
-    out property <length> font-size-headline-xxxxxl: 80px;
     out property <length> font-size-label-l: 16px;
     out property <length> font-size-label-m: 14px;
     out property <length> font-size-label-s: 13px;
     out property <length> font-size-label-xs: 12px;
-    out property <length> font-size-label-xxs: 8px;
-    out property <length> font-size-vibe-m: 34px;
-    out property <length> font-size-vibe-s: 32px;
-    out property <length> icon-size-l: 40px;
-    out property <length> icon-size-m: 32px;
-    out property <length> icon-size-s: 28px;
-    out property <length> icon-size-xl: 48px;
     out property <length> icon-size-xs: 24px;
-    out property <length> icon-size-xxl: 64px;
     out property <length> icon-size-xxs: 20px;
-    out property <length> icon-size-xxxl: 72px;
-    out property <length> icon-size-xxxs: 18px;
     out property <length> radius-size-l: 12px;
     out property <length> radius-size-m: 8px;
     out property <length> radius-size-s: 6px;
     out property <length> radius-size-xl: 16px;
     out property <length> radius-size-xs: 4px;
     out property <length> radius-size-xxl: 24px;
-    out property <length> radius-size-xxxl: 100px;
     out property <length> spacer-size-l: 16px;
     out property <length> spacer-size-m: 12px;
     out property <length> spacer-size-s: 10px;
@@ -198,6 +136,5 @@ export global Theme {
     out property <length> spacer-size-xxxl: 32px;
     out property <length> spacer-size-xxxs: 4px;
     out property <length> spacer-size-xxxxl: 40px;
-    out property <length> spacer-size-xxxxxl: 48px;
     out property <duration> duration-transition: 300ms;
 }
