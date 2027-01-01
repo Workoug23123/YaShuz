@@ -73,7 +73,7 @@ export component TrackRow inherits TouchArea {
     in property <bool> show-best;
     property <bool> has-best-mark: root.show-best && item.best;
     property <bool> has-dl-mark: item.dl-state > 0;
-    property <length> text-end: like.x - (root.has-best-mark ? 40px : 0px) - (root.has-dl-mark ? 40px : 0px);
+    property <length> text-end: like.x - (root.removable && root.hot ? 56px : (root.has-best-mark ? 40px : 0px) + (root.has-dl-mark ? 40px : 0px));
     // Свой плейлист: при наведении корзина левее лайка.
     in property <bool> removable;
     // Выпуск на странице своего подкаста: название открывает карточку выпуска, как ссылка
@@ -136,7 +136,7 @@ export component TrackRow inherits TouchArea {
         x: 60px;
         y: 9px;
         height: 16px;
-        width: text-end - self.x - 8px;
+        width: max(0px, text-end - self.x - 8px);
         spacing: 4px;
         // Название — ссылка на альбом трека, как в оригинале; при наведении подчёркнуто.
         title := Label {
@@ -179,7 +179,7 @@ export component TrackRow inherits TouchArea {
     if item.date != "": Label {
         x: 60px;
         y: 30px;
-        width: min(self.preferred-width, text-end - self.x - 8px);
+        width: max(0px, min(self.preferred-width, text-end - self.x - 8px));
         text: item.date;
         overflow: elide;
         font-size: Theme.font-size-label-m;
@@ -190,7 +190,7 @@ export component TrackRow inherits TouchArea {
     if item.date == "" && (item.artist-names.length == 0 || root.block == ""): Label {
         x: 60px;
         y: 30px;
-        width: min(self.preferred-width, text-end - self.x - 8px);
+        width: max(0px, min(self.preferred-width, text-end - self.x - 8px));
         text: item.artists;
         overflow: elide;
         font-size: Theme.font-size-label-m;
@@ -202,7 +202,7 @@ export component TrackRow inherits TouchArea {
         x: 60px;
         y: 29px;
         height: 18px;
-        width: min(self.content-width, text-end - self.x - 8px);
+        width: max(0px, min(self.content-width, text-end - self.x - 8px));
         names: item.artist-names;
         clicked(i) => { App.row-open-artist(root.block, root.index, i); }
     }
@@ -237,7 +237,7 @@ export component TrackRow inherits TouchArea {
             animate colorize { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
         }
         bucket-ta := TouchArea {
-            enabled: root.removable;
+            enabled: root.removable && root.hot;
             mouse-cursor: MouseCursor.pointer;
             clicked => { root.remove(); }
         }

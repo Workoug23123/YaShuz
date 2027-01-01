@@ -22,7 +22,7 @@ export global Theme {
             : preset == 3
                 ? @linear-gradient(90deg, #161f3880 40%, #24325866 50%, #161f3880 60%)
                 : @linear-gradient(90deg, #26262b80 40%, #4848524c 50%, #26262b80 60%);
-    out property <brush> background-color-primary-enabled-tooltip: !dark ? #1c1c21 : preset == 2 ? #434c5e : preset == 3 ? #1e2a4a : #26262c;
+    out property <brush> background-color-primary-enabled-tooltip: !dark ? #1c1c21 : preset == 1 ? #16161a : preset == 2 ? #434c5e : preset == 3 ? #1e2a4a : preset == 4 ? #16332a : preset == 5 ? #361722 : preset == 6 ? #2a1c45 : preset == 7 ? #382216 : preset == 8 ? #2d323b : preset == 9 ? #16334a : #26262c;
     out property <brush> background-color-primary-enabled-vibe: !dark
         ? @linear-gradient(180deg, #f2f2f7 0%, #e7e7f0 100%)
         : preset == 1
@@ -64,10 +64,11 @@ export global Theme {
     out property <brush> controls-color-plus-on-default-enabled: #ffffffe6;
 
     out property <brush> controls-color-primary-default-disabled: !dark ? #d4d4dc : preset == 2 ? #434c5e : preset == 3 ? #232f52 : #333338;
-    out property <brush> controls-color-primary-default-enabled: dynamic-accent ? track-accent : (!dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00);
-    out property <brush> controls-color-primary-default-focused-stroke: !dark ? #f5c80080 : preset == 2 ? #ebcb8b80 : preset == 3 ? #ffd84d80 : #ffde0080;
-    out property <brush> controls-color-primary-default-hovered: !dark ? #e6ba00 : preset == 2 ? #e2bc72 : preset == 3 ? #f5c836 : preset == 4 ? #34d399 : preset == 5 ? #fb7185 : preset == 6 ? #c084fc : preset == 7 ? #fdba74 : preset == 8 ? #cbd5e1 : preset == 9 ? #7dd3fc : #e6c800;
-    out property <brush> controls-color-primary-default-pressed: !dark ? #ffdf4d : preset == 2 ? #d8b56c : preset == 3 ? #e6ba2e : #fff080;
+    out property <color> accent-base: dynamic-accent ? track-accent : (!dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00);
+    out property <brush> controls-color-primary-default-enabled: accent-base;
+    out property <brush> controls-color-primary-default-focused-stroke: accent-base.with-alpha(0.5);
+    out property <brush> controls-color-primary-default-hovered: dynamic-accent ? track-accent.brighter(0.12) : (!dark ? #e6ba00 : preset == 2 ? #e2bc72 : preset == 3 ? #f5c836 : preset == 4 ? #34d399 : preset == 5 ? #fb7185 : preset == 6 ? #c084fc : preset == 7 ? #fdba74 : preset == 8 ? #cbd5e1 : preset == 9 ? #7dd3fc : #e6c800);
+    out property <brush> controls-color-primary-default-pressed: dynamic-accent ? track-accent.darker(0.12) : (!dark ? #ffdf4d : preset == 2 ? #d8b56c : preset == 3 ? #e6ba2e : preset == 4 ? #059669 : preset == 5 ? #e11d48 : preset == 6 ? #9333ea : preset == 7 ? #ea580c : preset == 8 ? #64748b : preset == 9 ? #0284c7 : #fff080);
     out property <brush> controls-color-primary-on-default-disabled: !dark ? #9898a3 : #5a5a66;
     out property <brush> controls-color-primary-on-default-enabled: #111116;
 
@@ -75,9 +76,9 @@ export global Theme {
     out property <brush> controls-color-primary-on-outline-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #f2f2f5;
     out property <brush> controls-color-primary-outline-disabled: !dark ? #e5e5ec : preset == 2 ? #3b4252 : preset == 3 ? #1a2442 : #2c2c33;
     out property <brush> controls-color-primary-outline-enabled: !dark ? #e2e2ea : preset == 2 ? #434c5e : preset == 3 ? #1f2b4d : preset == 4 ? #1b3d33 : preset == 5 ? #421c29 : preset == 6 ? #322152 : preset == 7 ? #45291a : preset == 8 ? #353b47 : preset == 9 ? #193b57 : #32323a;
-    out property <brush> controls-color-primary-outline-focused-stroke: !dark ? #f5c80080 : preset == 2 ? #ebcb8b80 : preset == 3 ? #ffd84d80 : #ffde0080;
+    out property <brush> controls-color-primary-outline-focused-stroke: accent-base.with-alpha(0.5);
     out property <brush> controls-color-primary-outline-hovered: !dark ? #d4d4df : preset == 2 ? #4c566a : preset == 3 ? #2b3a66 : preset == 4 ? #255446 : preset == 5 ? #592638 : preset == 6 ? #452e70 : preset == 7 ? #5c3723 : preset == 8 ? #474f5e : preset == 9 ? #235075 : #454550;
-    out property <brush> controls-color-primary-outline-hovered-stroke: !dark ? #e6ba00 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #dada0b;
+    out property <brush> controls-color-primary-outline-hovered-stroke: accent-base;
     out property <brush> controls-color-primary-outline-pressed: !dark ? #c8c8d4 : preset == 2 ? #5e6a82 : preset == 3 ? #34477a : #5a5a66;
     out property <brush> controls-color-primary-outline-selected-stroke: dynamic-accent ? track-accent : (!dark ? #0449c8 : preset == 2 ? #88c0d0 : preset == 3 ? #818cf8 : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00);
 
@@ -129,7 +130,7 @@ export global Theme {
     out property <brush> logo-color-primary-enabled: !dark ? #111116 : preset == 2 ? #eceff4 : preset == 3 ? #eef2ff : #ffffff;
     out property <brush> logo-color-primary-player: dynamic-accent ? track-accent : (!dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00);
     out property <brush> logo-color-primary-text: !dark ? #111116 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : preset == 4 ? #10b981 : preset == 5 ? #f43f5e : preset == 6 ? #a855f7 : preset == 7 ? #fb923c : preset == 8 ? #94a3b8 : preset == 9 ? #38bdf8 : #ffde00;
-    out property <brush> logo-color-primary-variant: !dark ? #f5c800 : preset == 2 ? #ebcb8b : preset == 3 ? #ffd84d : #ffde00;
+    out property <brush> logo-color-primary-variant: accent-base;
 
     out property <brush> message-color-error-text-enabled: #fb2904;
     out property <brush> message-color-successful-text-enabled: #37c84f;

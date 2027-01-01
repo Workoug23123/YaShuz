@@ -16,7 +16,8 @@ component KeyCap inherits Rectangle {
     border-radius: Theme.radius-size-xs;
     border-width: 1px;
     border-color: root.waiting ? Theme.controls-color-primary-default-enabled : ta.has-hover ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-enabled;
-    background: Theme.controls-color-secondary-default-hovered;
+    background: root.waiting ? Theme.accent-base.transparentize(0.84) : Theme.controls-color-secondary-default-hovered;
+    animate background, border-color { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
     label := Label {
         text: root.waiting ? "…" : root.text;
         font-size: 14px;
@@ -71,7 +72,7 @@ component ShortcutRow inherits Rectangle {
 // 20 сверху и 32 снизу, поля 16, между строками 12. Порядок строк и клавиши — как у оригинала.
 export component ShortcutsModal inherits Rectangle {
     width: 430px;
-    height: min(570px, list.y + list.preferred-height + Theme.spacer-size-xxl);
+    height: min(570px, shortcuts-flick.y + list.preferred-height + Theme.spacer-size-xxl);
     border-radius: 16px;
     background: Theme.background-color-primary-enabled-popover;
     border-width: 1px;
@@ -131,12 +132,18 @@ export component ShortcutsModal inherits Rectangle {
         }
     }
 
-    list := VerticalLayout {
+    shortcuts-flick := Flickable {
+        mouse-drag-pan-enabled: false;
         x: Theme.spacer-size-l;
-        y: Theme.spacer-size-xl + 32px + Theme.spacer-size-xxxl;
+        y: Theme.spacer-size-xl + 32px + Theme.spacer-size-xl;
         width: parent.width - 2 * Theme.spacer-size-l;
-        spacing: Theme.spacer-size-m;
-        for item[i] in App.shortcuts: ShortcutRow { text: item.title; keys: item.keys; item: i; }
+        height: max(0px, parent.height - self.y - Theme.spacer-size-l);
+        content-height: list.preferred-height;
+        list := VerticalLayout {
+            width: parent.width;
+            spacing: Theme.spacer-size-m;
+            for item[i] in App.shortcuts: ShortcutRow { text: item.title; keys: item.keys; item: i; }
+        }
     }
 }
 

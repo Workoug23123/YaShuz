@@ -130,6 +130,14 @@ export component Navbar inherits TouchArea {
         NavLink { icon: Icons.nav-collection; icon-selected: Icons.nav-collection-selected; text: T.t("Коллекция"); page: Page.collection; }
     }
 
+    if App.pins.length > 0: Rectangle {
+        x: 16px;
+        y: nav-links.y + nav-links.height + 12px;
+        width: max(0px, parent.width - 32px);
+        height: 1px;
+        background: Theme.outline-color-primary-disabled;
+    }
+
     pins := Flickable {
         mouse-drag-pan-enabled: false;
         x: 0;
@@ -205,6 +213,14 @@ export component Navbar inherits TouchArea {
         }
     }
 
+    Rectangle {
+        x: 16px;
+        y: parent.height - 74px;
+        width: max(0px, parent.width - 32px);
+        height: 1px;
+        background: Theme.outline-color-primary-disabled;
+    }
+
     // Профиль: аватар 34 в кольце 2px через 2px, имя и «Плюс».
     Rectangle {
         x: 15px;
@@ -249,11 +265,11 @@ export component Navbar inherits TouchArea {
     if App.plus && !c: Rectangle {
         x: 69px;
         y: parent.height - 38px;
-        width: 66px;
+        width: max(66px, plus-txt.preferred-width + 29px);
         height: 20px;
         border-radius: 10px;
         background: Theme.controls-color-plus-default-enabled;
         Image { x: 4px; y: 3px; width: 14px; height: 14px; source: Icons.plus-badge; colorize: #fff; }
-        Text { x: 21px; text: T.t("Плюс"); color: #fff; font-size: Theme.font-size-label-m; font-weight: 500; }
+        plus-txt := Text { x: 21px; height: parent.height; vertical-alignment: center; text: T.t("Плюс"); color: #fff; font-size: Theme.font-size-label-xs; font-weight: 600; }
     }
 }

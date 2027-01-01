@@ -44,6 +44,7 @@ component QueueRow inherits Rectangle {
         radius: Theme.radius-size-s;
         source: item.cover;
         if current || ta.has-hover: Rectangle {
+            background: #0000004d;
             Rectangle {
                 width: 24px;
                 height: 24px;
@@ -57,7 +58,7 @@ component QueueRow inherits Rectangle {
         x: 60px;
         y: 9px;
         height: 18px;
-        width: parent.width - 60px - 128px;
+        width: max(0px, parent.width - 60px - 128px);
         spacing: 4px;
         title := Label {
             text: item.title;
@@ -70,6 +71,7 @@ component QueueRow inherits Rectangle {
         }
         if item.version != "": Label {
             text: item.version;
+            overflow: elide;
             horizontal-stretch: 0;
             font-size: Theme.font-size-label-m;
             font-weight: 500;
@@ -83,7 +85,7 @@ component QueueRow inherits Rectangle {
     artists := Label {
         x: 60px;
         y: 30px;
-        width: min(self.preferred-width, parent.width - 60px - 128px);
+        width: max(0px, min(self.preferred-width, parent.width - 60px - 128px));
         text: item.artists;
         overflow: elide;
         font-size: Theme.font-size-label-m;
@@ -96,8 +98,9 @@ component QueueRow inherits Rectangle {
         y: 18px;
         source: App.liked ? Icons.liked-small : Icons.like-small;
         size: 20px;
-        colorize: #ffffff80;
-        TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { App.like(); } }
+        colorize: like-q-ta.has-hover ? #ffffff : App.liked ? Theme.controls-color-primary-default-enabled : #ffffff80;
+        animate colorize { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
+        like-q-ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { App.like(); } }
     }
     Label {
         x: parent.width - 8px - self.width;
