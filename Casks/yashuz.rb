@@ -25,7 +25,9 @@ cask "yashuz" do
   end
 
   zap trash: [
+    "~/Library/Application Support/YaShuz",
     "~/Library/Application Support/yashuz",
+    "~/Library/Caches/YaShuz",
     "~/Library/Caches/yashuz",
     "~/Library/LaunchAgents/com.yashuz.app.plist",
     "~/Library/Preferences/com.yashuz.app.plist",

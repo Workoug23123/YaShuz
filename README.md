@@ -20,7 +20,8 @@
     <a href="#горячие-клавиши">Клавиши</a> ·
     <a href="#частые-вопросы">FAQ</a> ·
     <a href="CHANGELOG.md">Изменения</a> ·
-    <a href="SECURITY.md">Безопасность</a>
+    <a href="SECURITY.md">Безопасность</a> ·
+    <a href="README.en.md"><b>English</b></a>
   </p>
 </div>
 
