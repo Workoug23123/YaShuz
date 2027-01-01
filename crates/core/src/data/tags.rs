@@ -50,7 +50,7 @@ pub fn id3(t: &Tags) -> Vec<u8> {
     if let Some(n) = t.track {
         frames.extend(text_frame(b"TRCK", &n.to_string()));
     }
-    if let Some(img) = t.cover {
+    if let Some(img) = t.cover.filter(|b| !b.is_empty() && b.len() <= 16 * 1024 * 1024) {
         let mime = mime(img);
         let mut body = vec![0u8];
         body.extend_from_slice(mime);
@@ -97,7 +97,8 @@ pub fn flac_blocks(t: &Tags, vendor: &str) -> Vec<crate::audio::flac::Block> {
         put(&mut vc, f.as_bytes());
     }
     let mut blocks = vec![(4, vc)];
-    if let Some(img) = t.cover {
+    // Лимит блока метаданных FLAC — 2^24 - 1 байт; слишком большая обложка не должна срывать ремукс.
+    if let Some(img) = t.cover.filter(|b| !b.is_empty() && b.len() + 64 < (1 << 24)) {
         let mime = mime(img);
         let mut p = Vec::with_capacity(img.len() + 48);
         p.extend_from_slice(&3u32.to_be_bytes()); // обложка спереди
@@ -114,7 +115,7 @@ pub fn flac_blocks(t: &Tags, vendor: &str) -> Vec<crate::audio::flac::Block> {
 
 /// Сколько байт в начале файла занимает уже имеющийся тег ID3v2 (0 — тега нет).
 pub fn existing_id3_len(head: &[u8]) -> usize {
-    if head.len() < 10 || &head[..3] != b"ID3" {
+    if head.len() < 10 || &head[..3] != b"ID3" || head[6..10].iter().any(|&b| b >= 0x80) {
         return 0;
     }
     let size = head[6..10].iter().fold(0usize, |a, b| (a << 7) | (*b as usize & 0x7F));

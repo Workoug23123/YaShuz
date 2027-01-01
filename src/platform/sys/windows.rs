@@ -390,8 +390,9 @@ pub fn work_area(w: &slint::Window) -> (i32, i32, i32, i32) {
 }
 
 pub fn open_url(url: &str) {
+    let Some(safe) = yamusic_core::api::client::browser_url(url) else { return };
     let op = wide("open");
-    let u = wide(url);
+    let u = wide(&safe);
     unsafe {
         ShellExecuteW(null_mut(), op.as_ptr(), u.as_ptr(), null(), null(), SW_SHOWNORMAL);
     }

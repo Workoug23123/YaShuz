@@ -138,14 +138,18 @@ pub fn pick_folder(_: &slint::Window, title: &str, start: &str) -> Option<String
 }
 
 pub fn open_url(url: &str) {
-    if let Ok(mut child) = Command::new("/usr/bin/open").arg(url).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+    let Some(safe) = yamusic_core::api::client::browser_url(url) else { return };
+    if let Ok(mut child) = Command::new("/usr/bin/open").args(["--", &safe]).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
         std::thread::spawn(move || child.wait());
     }
 }
 
 /// Открыть файл и выделить его в Finder.
 pub fn reveal_file(path: &str) {
-    if let Ok(mut child) = Command::new("/usr/bin/open").args(["-R", path]).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+    if !std::path::Path::new(path).exists() {
+        return;
+    }
+    if let Ok(mut child) = Command::new("/usr/bin/open").args(["-R", "--", path]).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
         std::thread::spawn(move || child.wait());
     }
 }
