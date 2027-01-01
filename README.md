@@ -70,6 +70,9 @@ curl -fsSL https://raw.githubusercontent.com/Workoug23123/YaShuz/main/tools/inst
 
 </details>
 
+> [!TIP]
+> **Первый запуск за 30 секунд:** 1) Установите YaShuz → 2) Введите код устройства на [`ya.ru/device`](https://ya.ru/device) → 3) Откройте **Настройки** (`Cmd+,` / `Ctrl+,`), чтобы выбрать одну из 12 тем и профиль **AutoEq** под ваши наушники.
+
 ## Почему YaShuz
 
 <div align="center">

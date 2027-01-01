@@ -1,0 +1,34 @@
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - wontfix
+  categories:
+    - title: "Дизайн и интерфейс"
+      labels:
+        - ui
+        - accessibility
+    - title: "Звук и аудиотракт"
+      labels:
+        - audio
+    - title: "Яндекс Станция и Ynison"
+      labels:
+        - ynison
+    - title: "Платформы (macOS / Windows / Linux)"
+      labels:
+        - macos
+        - windows
+        - linux
+    - title: "Новые возможности"
+      labels:
+        - enhancement
+    - title: "Исправления"
+      labels:
+        - bug
+    - title: "Документация"
+      labels:
+        - documentation
+    - title: "Прочие изменения"
+      labels:
+        - "*"

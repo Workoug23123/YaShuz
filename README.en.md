@@ -69,6 +69,9 @@ A Homebrew Cask manifest is also available at [`Casks/yashuz.rb`](Casks/yashuz.r
 
 </details>
 
+> [!TIP]
+> **First launch in 30 seconds:** 1) Install YaShuz → 2) Enter the device code at [`ya.ru/device`](https://ya.ru/device) → 3) Open **Settings** (`Cmd+,` / `Ctrl+,`) to pick one of the 12 themes and an **AutoEq** profile for your headphones.
+
 ## Why YaShuz
 
 <div align="center">
