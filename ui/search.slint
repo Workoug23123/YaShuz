@@ -3,9 +3,9 @@
 import { Theme } from "theme.slint";
 import { Icons, Icon, Cover, Shimmer, NavArrows, Field, ScrollBar, Label, ExplicitMark, PillButton } from "widgets.slint";
 import { T, App } from "state.slint";
-import { ChartRow, PlaylistCardAction, PlaylistCardState, SearchHistoryRow } from "models.slint";
+import { PlaylistCardAction, PlaylistCardState, SearchHistoryRow } from "models.slint";
 import { TrackRow, BlockHeader, Tab, ChartLine } from "rows.slint";
-import { Shelf, CarouselArrow } from "shelf.slint";
+import { Shelf } from "shelf.slint";
 
 // Строка сущности (исполнитель, альбом, плейлист) в истории поиска в стиле `TrackRow`.
 component HistoryEntityRow inherits TouchArea {

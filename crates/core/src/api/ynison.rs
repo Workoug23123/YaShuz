@@ -336,10 +336,6 @@ fn read_json(ws: &mut Socket) -> Res<Value> {
 
 /// Первое сообщение: пустая очередь с нулевой версией, поэтому сервер оставляет свою.
 #[cfg_attr(not(test), allow(dead_code))]
-fn hello(device_id: &str, volume: Option<f32>) -> Value {
-    hello_with(device_id, volume, false)
-}
-
 fn hello_with(device_id: &str, volume: Option<f32>, controller: bool) -> Value {
     let player = volume.is_some();
     let version = version(device_id, 0);

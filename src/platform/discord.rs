@@ -9,13 +9,11 @@ use std::collections::VecDeque;
 use std::io::{Read, Write};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 /// Приложение Discord, под которым все пользователи показывают статус «Слушает».
 /// Его имя видно в профиле («Слушает …»), картинка `logo` — значок в углу обложки.
 pub const APP_ID: &str = "1570815647133474856";
-/// Ссылка второй кнопки статуса.
-const PROJECT_URL: &str = env!("CARGO_PKG_REPOSITORY");
 /// Discord принимает не больше 5 обновлений статуса за 20 секунд.
 const RATE_MAX: usize = 5;
 const RATE_WINDOW: Duration = Duration::from_secs(20);
@@ -25,8 +23,6 @@ const PAUSE_MAX: Duration = Duration::from_secs(10 * 60);
 /// считает именно байты UTF-8. Если лимит превышен, он молча выбрасывает всю
 /// активность, хотя клиент отвечает «принято»: статус виден только себе.
 const TEXT_MAX: usize = 128;
-/// Ссылка первой кнопки статуса: сайт со скачиванием.
-const SITE_URL: &str = env!("CARGO_PKG_REPOSITORY");
 
 #[derive(Clone, Default)]
 pub struct DiscordCfg {
@@ -71,7 +67,7 @@ fn open_pipe(i: u32) -> Option<Pipe> {
 }
 
 fn now_ms() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+    yamusic_core::config::now_ms() as i64
 }
 
 /// Отмечает отправку в лимите Discord: 5 обновлений за 20 секунд. false — лимит исчерпан,

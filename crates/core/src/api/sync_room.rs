@@ -7,7 +7,7 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, OnceLock};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
@@ -40,12 +40,7 @@ pub fn local_ip() -> Option<String> {
 static HOST_WAKE: OnceLock<(Mutex<u16>, Condvar)> = OnceLock::new();
 static HOST_SPAWNED: OnceLock<()> = OnceLock::new();
 
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
-}
+use crate::config::now_ms;
 
 /// Задать ручную компенсацию Bluetooth/аудио-задержки в миллисекундах (-500..+500).
 pub fn set_offset_ms(ms: i32) {
