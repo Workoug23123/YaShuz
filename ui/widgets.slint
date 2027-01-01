@@ -271,28 +271,6 @@ export component HoverIcon inherits Rectangle {
     }
 }
 
-export component IconButton inherits Rectangle {
-    in property <image> icon;
-    in property <length> size: 24px;
-    in property <brush> tint: Theme.controls-color-secondary-on-outline-enabled;
-    in property <brush> hover-color: Theme.controls-color-primary-text-enabled-variant;
-    in property <bool> enabled: true;
-    callback clicked;
-    width: size + 8px;
-    height: size + 8px;
-    Icon {
-        source: icon;
-        size: size;
-        colorize: !enabled ? Theme.controls-color-primary-default-disabled : ta.has-hover ? hover-color : tint;
-        animate colorize { duration: App.motion ? Theme.duration-transition : 0ms; }
-    }
-    ta := TouchArea {
-        enabled: enabled;
-        mouse-cursor: MouseCursor.pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
 export component BarButton inherits Rectangle {
     in property <image> icon;
     in property <length> icon-size: 24px;

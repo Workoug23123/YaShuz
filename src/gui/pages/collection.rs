@@ -432,7 +432,7 @@ pub(super) fn bind(app: &App) {
     app.on_open_pin(|i| if let Ok(idx) = usize::try_from(i) { with_ctx(|c| c.open_pin(idx)); });
     app.on_open_pin_menu(|i, x, y| {
         with_ctx(|c| {
-            if let Some(pin) = c.st.borrow().collection.pins.get(i as usize) {
+            if let Some(pin) = usize::try_from(i).ok().and_then(|idx| c.st.borrow().collection.pins.get(idx).cloned()) {
                 let item = c.menu_entry(&format!("unpin:{}", pin.target), "Открепить", c.ui().global::<Icons>().get_m_unpin(), false);
                 c.show_menu(vec![item], x, y, true);
             }
@@ -446,7 +446,7 @@ pub(super) fn bind(app: &App) {
     app.on_open_likes(|| with_ctx(|c| c.navigate(Page::List, Some("likes".into()), true)));
     app.on_open_playlist(|i| {
         with_ctx(|c| {
-            let p = c.st.borrow().collection.playlists.get(i as usize).cloned();
+            let p = usize::try_from(i).ok().and_then(|idx| c.st.borrow().collection.playlists.get(idx).cloned());
             if let Some(p) = p {
                 let likes = p.kind == "3" && p.uid == c.st.borrow().uid;
                 c.navigate(Page::List, Some(if likes { "likes".into() } else { target::playlist(&p.uid, &p.kind) }), true);
@@ -455,7 +455,7 @@ pub(super) fn bind(app: &App) {
     });
     app.on_open_album(|i| {
         with_ctx(|c| {
-            let a = c.st.borrow().collection.albums.get(i as usize).cloned();
+            let a = usize::try_from(i).ok().and_then(|idx| c.st.borrow().collection.albums.get(idx).cloned());
             if let Some(a) = a {
                 c.navigate(Page::List, Some(target::album(&a.id)), true);
             }
@@ -465,7 +465,7 @@ pub(super) fn bind(app: &App) {
         with_ctx(|c| {
             let Some(data) = c.collection() else { return };
             let Data::Collection(col) = &*data else { return };
-            let Some(a) = col.top_artists.get(i as usize) else { return };
+            let Some(a) = usize::try_from(i).ok().and_then(|idx| col.top_artists.get(idx)) else { return };
             c.navigate(Page::Artist, Some(target::artist(&a.artist.id)), true);
         })
     });
@@ -486,7 +486,7 @@ pub(super) fn bind(app: &App) {
         with_ctx(|c| {
             let Some(data) = c.collection() else { return };
             let Data::Collection(col) = &*data else { return };
-            let Some(t) = col.likes_preview.get(i as usize).cloned() else { return };
+            let Some(t) = usize::try_from(i).ok().and_then(|idx| col.likes_preview.get(idx).cloned()) else { return };
             let full = c.st.borrow().net.as_ref().and_then(|n| n.get("likes")).and_then(|r| r.ok());
             let tracks = match full.as_deref() {
                 Some(Data::List(l)) => l.tracks.clone(),
@@ -529,7 +529,7 @@ pub(super) fn bind(app: &App) {
         with_ctx(|c| {
             let Some(data) = c.collection() else { return };
             let Data::Collection(col) = &*data else { return };
-            if let Some(t) = col.stash.as_ref().and_then(|b| b.tracks.get(i as usize).cloned()) {
+            if let Some(t) = usize::try_from(i).ok().and_then(|idx| col.stash.as_ref().and_then(|b| b.tracks.get(idx).cloned())) {
                 c.like(t);
             }
         })
@@ -538,7 +538,7 @@ pub(super) fn bind(app: &App) {
         with_ctx(|c| {
             let Some(data) = c.collection() else { return };
             let Data::Collection(col) = &*data else { return };
-            let Some(r) = col.vibe_rooms.get(i as usize) else { return };
+            let Some(r) = usize::try_from(i).ok().and_then(|idx| col.vibe_rooms.get(idx)) else { return };
             if c.ui().global::<App>().get_vibe_room_current() == i {
                 c.player.send(Cmd::PlayPause);
                 return;
@@ -565,7 +565,7 @@ pub(super) fn bind(app: &App) {
         with_ctx(|c| {
             let Some(data) = c.collection() else { return };
             let Data::Collection(col) = &*data else { return };
-            let Some(r) = col.vibe_rooms.get(i as usize) else { return };
+            let Some(r) = usize::try_from(i).ok().and_then(|idx| col.vibe_rooms.get(idx)) else { return };
             let item = c.menu_entry(&format!("vibe-room-exit:{}", r.id), "Покинуть Мою волну для двоих", c.ui().global::<Icons>().get_m_bucket(), false);
             c.show_menu(vec![item], x, y, true);
             // «Покинуть Мою волну для двоих» в 275 не влезает.
@@ -576,7 +576,7 @@ pub(super) fn bind(app: &App) {
         with_ctx(|c| {
             let Some(data) = c.collection() else { return };
             let Data::Collection(col) = &*data else { return };
-            if let Some(t) = col.likes_preview.get(i as usize).cloned() {
+            if let Some(t) = usize::try_from(i).ok().and_then(|idx| col.likes_preview.get(idx).cloned()) {
                 c.like(t);
             }
         })

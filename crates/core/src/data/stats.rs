@@ -56,23 +56,8 @@ fn save_store(s: &Store) {
     config::write_json_atomic(&stats_path(), s);
 }
 
-/// Перевод числа дней от 1970-01-01 (UTC) в `(year, month, day)` по алгоритму Howard Hinnant.
-fn civil_from_days(z: i64) -> (i32, u32, u32) {
-    let z = z + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = (z - era * 146_097) as u64;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = (y + i64::from(m <= 2)) as i32;
-    (year, m as u32, d as u32)
-}
-
 fn day_key(days_since_epoch: i64) -> String {
-    let (y, m, d) = civil_from_days(days_since_epoch);
+    let (y, m, d) = config::civil_from_days(days_since_epoch);
     format!("{y:04}-{m:02}-{d:02}")
 }
 
