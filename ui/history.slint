@@ -18,7 +18,7 @@ component DayTab inherits Rectangle {
     border-width: 1.6px;
     border-color: selected ? Theme.controls-color-primary-outline-selected-stroke : transparent;
     background: ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
-    animate background { duration: App.motion ? 150ms : 0ms; }
+    animate background, border-color { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
     t := Label {
         text: root.text;
         font-size: Theme.font-size-label-m;
@@ -57,34 +57,37 @@ component GroupHeader inherits Rectangle {
     title := Label {
         x: root.pad + 70px;
         y: root.cy + 8px;
+        width: max(0px, min(self.preferred-width, root.width - self.x - root.pad - (hr.arrow ? 32px : 0px)));
         height: 22px;
         text: hr.title;
+        overflow: elide;
         font-family: "YS Music Headline";
         font-size: 20px;
         font-weight: 700;
         color: Theme.controls-color-primary-text-enabled-variant;
     }
     if hr.arrow: Icon {
-        x: title.x + title.preferred-width + 4px;
+        x: title.x + title.width + 4px;
         y: root.cy + 7px;
         source: Icons.arrow-right;
         size: 24px;
-        colorize: Theme.controls-color-primary-text-enabled;
+        colorize: hdr-ta.has-hover ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-enabled;
+        animate colorize { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
     }
     Label {
         x: root.pad + 70px;
         y: root.cy + 30px;
-        width: min(self.preferred-width, 450px);
+        width: max(0px, min(self.preferred-width, min(450px, root.width - self.x - root.pad)));
         text: hr.subtitle;
         overflow: elide;
         font-size: Theme.font-size-label-m;
         font-weight: 500;
         color: Theme.controls-color-primary-text-enabled;
     }
-    TouchArea {
+    hdr-ta := TouchArea {
         x: root.pad;
         y: root.cy;
-        width: title.x - root.pad + title.preferred-width + (hr.arrow ? 28px : 0px);
+        width: title.x - root.pad + title.width + (hr.arrow ? 28px : 0px);
         height: 58px;
         mouse-cursor: MouseCursor.pointer;
         clicked => { root.open(); }
@@ -152,8 +155,16 @@ export component HistoryPage inherits Rectangle {
         if App.hist-loading: Rectangle {
             y: 16px;
             height: 10 * 56px;
-            Shimmer { x: root.pad; y: 0; width: 260px; height: 26px; border-radius: Theme.radius-size-s; }
-            for i in 8: Shimmer { x: root.pad; y: 52px + i * 56px; width: 40px; height: 40px; border-radius: Theme.radius-size-s; }
+            Shimmer { x: root.pad; y: 0; width: 220px; height: 26px; border-radius: Theme.radius-size-s; }
+            for i in 8: Rectangle {
+                x: root.pad;
+                y: 44px + i * 56px;
+                width: max(0px, root.width - 2 * root.pad);
+                height: 56px;
+                Shimmer { x: 0; y: 8px; width: 40px; height: 40px; border-radius: Theme.radius-size-s; }
+                Shimmer { x: 52px; y: 11px; width: min(max(0px, parent.width - 120px), 150px + mod(i * 43, 85) * 1px); height: 14px; border-radius: 4px; }
+                Shimmer { x: 52px; y: 32px; width: min(max(0px, parent.width - 160px), 92px + mod(i * 29, 60) * 1px); height: 12px; border-radius: 4px; }
+            }
         }
     }
 

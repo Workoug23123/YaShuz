@@ -12,14 +12,15 @@ component PillAction inherits Rectangle {
     in property <bool> primary;
     callback clicked;
     height: 40px;
-    width: text == "" ? 40px : 117px;
+    width: text == "" ? 40px : max(117px, pill-row.preferred-width + 36px);
     border-radius: 20px;
     background: primary
-        ? (ta.has-hover ? Theme.controls-color-primary-default-hovered : Theme.controls-color-primary-default-enabled)
-        : (ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled);
-    animate background { duration: App.motion ? Theme.duration-transition : 0ms; }
+        ? (ta.pressed ? Theme.controls-color-primary-default-pressed : ta.has-hover ? Theme.controls-color-primary-default-hovered : Theme.controls-color-primary-default-enabled)
+        : (ta.pressed ? Theme.controls-color-secondary-default-pressed : ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled);
+    transform-scale: ta.pressed ? 0.96 : 1.0;
+    animate background, transform-scale { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
     property <brush> ink: primary ? Theme.controls-color-primary-on-default-enabled : Theme.controls-color-secondary-on-default-enabled;
-    HorizontalLayout {
+    pill-row := HorizontalLayout {
         alignment: center;
         spacing: 4px;
         Icon { y: 10px; source: icon; size: 20px; colorize: ink; }
@@ -79,7 +80,7 @@ export component ArtistPage inherits Rectangle {
         Label {
             x: text-x;
             y: 100px;
-            width: min(self.preferred-width, parent.width - text-x - pad);
+            width: max(0px, min(self.preferred-width, parent.width - text-x - pad));
             height: 57px;
             text: App.ar-name;
             overflow: elide;
@@ -92,13 +93,15 @@ export component ArtistPage inherits Rectangle {
         if App.ar-listeners != "": Rectangle {
             x: text-x;
             y: 162px;
-            width: lst.preferred-width + 32px;
+            width: lst.preferred-width + 44px;
             height: 28px;
             border-radius: 14px;
             background: Theme.controls-color-secondary-default-enabled;
-            Icon { x: 4px; source: Icons.users; size: 18px; colorize: Theme.controls-color-primary-text-enabled-variant; }
+            Icon { x: 10px; y: 5px; source: Icons.users; size: 18px; colorize: Theme.controls-color-primary-text-enabled-variant; }
             lst := Label {
-                x: 26px;
+                x: 32px;
+                height: parent.height;
+                vertical-alignment: center;
                 text: App.ar-listeners;
                 font-size: Theme.font-size-label-m;
                 font-weight: 500;
@@ -120,14 +123,14 @@ export component ArtistPage inherits Rectangle {
         body := VerticalLayout {
             x: pad;
             y: 315px;
-            width: parent.width - 2 * pad;
+            width: max(0px, parent.width - 2 * pad);
             padding-bottom: 40px;
             alignment: start;
 
             // Популярные треки и справа «Новый релиз», если он есть.
             if App.ar-popular.length > 0: Rectangle {
                 property <bool> rel: App.ar-release.length > 0;
-                property <length> tw: rel ? (self.width - 50px) * 0.6 : self.width;
+                property <length> tw: rel ? max(0px, (self.width - 50px) * 0.6) : self.width;
                 height: max(44px + App.ar-popular.length * 56px, rel ? 44px + 204px + 96px : 0px) + 40px;
                 BlockHeader { x: 0; y: 0; text: T.t("Популярные треки"); clicked => { App.open-card("artist-tracks", 0); } }
                 if rel: Rectangle {
@@ -221,6 +224,7 @@ export component ArtistPage inherits Rectangle {
                     x: 0;
                     y: 0;
                     border-radius: Theme.radius-size-m;
+                    clip: true;
                     background: @linear-gradient(135deg, #ff6b5c 0%, #d9365e 100%);
                     Icon { visible: App.ar-familiar-cover.width == 0; source: Icons.note; size: 28px; colorize: #ffffff; }
                     // Картинка «Знакомое вам» с сервера, как у FamiliarYou оригинала (#184).

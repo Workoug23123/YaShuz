@@ -63,6 +63,7 @@ export component TrackAboutModal inherits Rectangle {
     drop-shadow-blur: 20px;
     drop-shadow-offset-y: 1px;
     drop-shadow-color: Theme.dark ? #0000007a : #0000003d;
+    clip: true;
     TouchArea { }
 
     // Название и версия переносятся вместе, высота шапки зависит от числа строк.
@@ -113,7 +114,7 @@ export component TrackAboutModal inherits Rectangle {
         x: 1px;
         y: header.y + header.height;
         width: root.width - 2px;
-        height: root.height - self.y - 1px - Theme.spacer-size-xl;
+        height: max(0px, root.height - self.y - 1px - Theme.spacer-size-xl);
         content-height: body.preferred-height;
         body := VerticalLayout {
             x: Theme.spacer-size-l;

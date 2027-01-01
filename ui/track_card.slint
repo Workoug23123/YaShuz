@@ -91,6 +91,7 @@ export component TrackCard inherits Rectangle {
                     height: 56px;
                     border-radius: Theme.radius-size-m;
                     background: album-ta.has-hover ? Theme.controls-color-secondary-default-disabled : transparent;
+                    animate background { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
                     Cover {
                         x: 0;
                         width: 56px;
@@ -112,7 +113,9 @@ export component TrackCard inherits Rectangle {
                     Label {
                         x: 68px;
                         y: 32px;
+                        width: max(0px, parent.width - 68px - 28px);
                         text: App.track-card-album-sub;
+                        overflow: elide;
                         font-size: Theme.font-size-label-s;
                         font-weight: 500;
                         color: Theme.controls-color-primary-text-enabled;
@@ -121,7 +124,8 @@ export component TrackCard inherits Rectangle {
                         x: parent.width - 24px;
                         source: Icons.arrow-right-small;
                         size: 20px;
-                        colorize: Theme.controls-color-primary-text-enabled;
+                        colorize: album-ta.has-hover ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-enabled;
+                        animate colorize { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
                     }
                     album-ta := TouchArea {
                         mouse-cursor: MouseCursor.pointer;
@@ -175,6 +179,7 @@ export component TrackCard inherits Rectangle {
         height: 32px;
         border-radius: 16px;
         background: close-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+        animate background { duration: App.motion ? Theme.duration-transition : 0ms; easing: ease; }
         Icon { source: Icons.close-small; size: 20px; colorize: Theme.controls-color-primary-text-enabled-variant; }
         close-ta := TouchArea {
             mouse-cursor: MouseCursor.pointer;
