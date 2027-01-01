@@ -131,7 +131,7 @@ fn blurred(image: &Image) -> Image {
     if w == 0 || h == 0 {
         return Image::default();
     }
-    let Some(full) = image::RgbaImage::from_raw(w, h, src.as_bytes().to_vec()) else { return Image::default() };
+    let Some(full) = image::ImageBuffer::<image::Rgba<u8>, &[u8]>::from_raw(w, h, src.as_bytes()) else { return Image::default() };
     let small = image::imageops::resize(&full, BLUR_SIDE, BLUR_SIDE, image::imageops::FilterType::Triangle);
     let mut px: Vec<[f32; 3]> = small.pixels().map(|p| [p[0] as f32, p[1] as f32, p[2] as f32]).collect();
     blur(&mut px, BLUR_SIDE as usize);
@@ -435,8 +435,8 @@ impl Ctx {
 
     pub(in crate::gui) fn sort_albums(&self, albums: &mut [Album]) {
         match self.st.borrow().classic.sort.get("albums").map(String::as_str) {
-            Some("title") => albums.sort_by_key(|a| a.title.to_lowercase()),
-            Some("artist") => albums.sort_by_key(|a| a.artists.to_lowercase()),
+            Some("title") => albums.sort_by_cached_key(|a| a.title.to_lowercase()),
+            Some("artist") => albums.sort_by_cached_key(|a| a.artists.to_lowercase()),
             _ => {}
         }
     }
@@ -445,7 +445,7 @@ impl Ctx {
     pub(in crate::gui) fn classic_artists(&self, list: &mut [Artist]) {
         self.st.borrow_mut().artist.liked.extend(list.iter().map(|a| a.id.clone()));
         if self.st.borrow().classic.sort.get("artists").is_some_and(|s| s == "title") {
-            list.sort_by_key(|a| a.name.to_lowercase());
+            list.sort_by_cached_key(|a| a.name.to_lowercase());
         }
     }
 }

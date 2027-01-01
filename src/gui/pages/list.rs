@@ -241,8 +241,8 @@ impl Ctx {
         self.ui().global::<App>().set_list_sorted(sort_mode != 0);
         match sort_mode {
             1 => view.reverse(),
-            2 => view.sort_by(|&a, &b| l.tracks[a].title.to_lowercase().cmp(&l.tracks[b].title.to_lowercase())),
-            3 => view.sort_by(|&a, &b| l.tracks[a].artists.to_lowercase().cmp(&l.tracks[b].artists.to_lowercase())),
+            2 => view.sort_by_cached_key(|&i| l.tracks[i].title.to_lowercase()),
+            3 => view.sort_by_cached_key(|&i| l.tracks[i].artists.to_lowercase()),
             4 => view.sort_by_key(|&i| l.tracks[i].duration_ms),
             _ => {}
         }

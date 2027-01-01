@@ -73,9 +73,23 @@ pub fn shuffle_tracks(v: &mut [Track]) {
         }
     }
     slots.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let snapshot: Vec<Track> = v.to_vec();
-    for (dst, (_, src_idx)) in v.iter_mut().zip(slots) {
-        *dst = snapshot[src_idx].clone();
+    // Применяем перестановку на месте по циклам без двойного клонирования всех Track.
+    let mut visited = vec![false; v.len()];
+    for i in 0..v.len() {
+        if visited[i] {
+            continue;
+        }
+        let mut cur = i;
+        visited[cur] = true;
+        loop {
+            let next = slots[cur].1;
+            if visited[next] {
+                break;
+            }
+            v.swap(cur, next);
+            cur = next;
+            visited[cur] = true;
+        }
     }
 }
 
@@ -103,8 +117,10 @@ pub(super) struct QueueState {
 impl QueueState {
     pub fn reset(&mut self) {
         self.queue.clear();
+        self.queue.shrink_to_fit();
         self.returned = 0;
         self.history.clear();
+        self.history.shrink_to_fit();
         self.list_history = 0;
         self.current = None;
         self.list = None;

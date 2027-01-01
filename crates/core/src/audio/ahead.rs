@@ -166,6 +166,10 @@ impl<S: Source<Item = f32>> Source for Ahead<S> {
             let mut resampler = self.resampler.lock().unwrap_or_else(|e| e.into_inner());
             let res = resampler.seek(pos);
             self.shared.gen.fetch_add(1, Ordering::SeqCst);
+            // Сразу возвращаем устаревшие буферы в пул и разблокируем поток декодирования.
+            while let Ok((_, stale)) = self.rx.try_recv() {
+                let _ = self.recycle.try_send(stale);
+            }
             res
         };
         self.chunk.clear();
@@ -346,9 +350,7 @@ impl<S: Source<Item = f32>> Resampler<S> {
                 return;
             }
             let base = frame * channels;
-            for channel in 0..channels {
-                self.pending.push(self.output[base + channel]);
-            }
+            self.pending.extend_from_slice(&self.output[base..base + channels]);
             self.emitted += 1;
         }
     }
