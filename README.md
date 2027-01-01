@@ -1,25 +1,22 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/banner-light.svg" />
-    <img src="docs/banner-dark.svg" width="100%" alt="YaShuz — Нативный клиент Яндекс Музыки на Rust" />
-  </picture>
+  <img src="docs/banner.jpg" width="100%" alt="YaShuz — Нативный клиент Яндекс Музыки на Rust" />
   <br /><br />
   <p>
-    <a href="https://github.com/Workoug23123/YaShuz/releases/latest"><img src="https://img.shields.io/github/v/release/Workoug23123/YaShuz?style=flat&color=2563EB&label=release" alt="Release" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/releases"><img src="https://img.shields.io/github/downloads/Workoug23123/YaShuz/total?style=flat&color=10B981&label=downloads" alt="Downloads" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/stargazers"><img src="https://img.shields.io/github/stars/Workoug23123/YaShuz?style=flat&color=F59E0B&label=%E2%98%85%20stars" alt="Stars" height="22"></a>&#32;<img src="https://img.shields.io/badge/Rust%20%2B%20Slint%20%2B%20Skia-F97316?style=flat" alt="Rust + Slint + Skia" height="22">&#32;<a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-6B7280?style=flat" alt="GPL-3.0" height="22"></a>
+    <a href="https://github.com/Workoug23123/YaShuz/releases/latest"><img src="https://img.shields.io/github/v/release/Workoug23123/YaShuz?style=flat-square&labelColor=141414&color=FED42B&label=release" alt="Release" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/releases"><img src="https://img.shields.io/github/downloads/Workoug23123/YaShuz/total?style=flat-square&labelColor=141414&color=10B981&label=downloads" alt="Downloads" height="22"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/stargazers"><img src="https://img.shields.io/github/stars/Workoug23123/YaShuz?style=flat-square&logo=github&labelColor=141414&color=F59E0B&label=stars" alt="Stars" height="22"></a>&#32;<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-52525B?style=flat-square&labelColor=141414" alt="GPL-3.0" height="22"></a>
   </p>
   <p>
-    <a href="https://github.com/Workoug23123/YaShuz/actions/workflows/macos-dmg.yml"><img src="https://img.shields.io/github/actions/workflow/status/Workoug23123/YaShuz/macos-dmg.yml?style=flat&label=macOS" alt="macOS Build" height="20"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/actions/workflows/windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/Workoug23123/YaShuz/windows.yml?style=flat&label=Windows" alt="Windows Build" height="20"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/actions/workflows/linux.yml"><img src="https://img.shields.io/github/actions/workflow/status/Workoug23123/YaShuz/linux.yml?style=flat&label=Linux" alt="Linux Build" height="20"></a>
+    <a href="https://github.com/Workoug23123/YaShuz/actions/workflows/macos-dmg.yml"><img src="https://img.shields.io/github/actions/workflow/status/Workoug23123/YaShuz/macos-dmg.yml?style=flat-square&labelColor=141414&label=macOS" alt="macOS Build" height="20"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/actions/workflows/windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/Workoug23123/YaShuz/windows.yml?style=flat-square&labelColor=141414&label=Windows" alt="Windows Build" height="20"></a>&#32;<a href="https://github.com/Workoug23123/YaShuz/actions/workflows/linux.yml"><img src="https://img.shields.io/github/actions/workflow/status/Workoug23123/YaShuz/linux.yml?style=flat-square&labelColor=141414&label=Linux" alt="Linux Build" height="20"></a>
   </p>
   <p>
     <a href="#установка"><b>Скачать</b></a> ·
-    <a href="#почему-yashuz">Почему YaShuz</a> ·
-    <a href="#возможности">Возможности</a> ·
+    <a href="#почему-yashuz">Сравнение</a> ·
+    <a href="#звук-и-аудиотракт">Звук</a> ·
+    <a href="#оформление">12 тем</a> ·
+    <a href="#интеграции-и-экосистема">Интеграции</a> ·
     <a href="#горячие-клавиши">Клавиши</a> ·
     <a href="#частые-вопросы">FAQ</a> ·
     <a href="CHANGELOG.md">Изменения</a> ·
-    <a href="SECURITY.md">Безопасность</a> ·
-    <a href="docs/ARCHITECTURE.md">Архитектура</a>
+    <a href="SECURITY.md">Безопасность</a>
   </p>
 </div>
 
@@ -55,84 +52,44 @@
 
 ## Почему YaShuz
 
-| | **YaShuz (Rust)** | Официальный клиент (Electron) |
-|---|---|---|
-| **Вес установщика** | **~10–13 МБ** | ~250–300 МБ |
-| **Процессы в системе** | **1 лёгкий процесс** | 5–7 процессов Chromium |
-| **Холодный старт** | **< 0.5 секунды** | 3–5 секунд |
-| **Память и батарея** | **Metal / WGPU / OpenGL**, GPU-кэш 16 МБ, сброс RAM при скрытии | Постоянный пул RAM/VRAM браузера |
-| **Звук** | **FLAC 24-bit** (CRC), 31 пресет EQ (**12 AutoEq**), **Bauer Crossfeed**, HP-TPDF, EBU R128 | Web Audio API |
-| **Оформление** | **12 тем** + динамический акцент под обложку + масштаб `85–130%` | Светлая / Тёмная |
-| **Поверх каталога** | Пульт Станции, Drag-and-Drop плейлисты, автопоиск копий, анти-цензура, фильтр ИИ, LRCLib, OBS, LAN Sync | Базовые функции |
+<div align="center">
+  <img src="docs/compare.jpg" width="100%" alt="Сравнение YaShuz (Rust) и официального клиента (Electron)" />
+</div>
 
 ---
 
-## Возможности
+## Звук и аудиотракт
 
-<table>
-<tr>
-<td width="50%" valign="top">
+<div align="center">
+  <img src="docs/audio.jpg" width="100%" alt="Аудиотракт YaShuz Lossless 24-bit" />
+</div>
 
-### Чистый звук и настройка под наушники
-- **Lossless FLAC 24-bit** с проверкой CRC фреймов, автоповышением 16-bit ЦАП до `F32`/`I32` и equal-power переходами (плюс 5 мс микрофейд перемотки без щелчков).
-- **10-полосный EQ и 12 профилей AutoEq** (`f64` TDF-II, 31 пресет): `AirPods Pro 2/3`, `AirPods Max`, `Sony WH-1000XM4/XM5`, `Sennheiser HD 650`, `DT 770 Pro`, `ATH-M50x`, `Galaxy Buds2 Pro`, `Harman IEM` и др.
-- **Bauer Crossfeed** — мягкое бинауральное сведение каналов для комфорта при долгом прослушивании в наушниках.
-- **EBU R128 (`−14 LUFS`)**, скорость `0.75×`–`2.0×`, смена аудиоустройства на лету и Sleep Timer с 15-секундным затуханием.
+- **10-полосный эквалайзер (`f64` TDF-II)** и **31 пресет**, включая **12 профилей AutoEq** под популярные наушники (`AirPods Pro 2/3`, `AirPods Max`, `Sony WH-1000XM4/XM5`, `Sennheiser HD 650`, `DT 770 Pro`, `ATH-M50x`, `Galaxy Buds2 Pro`, `Harman IEM` и др.).
+- **Автоповышение 16-bit ЦАП** до `F32`/`I32` на нативной частоте дискретизации, обход многоканальных 5.1/7.1 гарнитур (`i32`) на Windows и строгий битовый `0` в цифровой тишине при HP-TPDF дитеринге.
+- **Таймер сна** с 15-секундным затуханием, скорость воспроизведения `0.75×`–`2.0×`, смена аудиоустройства на лету и мгновенное освобождение аудиопотока на паузе.
 
-</td>
-<td width="50%" valign="top">
+---
+
+## Оформление
+
+<div align="center">
+  <img src="docs/themes.jpg" width="100%" alt="12 тем оформления и персонализация YaShuz" />
+</div>
+
+---
+
+## Интеграции и экосистема
+
+<div align="center">
+  <img src="docs/platforms.jpg" width="100%" alt="Родные интеграции macOS, Windows, Linux и экосистема YaShuz" />
+</div>
 
 ### Каталог и управление плейлистами
 - **Drag-and-Drop сортировка** треков в собственных плейлистах с мгновенной синхронизацией с сервером.
-- **Автопоиск копий** недоступных треков, **анти-цензура** (поиск explicit-версий) и привязка своего локального `FLAC`/`MP3`/`M4A` к любому треку.
+- **Автопоиск копий** недоступных треков, **анти-цензура** (автопоиск explicit-версий) и ручная привязка локального `FLAC`/`MP3`/`M4A` к любому треку.
 - **Фильтр ИИ-музыки** в «Моей волне» по открытой базе `slopless.art` и резервные синхронные тексты караоке из **LRCLib**.
-- **Офлайн-воспроизведение** скачанных треков (`OFFLINE`), экспорт плейлистов в `.m3u8` / `.csv`, A–B повтор фрагмента и умный zero-clone шаффл без повторов артиста подряд.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### Яндекс Станция, стримы и LAN
-- **Пульт Яндекс Станции** — запуск треков на колонке по локальному Glagol (с fail-closed TLS pinning и mDNS) + Ynison, перемотка, громкость и кнопка **«Вернуть»** с той же секунды.
-- **OBS Studio виджет** — готовый прозрачный glassmorphism-виджет на `http://127.0.0.1:28910` и JSON API `/api/now` (0% нагрузки в выключенном состоянии).
-- **Слушать вместе по LAN / VPN** — локальный мультирум на порту `28915` с компенсацией Bluetooth-задержки (`−500…+500 мс`).
-- **Локальная статистика** — время прослушивания за день / неделю / месяц / всего и счётчик серии («Дней подряд»).
-
-</td>
-<td width="50%" valign="top">
-
-### 12 тем и родные интеграции ОС
-- **12 тем оформления:** Светлая, Тёмная, **AMOLED**, **Nord**, **Midnight**, **Emerald**, **Ruby**, **Amethyst**, **Sunset**, **Graphite**, **Ocean**, «Как в системе» + **динамический акцент под обложку** и масштаб `85–130%`.
-- **macOS:** Metal, Now Playing, строка текста в Menu Bar, автообновление `.dmg`, CLI для Shortcuts/Raycast, Keychain.
-- **Windows:** HiDPI (`PerMonitorV2`), SMTC, кнопки на миниатюре панели задач, текущий трек в трее, тихие уведомления (`NIF_INFO`), DPAPI.
-- **Linux:** MPRIS2, StatusNotifierItem (без GTK) с текущим треком в трее, GNOME Keyring / KWallet, системные уведомления.
-- **Last.fm** (скробблинг) и **Discord Rich Presence** (с `Condvar`-бэкоффом без лишних пробуждений).
-
-</td>
-</tr>
-</table>
-
-<details>
-<summary><b>Технические детали аудиотракта</b></summary>
-
-```mermaid
-flowchart LR
-    A["FLAC (CRC) / MP3 / AAC"] --> B["Symphonia f32"]
-    B --> C["10-band f64 EQ + Bauer Crossfeed"]
-    C --> D["256-tap Rubato Sinc (BlackmanHarris2)"]
-    D --> E["Equal-Power Crossfade + 5ms Seek Fade"]
-    E --> F["EBU R128 + Soft Limiter (-1 dBFS)"]
-    F --> G["F32 / I32 DAC (or HP-TPDF i16)"]
-```
-
-- Сквозной `f32`-тракт без промежуточного усечения до 16 бит + автоповышение 16-bit десктопных профилей ЦАП до `F32`/`I32` на нативной частоте.
-- На Windows для многоканальных 5.1/7.1 гарнитур автоматически выбирается `i32` (и для устройства по умолчанию, и для выбранного вручную).
-- Эквалайзер `f64` Transposed Direct Form II с 10-битной маской активных полос (плоские полосы пропускаются за 0 итераций), очисткой денормалов (`< 1e-24`) и бесщелчковым bypass (~5 мс).
-- Поканальный **High-Pass TPDF-дитеринг ±1 LSB** при выводе на 16-битные ЦАП со строгим битовым `0` в цифровой тишине (`|s| ≤ 1e-7`).
-- Автоматическое освобождение аудиопотока на паузе и мгновенное переподключение при смене наушников/ЦАП.
-
-</details>
+- **Офлайн-воспроизведение** скачанных треков (`OFFLINE`), экспорт плейлистов в `.m3u8` / `.csv`, A–B повтор фрагмента, локальная статистика прослушиваний и умный zero-clone шаффл без повторов артиста подряд.
+- **Last.fm** (скробблинг) и **Discord Rich Presence** (энергоэффективный `Condvar`-бэкофф).
 
 ---
 
