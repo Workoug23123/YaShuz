@@ -674,20 +674,20 @@ component ListContent inherits TouchArea {
             property <int> idx: k + ceil((flick.first - k) / flick.slots) * flick.slots;
             property <string> track-id: App.tracks[idx].id;
             property <int> slot: idx + App.tracks[idx].shift;
-            x: row-x;
+            property <bool> draggable: own && !album && App.list-filter == "" && !App.list-sorted;
+            property <length> grip-w: draggable ? 18px : 0px;
+            x: row-x - grip-w;
             y: rows-y + slot * row-h;
-            width: parent.width - row-x - 33px;
+            width: parent.width - (row-x - grip-w) - 33px;
             height: row-h;
             init => { App.request-cover(idx); }
             changed idx => { App.request-cover(idx); }
             changed track-id => { App.request-cover(idx); }
-            // Выпуски подкаста — с обложкой и датой, как `PodcastTrack` оригинала (модуль 76843); у
-            // книги и сказки номер вместо обложки, как у музыкального альбома.
-            // Ручка перетаскивания треков в собственном плейлисте (drag-and-drop, #4).
-            if own && !album && App.list-filter == "": Rectangle {
-                x: -16px;
+            // Ручка перетаскивания треков в собственном плейлисте (drag-and-drop, #4) строго внутри границ строки.
+            if draggable: Rectangle {
+                x: 0px;
                 y: 0px;
-                width: 16px;
+                width: grip-w;
                 height: parent.height;
                 opacity: grip-ta.has-hover || root.drag-from == idx ? 0.95 : (parent.slot == root.hovered-row ? 0.55 : 0.22);
                 for dy in [-6px, 0px, 6px]: Rectangle {
@@ -699,7 +699,7 @@ component ListContent inherits TouchArea {
                     background: Theme.controls-color-primary-text-enabled-variant;
                 }
                 for dy in [-6px, 0px, 6px]: Rectangle {
-                    x: 9px;
+                    x: 10px;
                     y: parent.height / 2 + dy - 1.5px;
                     width: 3px;
                     height: 3px;
@@ -730,8 +730,11 @@ component ListContent inherits TouchArea {
                     }
                 }
             }
+            // Выпуски подкаста — с обложкой и датой, как `PodcastTrack` оригинала (модуль 76843); у
+            // книги и сказки номер вместо обложки, как у музыкального альбома.
             if !album || App.list-podcast: TrackRow {
-                width: parent.width;
+                x: grip-w;
+                width: parent.width - grip-w;
                 hot: parent.slot == root.hovered-row || root.drag-from == idx;
                 item: App.tracks[idx];
                 block: "list";

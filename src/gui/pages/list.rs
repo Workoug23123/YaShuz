@@ -237,7 +237,9 @@ impl Ctx {
             .filter(|(_, t)| t.matches(&q))
             .map(|(i, _)| i)
             .collect();
-        match self.st.borrow().list.sort_mode {
+        let sort_mode = self.st.borrow().list.sort_mode;
+        self.ui().global::<App>().set_list_sorted(sort_mode != 0);
+        match sort_mode {
             1 => view.reverse(),
             2 => view.sort_by(|&a, &b| l.tracks[a].title.to_lowercase().cmp(&l.tracks[b].title.to_lowercase())),
             3 => view.sort_by(|&a, &b| l.tracks[a].artists.to_lowercase().cmp(&l.tracks[b].artists.to_lowercase())),
