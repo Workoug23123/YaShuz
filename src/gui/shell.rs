@@ -202,6 +202,9 @@ pub(super) fn release_hidden_memory() {
         if !app.get_fullscreen() {
             app.set_cover_big(Image::default());
         }
+        if !app.get_cover_open() {
+            app.set_cover_view(Image::default());
+        }
         let mut st = c.st.borrow_mut();
         st.menu.image = None;
         st.wave.cutout_raw = None;

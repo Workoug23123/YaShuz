@@ -502,9 +502,15 @@ impl Ctx {
             let mut l = l.borrow_mut();
             l.model = None;
             l.page = None;
+            l.skeleton = None;
+            l.defs.clear();
+            l.defs.shrink_to_fit();
             l.shown.clear();
+            l.shown.shrink_to_fit();
             l.cards.clear();
+            l.cards.shrink_to_fit();
             l.tracks.clear();
+            l.tracks.shrink_to_fit();
         });
         let ui = self.ui();
         let app = ui.global::<App>();
@@ -515,7 +521,11 @@ impl Ctx {
     fn landing_select_tab(self: &Rc<Self>, k: usize) {
         let key = self.landing_tab_key(self.ui().global::<App>().get_page());
         LS.with(|l| {
-            l.borrow_mut().tab.insert(key, k);
+            let mut l = l.borrow_mut();
+            if l.tab.len() >= 64 && !l.tab.contains_key(&key) {
+                l.tab.clear();
+            }
+            l.tab.insert(key, k);
         });
         self.refresh_landing();
     }
@@ -527,7 +537,13 @@ impl Ctx {
         }) else {
             return;
         };
-        LS.with(|l| l.borrow_mut().sub.insert(def.id.clone(), k));
+        LS.with(|l| {
+            let mut l = l.borrow_mut();
+            if l.sub.len() >= 64 && !l.sub.contains_key(&def.id) {
+                l.sub.clear();
+            }
+            l.sub.insert(def.id.clone(), k);
+        });
         if let Data::Block(blk) = &*data {
             self.landing_set(b, &def, Some(blk));
         }
@@ -868,6 +884,8 @@ impl Ctx {
             let mut l = l.borrow_mut();
             l.chart_shown = None;
             l.chart_playlist = None;
+            l.chart_tracks.clear();
+            l.chart_tracks.shrink_to_fit();
         });
         let ui = self.ui();
         let app = ui.global::<App>();

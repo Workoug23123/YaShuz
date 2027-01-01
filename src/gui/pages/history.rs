@@ -109,7 +109,10 @@ impl Ctx {
 
     fn show_history(self: &Rc<Self>, data: Arc<Data>) {
         let today = chrono::Local::now().date_naive();
-        let (mut items, mut rows, mut ys, mut ends, mut tabs, mut tab_titles) = (vec![], vec![], vec![], vec![], vec![], vec![]);
+        let day_list = days(&data);
+        let est: usize = day_list.iter().map(|d| 1 + d.groups.iter().map(|g| 1 + g.tracks.len()).sum::<usize>()).sum();
+        let (mut items, mut rows, mut ys, mut ends) = (Vec::with_capacity(est), Vec::with_capacity(est), Vec::with_capacity(est), Vec::with_capacity(est));
+        let (mut tabs, mut tab_titles) = (Vec::with_capacity(day_list.len()), Vec::with_capacity(day_list.len()));
         let mut push = |r: HistRow, cover: Option<Cover<HistRow>>, row: Row, h: f32| {
             ys.push(r.y);
             ends.push(r.y + h);
@@ -198,7 +201,10 @@ impl Ctx {
         } else {
             None
         };
-        app.set_hist_current(cur.map(|i| i as i32).unwrap_or(-1));
+        let next = cur.map(|i| i as i32).unwrap_or(-1);
+        if app.get_hist_current() != next {
+            app.set_hist_current(next);
+        }
     }
 
     pub(in crate::gui) fn release_history(&self) {

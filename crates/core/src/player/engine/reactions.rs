@@ -20,6 +20,7 @@ impl Engine {
 
     pub(super) fn merge_reactions(&mut self, ids: Vec<String>, kind: Reaction) {
         let mut likes = self.likes.lock().unwrap_or_else(|e| e.into_inner());
+        let mut dislikes = self.dislikes.lock().unwrap_or_else(|e| e.into_inner());
         let mut changed = false;
         for id in ids {
             if let Some(write) = self.reaction_writes.get_mut(&id) {
@@ -30,20 +31,22 @@ impl Engine {
             }
             match kind {
                 Reaction::Like => {
-                    self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
+                    dislikes.remove(&id);
                     changed |= likes.insert(id);
                 }
                 Reaction::Dislike => {
                     changed |= likes.remove(&id);
-                    self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).insert(id);
+                    dislikes.insert(id);
                 }
             }
         }
+        let cur_disliked = self.q.current.as_ref().is_some_and(|t| dislikes.contains(&t.id));
+        drop(dislikes);
         drop(likes);
         if changed {
             self.likes_changed();
         }
-        self.sh().disliked = self.q.current.as_ref().is_some_and(|t| self.dislikes.lock().unwrap_or_else(|e| e.into_inner()).contains(&t.id));
+        self.sh().disliked = cur_disliked;
     }
 
     fn show_reaction(&mut self, id: &str, state: Option<Reaction>) {
