@@ -270,7 +270,19 @@ pub fn set_autostart(on: bool) -> bool {
     // Из AppImage current_exe указывает внутрь временного монтирования, а сам файл
     // рантайм AppImage кладёт в $APPIMAGE.
     let Some(exe) = std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok()) else { return false };
-    let entry = format!("[Desktop Entry]\nType=Application\nName={}\nExec=\"{}\"\nIcon={APP_ID}\n", env!("APP_NAME"), exe.display());
+    let raw = exe.to_string_lossy();
+    let mut escaped = String::with_capacity(raw.len());
+    for c in raw.chars() {
+        match c {
+            '\\' | '"' | '$' | '`' => {
+                escaped.push('\\');
+                escaped.push(c);
+            }
+            '%' => escaped.push_str("%%"),
+            _ => escaped.push(c),
+        }
+    }
+    let entry = format!("[Desktop Entry]\nType=Application\nName={}\nExec=\"{escaped}\"\nIcon={APP_ID}\n", env!("APP_NAME"));
     file.parent().is_some_and(|d| std::fs::create_dir_all(d).is_ok()) && std::fs::write(&file, entry).is_ok()
 }
 
@@ -308,6 +320,10 @@ pub fn claim_instance() -> bool {
         // Нет доступа к папке — работаем без проверки второго запуска.
         Err(_) => return true,
     };
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+    }
     *LISTENER.lock().unwrap_or_else(|e| e.into_inner()) = Some(listener);
     true
 }
@@ -331,6 +347,7 @@ pub fn on_wake(f: impl Fn(String) + Send + 'static) {
     let Some(listener) = LISTENER.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
     std::thread::spawn(move || {
         for mut s in listener.incoming().flatten() {
+            let _ = s.set_read_timeout(Some(std::time::Duration::from_secs(2)));
             let mut buf = [0u8; 64];
             if let Ok(n) = s.read(&mut buf) {
                 if n > 0 {
@@ -456,9 +473,12 @@ pub fn notify_track(title: &str, subtitle: &str) {
                 "--icon", APP_ID,
                 "--expire-time", "3500",
                 "--hint", "string:category:music",
+                "--",
                 &title,
                 &subtitle,
             ])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
             .status();
     });
 }

@@ -70,6 +70,8 @@ pub fn id3(t: &Tags) -> Vec<u8> {
 fn mime(img: &[u8]) -> &'static [u8] {
     if img.starts_with(&[0x89, b'P', b'N', b'G']) {
         b"image/png"
+    } else if img.len() >= 12 && &img[..4] == b"RIFF" && &img[8..12] == b"WEBP" {
+        b"image/webp"
     } else {
         b"image/jpeg"
     }

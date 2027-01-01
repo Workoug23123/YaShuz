@@ -400,7 +400,11 @@ pub fn open_url(url: &str) {
 /// Открыть папку файла в проводнике и выделить его.
 pub fn reveal_file(path: &str) {
     use std::os::windows::process::CommandExt;
-    let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{path}\"")).spawn();
+    let clean: String = path.chars().filter(|&c| c != '"' && !c.is_control()).collect();
+    if clean.is_empty() || !std::path::Path::new(&clean).exists() {
+        return;
+    }
+    let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{clean}\"")).spawn();
 }
 
 /// Отдать системе память, которую процесс сейчас не трогает (в основном —
@@ -508,7 +512,9 @@ pub fn claim_instance() -> bool {
     unsafe {
         let m = CreateMutexW(null(), 0, name.as_ptr());
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            CloseHandle(m);
+            if !m.is_null() {
+                CloseHandle(m);
+            }
             return false;
         }
         true
@@ -555,7 +561,7 @@ pub fn copy_text(text: &str) {
 /// Прочитать текст из буфера обмена.
 pub fn paste_text() -> Option<String> {
     use windows_sys::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
-    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
     const CF_UNICODETEXT: u32 = 13;
     unsafe {
         let opened = (0..5).any(|_| {
@@ -573,8 +579,9 @@ pub fn paste_text() -> Option<String> {
         if !handle.is_null() {
             let ptr = GlobalLock(handle) as *const u16;
             if !ptr.is_null() {
+                let max_len = (GlobalSize(handle) / 2).min(4096);
                 let mut len = 0usize;
-                while len < 4096 && *ptr.add(len) != 0 {
+                while len < max_len && *ptr.add(len) != 0 {
                     len += 1;
                 }
                 let slice = std::slice::from_raw_parts(ptr, len);
@@ -637,4 +644,6 @@ fn set_clipboard(format: u32, data: &[u8]) {
     }
 }
 
-pub fn notify_track(_title: &str, _subtitle: &str) {}
+pub fn notify_track(title: &str, subtitle: &str) {
+    super::tray::notify(title, subtitle);
+}

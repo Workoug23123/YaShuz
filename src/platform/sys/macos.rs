@@ -335,6 +335,10 @@ pub fn claim_instance() -> bool {
         }
         Err(_) => return true,
     };
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+    }
     *LISTENER.lock().unwrap_or_else(|e| e.into_inner()) = Some(listener);
     true
 }
@@ -355,6 +359,7 @@ pub fn on_wake(f: impl Fn(String) + Send + 'static) {
     let Some(listener) = LISTENER.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
     std::thread::spawn(move || {
         for mut s in listener.incoming().flatten() {
+            let _ = s.set_read_timeout(Some(std::time::Duration::from_secs(2)));
             let mut buf = [0u8; 64];
             if let Ok(n) = s.read(&mut buf) {
                 if n > 0 {

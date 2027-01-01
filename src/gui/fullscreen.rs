@@ -135,7 +135,7 @@ impl Ctx {
         let active = if (start > 0.0 && pos < start) || end.is_some_and(|e| pos > e) {
             None
         } else {
-            st.lyrics.lines.iter().position(|l| pos >= l.from && l.to.is_none_or(|to| to >= pos))
+            st.lyrics.lines.iter().rposition(|l| pos >= l.from && l.to.is_none_or(|to| to >= pos))
         };
         if let Some(i) = active {
             st.lyrics.target = i as i32;

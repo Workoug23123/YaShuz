@@ -61,9 +61,7 @@ fn save_source_at(path: &std::path::Path, s: &SavedSource) {
         "header": s.header,
         "title": s.title,
     });
-    if let Err(e) = std::fs::write(path, v.to_string()) {
-        log(format!("source.json: {e}"));
-    }
+    crate::config::write_json_atomic(path, &v);
 }
 
 fn load_source_at(path: &std::path::Path) -> Option<SavedSource> {
@@ -379,6 +377,9 @@ impl WaveTracker {
         }
         let body = crate::api::session_event(kind, track.as_deref(), played, length, &batch, &from);
         if fb.defer && matches!(kind, "skip" | "dislike" | "trackFinished") {
+            if self.deferred.len() >= 64 {
+                self.deferred.remove(0);
+            }
             self.deferred.push(body);
             return;
         }
@@ -582,9 +583,7 @@ impl WaveTracker {
         });
         let _ = bg.send(Box::new(move || {
             let path = crate::config::dir().join("wave.json");
-            if let Err(e) = std::fs::write(&path, w.to_string()) {
-                log(format!("wave.json: {e}"));
-            }
+            crate::config::write_json_atomic(&path, &w);
         }));
     }
 

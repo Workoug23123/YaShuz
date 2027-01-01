@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::Shell::{Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW};
+use windows_sys::Win32::UI::Shell::{Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_NONE, NIIF_NOSOUND, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const CLASS: &str = "yamusic_rs_tray";
@@ -152,6 +152,30 @@ pub fn remove() {
 /// Установлен ли значок в трее.
 pub fn active() -> bool {
     TRAY.with(|t| t.borrow().is_some())
+}
+
+/// Показать нативное тихое уведомление Windows (без звука) через значок в трее.
+pub fn notify(title: &str, subtitle: &str) {
+    TRAY.with(|t| {
+        let Ok(guard) = t.try_borrow() else { return };
+        let Some(tray) = guard.as_ref() else { return };
+        let mut nid: NOTIFYICONDATAW = unsafe { std::mem::zeroed() };
+        nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+        nid.hWnd = tray.hwnd;
+        nid.uID = 1;
+        nid.uFlags = NIF_INFO;
+        nid.dwInfoFlags = NIIF_NONE | NIIF_NOSOUND;
+        for (d, s) in nid.szInfoTitle.iter_mut().zip(wide(title).into_iter().take(63)) {
+            *d = s;
+        }
+        let body = if subtitle.is_empty() { env!("APP_NAME") } else { subtitle };
+        for (d, s) in nid.szInfo.iter_mut().zip(wide(body).into_iter().take(255)) {
+            *d = s;
+        }
+        unsafe {
+            Shell_NotifyIconW(NIM_MODIFY, &nid);
+        }
+    });
 }
 
 /// Для второго запуска: попросить работающий экземпляр показать окно.

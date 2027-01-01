@@ -769,7 +769,7 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                             let st = c.st.borrow();
                             if st.cfg.menubar_lyrics && !st.lyrics.is_static && !st.lyrics.lines.is_empty() {
                                 let pos = s.position;
-                                if let Some(l) = st.lyrics.lines.iter().find(|l| pos >= l.from && l.to.is_none_or(|to| to >= pos) && !l.text.trim().is_empty()) {
+                                if let Some(l) = st.lyrics.lines.iter().rfind(|l| pos >= l.from && l.to.is_none_or(|to| to >= pos) && !l.text.trim().is_empty()) {
                                     line = l.text.clone();
                                 }
                             }
