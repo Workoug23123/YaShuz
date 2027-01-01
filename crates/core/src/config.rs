@@ -286,8 +286,8 @@ impl Config {
         let path = dir().join("config.json");
         let mut c = match std::fs::read_to_string(&path) {
             Ok(s) => Self::parse(&s).unwrap_or_else(|| {
-                // Испорченный файл не затираем молча: копия остаётся рядом.
-                let _ = std::fs::copy(&path, dir().join("config.json.bad"));
+                // Испорченный файл не затираем молча: копия остаётся рядом с правами 0600.
+                let _ = write_private(&dir().join("config.json.bad"), s.as_bytes());
                 let (c, bad) = Self::parse_by_field(&s);
                 log(format!("config.json не читается целиком, сброшены: {}; копия в config.json.bad", bad.join(", ")));
                 c
@@ -354,23 +354,32 @@ impl Config {
             if let Err(e) = write_private(&tmp, s.as_bytes()) {
                 log(format!("config: не удалось записать временный файл: {e}"));
             } else if let Err(e) = std::fs::rename(&tmp, &path) {
+                let _ = std::fs::remove_file(&tmp);
                 log(format!("config: не удалось сохранить config.json: {e}"));
             }
         }
     }
 
-    /// Выход или токен отозван: убрать и из памяти, и с диска.
+    /// Выход или токен отозван: занулить буфер в памяти и убрать с диска.
     pub fn forget_token(&mut self) {
-        self.token = None;
-        self.token_sealed = None;
-        self.token_plain = None;
+        zeroize_opt(&mut self.token);
+        zeroize_opt(&mut self.token_sealed);
+        zeroize_opt(&mut self.token_plain);
         (secrets().forget)("token");
     }
 
     pub fn forget_refresh(&mut self) {
-        self.refresh_token = None;
-        self.refresh_sealed = None;
+        zeroize_opt(&mut self.refresh_token);
+        zeroize_opt(&mut self.refresh_sealed);
         (secrets().forget)("refresh");
+    }
+}
+
+fn zeroize_opt(opt: &mut Option<String>) {
+    if let Some(mut s) = opt.take() {
+        // SAFETY: заполнение нулями (ASCII NUL) сохраняет валидный UTF-8 перед освобождением памяти.
+        unsafe { s.as_bytes_mut().fill(0); }
+        std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
     }
 }
 
@@ -411,11 +420,24 @@ fn redact_secrets(input: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         let rest = &input[i..];
-        let matched = ["OAuth ", "Bearer ", "y0_", "oauth_token=", "access_token="]
+        let matched = [
+            "OAuth ",
+            "Bearer ",
+            "y0_",
+            "y1_",
+            "oauth_token=",
+            "access_token=",
+            "refresh_token=",
+            "x_token=",
+            "session_key=",
+            "api_secret=",
+            "api_sig=",
+            "sk=",
+        ]
             .iter()
             .find(|&&p| rest.starts_with(p));
         if let Some(&prefix) = matched {
-            if prefix == "y0_" {
+            if prefix == "y0_" || prefix == "y1_" {
                 out.push_str("[REDACTED]");
                 i += prefix.len();
             } else {

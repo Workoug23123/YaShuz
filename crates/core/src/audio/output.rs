@@ -162,8 +162,24 @@ impl Output {
                 Err(e) => log(format!("аудиовыход: не прочитать форматы: {e}")),
             }
         }
-        let default = dev.default_output_config().map_err(StreamError::DefaultStreamConfigError)
-            .and_then(|config| Output::open_with(dev, config));
+        let default = dev.default_output_config().map_err(StreamError::DefaultStreamConfigError).and_then(|config| {
+            // Если системный конфиг по умолчанию 16-bit (ALSA/PulseAudio/USB DAC), пробуем открыть
+            // 32-bit float / 32-bit int на той же нативной частоте, чтобы 24-bit FLAC не усекался.
+            #[cfg(not(target_os = "android"))]
+            if config.sample_format() == SampleFormat::I16 {
+                let native_rate = config.sample_rate().0;
+                if let Ok(configs) = dev.supported_output_configs() {
+                    if let Some(hi_res) = pick_output_config(configs, native_rate) {
+                        if hi_res.sample_format() != SampleFormat::I16 {
+                            if let Ok(out) = Output::open_with(dev, hi_res) {
+                                return Ok(out);
+                            }
+                        }
+                    }
+                }
+            }
+            Output::open_with(dev, config)
+        });
         default.or_else(|e| {
             dev.supported_output_configs()
                 .map_err(StreamError::SupportedStreamConfigsError)?
@@ -224,7 +240,8 @@ impl Output {
     }
 }
 
-/// TPDF-дитеринг (±1 LSB) при выводе f32 в i16: устраняет ступеньки квантования на тихих затуханиях.
+/// High-Pass TPDF-дитеринг (±1 LSB по каждому каналу) при выводе f32 в i16:
+/// смещает шум квантования в верхнюю область спектра, где слух менее чувствителен.
 fn build_i16_dithered(
     dev: &cpal::Device,
     cfg: &StreamConfig,
@@ -234,6 +251,7 @@ fn build_i16_dithered(
     let broken = broken.clone();
     let channels = cfg.channels.max(1) as usize;
     let mut rng: u32 = 0x9E37_79B9;
+    let mut prev_u = vec![0.0f32; channels];
     let mut next_u = move || -> f32 {
         rng ^= rng << 13;
         rng ^= rng >> 17;
@@ -245,13 +263,18 @@ fn build_i16_dithered(
         move |data, _| {
             let tap_on = TAP.on.load(Ordering::Relaxed);
             if !tap_on {
-                for d in data.iter_mut() {
-                    let s = hold_peak(mixer.next().unwrap_or(0.0));
-                    if s.abs() <= 1e-7 {
-                        *d = 0;
-                    } else {
-                        let dither = (next_u() - next_u()) * (1.0 / 32768.0);
-                        *d = ((s + dither).clamp(-1.0, 1.0) * 32767.0).round() as i16;
+                for frame in data.chunks_mut(channels) {
+                    for (d, prev) in frame.iter_mut().zip(prev_u.iter_mut()) {
+                        let s = hold_peak(mixer.next().unwrap_or(0.0));
+                        if s.abs() <= 1e-7 {
+                            *d = 0;
+                            *prev = 0.0;
+                        } else {
+                            let u = next_u();
+                            let dither = (u - *prev) * (1.0 / 32768.0);
+                            *prev = u;
+                            *d = ((s + dither).clamp(-1.0, 1.0) * 32767.0).round() as i16;
+                        }
                     }
                 }
                 return;
@@ -260,13 +283,16 @@ fn build_i16_dithered(
             let mut pos = TAP.pos.load(Ordering::Relaxed);
             for (i, frame) in data.chunks_mut(channels).enumerate() {
                 let mut sum = 0.0;
-                for d in frame {
+                for (d, prev) in frame.iter_mut().zip(prev_u.iter_mut()) {
                     let s = hold_peak(mixer.next().unwrap_or(0.0));
                     sum += s;
                     if s.abs() <= 1e-7 {
                         *d = 0;
+                        *prev = 0.0;
                     } else {
-                        let dither = (next_u() - next_u()) * (1.0 / 32768.0);
+                        let u = next_u();
+                        let dither = (u - *prev) * (1.0 / 32768.0);
+                        *prev = u;
                         *d = ((s + dither).clamp(-1.0, 1.0) * 32767.0).round() as i16;
                     }
                 }

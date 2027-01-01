@@ -113,9 +113,11 @@ impl<S: Source<Item = f32>> Source for Fade<S> {
         if res.is_ok() {
             self.out.ms.store(0, Ordering::Relaxed);
             self.fading_out = false;
-            self.pos = 1.0;
-            self.step = 0.0;
-            self.gain = 1.0;
+            // Короткий 5 мс equal-power микрофейд убирает щелчок разрыва волны при перемотке.
+            let step = step_for(&self.inner, Duration::from_millis(5));
+            self.pos = if step > 0.0 { 0.0 } else { 1.0 };
+            self.step = step;
+            self.gain = if step > 0.0 { 0.0 } else { 1.0 };
             self.ch = 0;
             self.count = 0;
         }

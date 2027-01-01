@@ -152,6 +152,9 @@ fn xml_tag<'a>(xml: &'a str, name: &str) -> Res<&'a str> {
 /// Прямая ссылка `get-mp3` из XML download-info.
 fn direct_mp3(xml: &str) -> Res<String> {
     let host = xml_tag(xml, "host")?;
+    if host.is_empty() || host.contains(['/', '@', '?', '#', ' ', '\r', '\n']) {
+        return Err("некорректный host в download-info".into());
+    }
     let path = xml_tag(xml, "path")?;
     let ts = xml_tag(xml, "ts")?;
     let sg = xml_tag(xml, "s")?;
@@ -250,11 +253,25 @@ pub struct Api {
 
 /// Единый HTTP-клиент для всех запросов приложения (API, обложки, ассеты, OAuth, Last.fm, обновления):
 /// один tokio-поток, один rustls RootCertStore и общий пул соединений вместо ~9 копий в RAM.
+fn safe_redirect_policy() -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(|attempt| {
+        if attempt.previous().len() >= 5 {
+            return attempt.error("слишком много перенаправлений");
+        }
+        if attempt.previous().last().is_some_and(|u| u.scheme() == "https") && attempt.url().scheme() != "https" {
+            return attempt.error("запрещён переход с HTTPS на HTTP");
+        }
+        attempt.follow()
+    })
+}
+
 pub fn shared_http() -> Client {
     static SHARED_HTTP: std::sync::OnceLock<Client> = std::sync::OnceLock::new();
     SHARED_HTTP
         .get_or_init(|| {
             Client::builder()
+                .min_tls_version(reqwest::tls::Version::TLS_1_2)
+                .redirect(safe_redirect_policy())
                 .timeout(Duration::from_secs(30))
                 .connect_timeout(Duration::from_secs(10))
                 .pool_max_idle_per_host(8)
@@ -274,6 +291,8 @@ impl Api {
         let stream_http = STREAM_HTTP
             .get_or_init(|| {
                 Client::builder()
+                    .min_tls_version(reqwest::tls::Version::TLS_1_2)
+                    .redirect(safe_redirect_policy())
                     .timeout(STREAM_TIMEOUT)
                     .connect_timeout(Duration::from_secs(10))
                     .pool_max_idle_per_host(4)
