@@ -12,12 +12,12 @@ use std::time::Duration;
 pub fn file_name_max(s: &str, max: usize) -> String {
     let mut out: String = s
         .chars()
-        .map(|c| if "\\/:*?\"<>|".contains(c) || (c as u32) < 0x20 { '_' } else { c })
+        .map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { '_' } else { c })
         .collect();
     if out.chars().count() > max {
         out = out.chars().take(max).collect();
     }
-    let out = out.trim_end_matches(['.', ' ']).trim_start().to_string();
+    let out = out.trim_end_matches(['.', ' ']).trim_start_matches(['.', ' ']).to_string();
     if out.is_empty() {
         return "_".into();
     }
@@ -216,7 +216,7 @@ pub fn save_track(api: &Api, dir: &std::path::Path, t: &Track, naming: Naming, f
             match crate::audio::flac::from_mp4(&part, &tmp, super::tags::flac_blocks(&tags, vendor)) {
                 Ok(()) => {
                     let _ = std::fs::remove_file(&part);
-                    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+                    replace_file(&tmp, &path)?;
                     return Ok(path);
                 }
                 // Не разобрали MP4 — сохраним как .m4a, FLAC в нём тоже играется.
@@ -229,7 +229,7 @@ pub fn save_track(api: &Api, dir: &std::path::Path, t: &Track, naming: Naming, f
         if ext == "mp3" {
             let tag = super::tags::id3(&tags);
             let tagged = dir.join(format!("{stem}.tagged.part"));
-            {
+            let write_tagged = (|| -> Result<(), String> {
                 use std::io::{Read as _, Seek as _, Write as _};
                 let mut src = std::fs::File::open(&part).map_err(|e| e.to_string())?;
                 let mut probe = vec![0u8; 10];
@@ -239,18 +239,31 @@ pub fn save_track(api: &Api, dir: &std::path::Path, t: &Track, naming: Naming, f
                 let mut out = std::fs::File::create(&tagged).map_err(|e| e.to_string())?;
                 out.write_all(&tag).map_err(|e| e.to_string())?;
                 std::io::copy(&mut src, &mut out).map_err(|e| e.to_string())?;
-                out.sync_all().map_err(|e| e.to_string())?;
+                out.sync_all().map_err(|e| e.to_string())
+            })();
+            if let Err(e) = write_tagged {
+                let _ = std::fs::remove_file(&tagged);
+                return Err(e);
             }
             let _ = std::fs::remove_file(&part);
-            std::fs::rename(&tagged, &path).map_err(|e| e.to_string())?;
+            if let Err(e) = replace_file(&tagged, &path) {
+                let _ = std::fs::remove_file(&tagged);
+                return Err(e);
+            }
         } else {
-            std::fs::rename(&part, &path).map_err(|e| e.to_string())?;
+            replace_file(&part, &path)?;
         }
         Ok(path)
     };
     finish().inspect_err(|_| {
         let _ = std::fs::remove_file(&part);
     })
+}
+
+fn replace_file(from: &std::path::Path, to: &std::path::Path) -> Result<(), String> {
+    #[cfg(windows)]
+    let _ = std::fs::remove_file(to);
+    std::fs::rename(from, to).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

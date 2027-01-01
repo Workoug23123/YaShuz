@@ -72,7 +72,7 @@ fn read_moov(f: &mut File) -> Res<Vec<u8>> {
             f.read_exact(&mut moov).map_err(|e| e.to_string())?;
             return Ok(moov);
         }
-        at += size;
+        at = at.checked_add(size).ok_or("некорректный размер бокса MP4")?;
     }
     Err("в MP4 нет moov".into())
 }
@@ -114,15 +114,27 @@ fn layout(moov: &[u8]) -> Res<Layout> {
     let size = |i: usize| if fixed != 0 { Ok(fixed as u64) } else { be32(stsz, 12 + 4 * i).map(|s| s as u64) };
 
     let offsets: Vec<u64> = if let Ok(co) = child(stbl, b"stco") {
-        (0..be32(co, 4)? as usize).map(|i| be32(co, 8 + 4 * i).map(|o| o as u64)).collect::<Res<_>>()?
+        let n = be32(co, 4)? as usize;
+        if n > co.len().saturating_sub(8) / 4 {
+            return Err("таблица stco в MP4 повреждена".into());
+        }
+        (0..n).map(|i| be32(co, 8 + 4 * i).map(|o| o as u64)).collect::<Res<_>>()?
     } else {
         let co = child(stbl, b"co64")?;
-        (0..be32(co, 4)? as usize).map(|i| be64(co, 8 + 8 * i)).collect::<Res<_>>()?
+        let n = be32(co, 4)? as usize;
+        if n > co.len().saturating_sub(8) / 8 {
+            return Err("таблица co64 в MP4 повреждена".into());
+        }
+        (0..n).map(|i| be64(co, 8 + 8 * i)).collect::<Res<_>>()?
     };
 
     let stsc = child(stbl, b"stsc")?;
+    let stsc_n = be32(stsc, 4)? as usize;
+    if stsc_n > stsc.len().saturating_sub(8) / 12 {
+        return Err("таблица stsc в MP4 повреждена".into());
+    }
     let runs: Vec<(usize, usize)> =
-        (0..be32(stsc, 4)? as usize).map(|i| Ok((be32(stsc, 8 + 12 * i)? as usize, be32(stsc, 12 + 12 * i)? as usize))).collect::<Res<_>>()?;
+        (0..stsc_n).map(|i| Ok((be32(stsc, 8 + 12 * i)? as usize, be32(stsc, 12 + 12 * i)? as usize))).collect::<Res<_>>()?;
 
     let mut parts: Vec<(u64, u64)> = Vec::new();
     let mut sample = 0;

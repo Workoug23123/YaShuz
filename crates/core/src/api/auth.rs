@@ -52,7 +52,7 @@ pub fn device_id() -> String {
         Md5::digest(seed.as_bytes()).iter().map(|x| format!("{x:02x}")).collect()
     };
     let _ = std::fs::create_dir_all(crate::config::dir());
-    let _ = std::fs::write(&path, &id);
+    let _ = crate::config::write_private(&path, id.as_bytes());
     id
 }
 

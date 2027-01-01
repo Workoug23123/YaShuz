@@ -15,7 +15,7 @@ use windows_sys::Win32::Foundation::{HWND as RawHwnd, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{CreateBitmap, DeleteObject};
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateIconIndirect, GetSystemMetrics, RegisterWindowMessageW, ICONINFO, SM_CXSMICON, WM_COMMAND,
+    CreateIconIndirect, DestroyIcon, GetSystemMetrics, RegisterWindowMessageW, ICONINFO, SM_CXSMICON, WM_COMMAND,
 };
 
 const PREV: u32 = 1;
@@ -44,6 +44,16 @@ struct Bar {
     /// В порядке `Glyph`.
     icons: [HICON; 4],
     state: State,
+}
+
+impl Drop for Bar {
+    fn drop(&mut self) {
+        for icon in self.icons {
+            if !icon.0.is_null() {
+                unsafe { DestroyIcon(icon.0) };
+            }
+        }
+    }
 }
 
 thread_local! {
@@ -114,7 +124,7 @@ fn install(hwnd: RawHwnd, state: State) -> windows::core::Result<Bar> {
     unsafe {
         let list: ITaskbarList3 = CoCreateInstance(&TaskbarList, None, CLSCTX_INPROC_SERVER)?;
         list.HrInit()?;
-        let size = GetSystemMetrics(SM_CXSMICON);
+        let size = GetSystemMetrics(SM_CXSMICON).max(16);
         let ink = if super::sys::taskbar_light_theme() { 0x1a } else { 0xff };
         let icons = [Glyph::Prev, Glyph::Play, Glyph::Pause, Glyph::Next].map(|g| g.icon(size, ink));
         let button_created = RegisterWindowMessageW(wide("TaskbarButtonCreated").as_ptr());

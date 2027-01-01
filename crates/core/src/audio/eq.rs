@@ -162,7 +162,13 @@ impl Ramp {
             (_, None) => self.from.1,
             // Предыдущее событие было давно: значение сразу новое.
             ((None, _), Some(&(_, v1))) => v1,
-            ((Some(t0), v0), Some(&(t1, v1))) => v0 + (v1 - v0) * (frame - t0) as f32 / (t1 - t0) as f32,
+            ((Some(t0), v0), Some(&(t1, v1))) => {
+                if t1 <= t0 {
+                    v1
+                } else {
+                    v0 + (v1 - v0) * (frame.saturating_sub(t0)) as f32 / (t1 - t0) as f32
+                }
+            }
         }
     }
 }
@@ -200,6 +206,7 @@ pub struct Eq<S> {
     wet: f32,
     /// Мягкий Bauer crossfeed для наушников (700 Гц ФНЧ, -4.5 дБ перекрёстное подмешивание).
     crossfeed: bool,
+    cf_wet: f64,
     cf_alpha: f64,
     cf_lp: [f64; 2],
     cf_pending_r: Option<f32>,
@@ -222,6 +229,7 @@ impl<S: Source<Item = f32>> Eq<S> {
             state: Vec::new(),
             wet: 0.0,
             crossfeed: false,
+            cf_wet: 0.0,
             cf_alpha: 0.0,
             cf_lp: [0.0; 2],
             cf_pending_r: None,
@@ -231,6 +239,7 @@ impl<S: Source<Item = f32>> Eq<S> {
         eq.version = eq.params.version.load(Ordering::Acquire);
         eq.on = eq.params.on.load(Ordering::Relaxed);
         eq.crossfeed = eq.params.crossfeed.load(Ordering::Relaxed);
+        eq.cf_wet = if eq.crossfeed { 1.0 } else { 0.0 };
         eq.cf_alpha = 1.0 - (-2.0 * std::f64::consts::PI * 700.0 / eq.rate() as f64).exp();
         eq.wet = if eq.on { 1.0 } else { 0.0 };
         let channels = eq.inner.channels().max(1) as usize;
@@ -255,9 +264,10 @@ impl<S: Source<Item = f32>> Eq<S> {
         self.on = self.params.on.load(Ordering::Relaxed);
         let new_cf = self.params.crossfeed.load(Ordering::Relaxed);
         if new_cf != self.crossfeed {
+            if new_cf && self.cf_wet <= 0.0 {
+                self.cf_lp = [0.0; 2];
+            }
             self.crossfeed = new_cf;
-            self.cf_lp = [0.0; 2];
-            self.cf_pending_r = None;
         }
         let rate = self.rate();
         if self.on && !was_on && self.wet <= 0.0 {
@@ -265,12 +275,18 @@ impl<S: Source<Item = f32>> Eq<S> {
         }
         // Оригинал применяет настройки, только пока эквалайзер включён.
         if self.on {
-            let at = self.frame + (0.3 * rate) as u64;
+            let at = self.frame + ((0.3 * rate) as u64).max(1);
+            let push_target = |q: &mut VecDeque<(u64, f32)>, v: f32| {
+                while q.back().is_some_and(|&(t, _)| t >= at) {
+                    q.pop_back();
+                }
+                q.push_back((at, v));
+            };
             let preamp = f32::from_bits(self.params.preamp.load(Ordering::Relaxed));
-            self.preamp.to.push_back((at, preamp));
+            push_target(&mut self.preamp.to, preamp);
             for (i, band) in self.bands.iter_mut().enumerate() {
                 let gain = f32::from_bits(self.params.gains[i].load(Ordering::Relaxed));
-                band.gain.to.push_back((at, gain));
+                push_target(&mut band.gain.to, gain);
             }
         }
         let channels = self.inner.channels().max(1) as usize;
@@ -365,10 +381,15 @@ impl<S: Source<Item = f32>> Iterator for Eq<S> {
         }
         let x = self.inner.next()?;
         let out_l = self.process_eq(x);
-        if self.crossfeed && self.state.len() == 2 && self.ch == 1 {
+        if (self.crossfeed || self.cf_wet > 0.0) && self.state.len() == 2 && self.ch == 1 {
             if let Some(xr) = self.inner.next() {
                 let out_r = self.process_eq(xr);
-                // Bauer crossfeed: 700 Hz 1-pole LP cross-bleed at ~-4.5 dB, normalized to preserve loudness
+                if self.crossfeed && self.cf_wet < 1.0 {
+                    self.cf_wet = (self.cf_wet + BYPASS_STEP as f64).min(1.0);
+                } else if !self.crossfeed && self.cf_wet > 0.0 {
+                    self.cf_wet = (self.cf_wet - BYPASS_STEP as f64).max(0.0);
+                }
+                // Bauer crossfeed: 700 Hz 1-pole LP cross-bleed at ~-4.5 dB, плавный микс без щелчка
                 let a = self.cf_alpha;
                 let ol = if out_l.is_finite() { out_l as f64 } else { 0.0 };
                 let or = if out_r.is_finite() { out_r as f64 } else { 0.0 };
@@ -378,8 +399,10 @@ impl<S: Source<Item = f32>> Iterator for Eq<S> {
                 if self.cf_lp[1].abs() < 1e-24 { self.cf_lp[1] = 0.0; }
                 const DIRECT: f64 = 0.78;
                 const CROSS: f64 = 0.22;
-                let l = (ol * DIRECT + self.cf_lp[1] * CROSS) as f32;
-                let r = (or * DIRECT + self.cf_lp[0] * CROSS) as f32;
+                let wet_l = ol * DIRECT + self.cf_lp[1] * CROSS;
+                let wet_r = or * DIRECT + self.cf_lp[0] * CROSS;
+                let l = (ol + (wet_l - ol) * self.cf_wet) as f32;
+                let r = (or + (wet_r - or) * self.cf_wet) as f32;
                 self.cf_pending_r = Some(r);
                 return Some(l);
             }

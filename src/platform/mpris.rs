@@ -95,7 +95,7 @@ async fn follow(server: &Server, player: &Player) {
     let mut last: Option<(Instant, f32)> = None;
     let mut was_playing = false;
     loop {
-        Timer::after(Duration::from_millis(if was_playing { 500 } else { 3000 })).await;
+        Timer::after(Duration::from_millis(if was_playing { 500 } else { 400 })).await;
         let s = player.state();
         was_playing = s.playing;
         let id = s.track.as_ref().map(|t| t.id.clone());
@@ -205,30 +205,48 @@ fn repeat_of(status: LoopStatus) -> Repeat {
 /// Обложка для контроллеров: GNOME показывает `mpris:artUrl` только из `file://`,
 /// https-ссылку он не скачивает. Кладём картинку в кэш приложения, перезаписывая файл.
 fn cover_file(t: &Track) -> Option<PathBuf> {
+    const MAX_ART_BYTES: usize = 5 * 1024 * 1024;
     let url = t.cover_url(400)?;
-    let bytes = yamusic_core::api::shared_http()
+    let resp = yamusic_core::api::shared_http()
         .get(url)
         .timeout(Duration::from_secs(10))
         .send()
         .ok()?
         .error_for_status()
-        .ok()?
-        .bytes()
         .ok()?;
+    if resp.content_length().is_some_and(|n| n > MAX_ART_BYTES as u64) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    {
+        use std::io::Read as _;
+        resp.take(MAX_ART_BYTES as u64 + 1).read_to_end(&mut bytes).ok()?;
+    }
+    if bytes.is_empty() || bytes.len() > MAX_ART_BYTES {
+        return None;
+    }
     let dir = yamusic_core::config::cache_dir();
     std::fs::create_dir_all(&dir).ok()?;
     // Имя с id трека: контроллеры кэшируют картинку по адресу, и при том же имени
-    // новая обложка могла не обновиться. Старые файлы убираем, чтобы кэш не рос.
+    // новая обложка могла не обновиться. Старые файлы убираем после записи нового.
     let safe: String = t.id.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+    let file_name = format!("mpris-cover-{safe}");
+    let path = dir.join(&file_name);
+    let tmp = dir.join(format!("{file_name}.part"));
+    std::fs::write(&tmp, &bytes).ok()?;
+    if std::fs::rename(&tmp, &path).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return None;
+    }
     if let Ok(entries) = std::fs::read_dir(&dir) {
         for entry in entries.flatten() {
-            if entry.file_name().to_string_lossy().starts_with("mpris-cover") {
+            let name = entry.file_name();
+            let s = name.to_string_lossy();
+            if s.starts_with("mpris-cover-") && s != file_name && !s.ends_with(".part") {
                 let _ = std::fs::remove_file(entry.path());
             }
         }
     }
-    let path = dir.join(format!("mpris-cover-{safe}"));
-    std::fs::write(&path, &bytes).ok()?;
     Some(path)
 }
 
@@ -238,7 +256,8 @@ fn art_uri(path: &Path) -> Option<String> {
 }
 
 fn time(secs: f32) -> Time {
-    Time::from_micros((secs.max(0.0) * 1_000_000.0) as i64)
+    let s = if secs.is_finite() && secs > 0.0 { secs } else { 0.0 };
+    Time::from_micros((s * 1_000_000.0) as i64)
 }
 
 fn secs(t: Time) -> f32 {

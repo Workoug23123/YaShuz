@@ -77,14 +77,17 @@ fn write_disk_cover(url: &str, bytes: &[u8]) {
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let tmp = path.with_extension("part");
+    static WRITES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let seq = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = path.with_extension(format!("{seq}.part"));
     if std::fs::write(&tmp, bytes).is_ok() {
         #[cfg(windows)]
-            let _ = std::fs::remove_file(&path);
-            let _ = std::fs::rename(&tmp, &path);
+        let _ = std::fs::remove_file(&path);
+        if std::fs::rename(&tmp, &path).is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
     }
-    static WRITES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    if WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 64 == 0 {
+    if seq % 64 == 0 {
         if let Some(dir) = path.parent() {
             prune_disk_cache(dir);
         }
@@ -124,14 +127,17 @@ pub fn decode(bytes: &[u8], px: u32) -> Option<RgbaImage> {
     if bytes.is_empty() || bytes.len() > MAX_COVER_BYTES || px == 0 {
         return None;
     }
-    if let Ok(reader) = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format() {
-        if let Ok((w, h)) = reader.into_dimensions() {
-            if w == 0 || h == 0 || w > MAX_DECODE_SIDE || h > MAX_DECODE_SIDE {
-                return None;
-            }
-        }
+    let reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?;
+    let (w, h) = reader.into_dimensions().ok()?;
+    if w == 0 || h == 0 || w > MAX_DECODE_SIDE || h > MAX_DECODE_SIDE {
+        return None;
     }
-    let mut img = image::load_from_memory(bytes).ok()?.into_rgba8();
+    let mut img = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?
+        .decode()
+        .ok()?
+        .into_rgba8();
     if img.width() > px || img.height() > px {
         let (w, h) = if img.width() >= img.height() {
             (px, (px as u64 * img.height() as u64 / img.width() as u64).max(1) as u32)
@@ -160,12 +166,18 @@ fn worker(http: Client, queue: Queue, on_done: OnDone) {
             decode(&cached, px)
         } else {
             http.get(src)
+                .timeout(std::time::Duration::from_secs(15))
                 .send()
                 .and_then(|r| r.error_for_status())
                 .map_err(|e| log(format!("обложка {key}: {}", crate::config::chain(&e))))
                 .ok()
                 .filter(|r| r.content_length().is_none_or(|n| n <= MAX_COVER_BYTES as u64))
-                .and_then(|r| r.bytes().ok())
+                .and_then(|r| {
+                    use std::io::Read as _;
+                    let mut buf = Vec::new();
+                    r.take(MAX_COVER_BYTES as u64 + 1).read_to_end(&mut buf).ok()?;
+                    (buf.len() <= MAX_COVER_BYTES).then_some(buf)
+                })
                 .and_then(|b| {
                     let decoded = decode(&b, px);
                     if decoded.is_some() {

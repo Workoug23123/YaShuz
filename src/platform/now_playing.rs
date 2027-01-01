@@ -65,7 +65,7 @@ pub fn spawn(player: Player, on_event: impl Fn(Event) + Send + 'static) {
         let mut last_pos_sync: Option<(Instant, f32)> = None;
 
         loop {
-            std::thread::sleep(Duration::from_millis(if last_playing == Some(true) { 500 } else { 3500 }));
+            std::thread::sleep(Duration::from_millis(if last_playing == Some(true) { 500 } else { 400 }));
             let s = player.state();
             let id = s.track.as_ref().map(|t| t.id.clone());
 
@@ -103,7 +103,8 @@ pub fn spawn(player: Player, on_event: impl Fn(Event) + Send + 'static) {
             if last_playing != Some(s.playing) || jumped {
                 last_playing = Some(s.playing);
                 last_pos_sync = Some((Instant::now(), s.position));
-                let pos = Some(MediaPosition(Duration::from_secs_f32(s.position.max(0.0))));
+                let safe_pos = if s.position.is_finite() && s.position > 0.0 { s.position } else { 0.0 };
+                let pos = Some(MediaPosition(Duration::from_secs_f32(safe_pos)));
                 let playback = if s.track.is_none() {
                     MediaPlayback::Stopped
                 } else if s.playing {

@@ -439,13 +439,36 @@ fn platform_cmd(code: KeyCode, repeat: bool) -> bool {
                 }
                 handled = true;
             }
-            KeyCode::Equal | KeyCode::NumpadAdd => {
-                let next = match app.get_ui_zoom() {
-                    z if z < 100 => 100,
-                    100 => 115,
-                    _ => 130,
+            KeyCode::BracketRight => {
+                if app.get_can_forward() {
+                    app.invoke_go_forward();
+                }
+                handled = true;
+            }
+            KeyCode::KeyE => {
+                app.set_eq_open(!app.get_eq_open());
+                handled = true;
+            }
+            KeyCode::Slash => {
+                app.set_shortcuts_open(!app.get_shortcuts_open());
+                handled = true;
+            }
+            KeyCode::Equal | KeyCode::NumpadAdd | KeyCode::Minus | KeyCode::NumpadSubtract | KeyCode::Digit0 | KeyCode::Numpad0 => {
+                let cur = app.get_ui_zoom();
+                let next = match code {
+                    KeyCode::Equal | KeyCode::NumpadAdd => match cur {
+                        z if z < 100 => 100,
+                        100 => 115,
+                        _ => 130,
+                    },
+                    KeyCode::Minus | KeyCode::NumpadSubtract => match cur {
+                        z if z > 115 => 115,
+                        115 => 100,
+                        _ => 85,
+                    },
+                    _ => 100,
                 };
-                if next != app.get_ui_zoom() {
+                if next != cur {
                     app.set_ui_zoom(next);
                     {
                         let mut st = c.st.borrow_mut();
@@ -454,37 +477,6 @@ fn platform_cmd(code: KeyCode, repeat: bool) -> bool {
                     }
                     super::shell::rescale(&ui, true);
                     c.toast(format!("Масштаб: {next}%"));
-                }
-                handled = true;
-            }
-            KeyCode::Minus | KeyCode::NumpadSubtract => {
-                let next = match app.get_ui_zoom() {
-                    z if z > 115 => 115,
-                    115 => 100,
-                    _ => 85,
-                };
-                if next != app.get_ui_zoom() {
-                    app.set_ui_zoom(next);
-                    {
-                        let mut st = c.st.borrow_mut();
-                        st.cfg.ui_zoom = next as u16;
-                        st.cfg.save();
-                    }
-                    super::shell::rescale(&ui, true);
-                    c.toast(format!("Масштаб: {next}%"));
-                }
-                handled = true;
-            }
-            KeyCode::Digit0 | KeyCode::Numpad0 => {
-                if app.get_ui_zoom() != 100 {
-                    app.set_ui_zoom(100);
-                    {
-                        let mut st = c.st.borrow_mut();
-                        st.cfg.ui_zoom = 100;
-                        st.cfg.save();
-                    }
-                    super::shell::rescale(&ui, true);
-                    c.toast("Масштаб: 100%");
                 }
                 handled = true;
             }

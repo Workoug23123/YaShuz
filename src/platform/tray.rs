@@ -39,6 +39,7 @@ pub struct MenuState {
     pub playing: bool,
     pub can_prev: bool,
     pub can_next: bool,
+    pub now_playing: String,
 }
 
 struct Tray {
@@ -190,6 +191,10 @@ fn show_menu(hwnd: HWND) {
         let sep = |m: HMENU| {
             AppendMenuW(m, MF_SEPARATOR, 0, null());
         };
+        if !s.now_playing.is_empty() {
+            add(menu, 0, &s.now_playing, false);
+            sep(menu);
+        }
         add(menu, 1, &tr(if s.minimized { "Развернуть" } else { "Свернуть" }), true);
         add(menu, 2, &tr("Проверить обновления"), true);
         sep(menu);

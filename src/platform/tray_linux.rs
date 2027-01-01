@@ -26,12 +26,13 @@ pub enum Event {
 }
 
 /// Состояние пунктов меню трея: окно спрятано, играет ли трек, доступны ли переключения.
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Clone, PartialEq, Eq, Default)]
 pub struct MenuState {
     pub minimized: bool,
     pub playing: bool,
     pub can_prev: bool,
     pub can_next: bool,
+    pub now_playing: String,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -49,7 +50,7 @@ struct Labels {
 }
 
 impl Labels {
-    fn for_state(s: MenuState) -> Self {
+    fn for_state(s: &MenuState) -> Self {
         let tr = crate::i18n::tr;
         Self {
             toggle: tr(if s.minimized { "Развернуть" } else { "Свернуть" }),
@@ -77,7 +78,6 @@ struct TrayHost {
     on_event: Rc<dyn Fn(Event)>,
     state: Box<dyn Fn() -> MenuState>,
     last_state: MenuState,
-    last_labels: Labels,
     last_lang_rev: u32,
 }
 
@@ -134,7 +134,12 @@ impl Tray for LinuxTray {
     }
 
     fn tool_tip(&self) -> ToolTip {
-        ToolTip { title: env!("APP_NAME").into(), ..Default::default() }
+        let title = if self.state.now_playing.is_empty() {
+            env!("APP_NAME").into()
+        } else {
+            self.state.now_playing.clone()
+        };
+        ToolTip { title, ..Default::default() }
     }
 
     fn activate(&mut self, _x: i32, _y: i32) {
@@ -162,7 +167,12 @@ impl Tray for LinuxTray {
             }
             .into()
         };
-        vec![
+        let mut items = Vec::with_capacity(12);
+        if !self.state.now_playing.is_empty() {
+            items.push(StandardItem { label: self.state.now_playing.clone(), enabled: false, ..Default::default() }.into());
+            items.push(MenuItem::Separator);
+        }
+        items.extend([
             item(&self.labels.toggle, true, Event::Toggle),
             item(&self.labels.updates, true, Event::Updates),
             MenuItem::Separator,
@@ -182,15 +192,16 @@ impl Tray for LinuxTray {
             .into(),
             MenuItem::Separator,
             item(&self.labels.quit, true, Event::Quit),
-        ]
+        ]);
+        items
     }
 }
 
 /// Зарегистрировать значок в StatusNotifierWatcher. Без него работает без трея.
 pub fn install(on_event: impl Fn(Event) + 'static, state: impl Fn() -> MenuState + 'static) {
     let initial = state();
-    let labels = Labels::for_state(initial);
-    let tray = LinuxTray { icons: load_icons(), state: initial, labels: labels.clone() };
+    let labels = Labels::for_state(&initial);
+    let tray = LinuxTray { icons: load_icons(), state: initial.clone(), labels };
     let flatpak = std::path::Path::new("/.flatpak-info").exists();
     match tray.disable_dbus_name(flatpak).spawn() {
         Ok(handle) => {
@@ -201,7 +212,6 @@ pub fn install(on_event: impl Fn(Event) + 'static, state: impl Fn() -> MenuState
                     on_event: Rc::new(on_event),
                     state: Box::new(state),
                     last_state: initial,
-                    last_labels: labels,
                     last_lang_rev: crate::i18n::revision(),
                 });
             });
@@ -231,10 +241,9 @@ pub fn refresh() {
         if state == t.last_state && lang_rev == t.last_lang_rev {
             return;
         }
-        let labels = Labels::for_state(state);
-        t.last_state = state;
+        let labels = Labels::for_state(&state);
+        t.last_state = state.clone();
         t.last_lang_rev = lang_rev;
-        t.last_labels = labels.clone();
         t.handle.update(move |tray| {
             tray.state = state;
             tray.labels = labels;

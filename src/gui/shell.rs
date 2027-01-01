@@ -741,7 +741,6 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                     { !sys::is_shown(ui.window()) }
                 });
                 let s = p.state();
-                #[cfg(target_os = "macos")]
                 let now_playing = s.track.as_ref().map(|t| {
                     let prefix = if s.playing { "▶ " } else { "⏸ " };
                     let full = if t.artists.is_empty() { t.title.clone() } else { format!("{} — {}", t.artists, t.title) };
@@ -760,7 +759,6 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                     playing: s.playing,
                     can_prev: s.track.is_some(),
                     can_next: s.track.is_some(),
-                    #[cfg(target_os = "macos")]
                     now_playing,
                     #[cfg(target_os = "macos")]
                     sleep_timer: weak.upgrade().map(|ui| ui.global::<App>().get_sleep_timer_label().to_string()).unwrap_or_default(),
@@ -818,13 +816,13 @@ pub(super) fn cycle_sleep_timer(player: &Player) -> String {
             SleepMode::Minutes(_) => SleepMode::EndOfTrack,
             SleepMode::EndOfTrack => SleepMode::Off,
         };
+        if let Some(v) = st.fade_saved_vol.take() {
+            player.send(Cmd::Volume(v));
+        }
         match st.mode {
             SleepMode::Off => {
                 st.deadline = None;
                 st.track_id = None;
-                if let Some(v) = st.fade_saved_vol.take() {
-                    player.send(Cmd::Volume(v));
-                }
                 String::new()
             }
             SleepMode::Minutes(m) => {

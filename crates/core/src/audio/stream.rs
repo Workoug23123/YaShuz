@@ -91,7 +91,11 @@ impl Buf {
             let mut chunk = vec![0u8; 64 * 1024];
             let mut failures = 0;
             loop {
-                if Arc::strong_count(&b) == 1 || b.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+                if Arc::strong_count(&b) == 1 || b.cancelled.load(std::sync::atomic::Ordering::Acquire) {
+                    let mut st = b.state.lock().unwrap_or_else(|e| e.into_inner());
+                    st.done = true;
+                    drop(st);
+                    b.cv.notify_all();
                     return;
                 }
                 let have = b.state.lock().unwrap_or_else(|e| e.into_inner()).have;
@@ -213,8 +217,14 @@ impl Buf {
     fn wait_past(&self, pos: u64) -> io::Result<MutexGuard<'_, State>> {
         let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
         while st.have <= pos && !st.done {
+            if self.cancelled.load(std::sync::atomic::Ordering::Acquire) {
+                return Err(io::Error::new(io::ErrorKind::Interrupted, "загрузка отменена"));
+            }
             let (next, t) = self.cv.wait_timeout(st, STALL).unwrap_or_else(|e| e.into_inner());
             st = next;
+            if self.cancelled.load(std::sync::atomic::Ordering::Acquire) && st.have <= pos && !st.done {
+                return Err(io::Error::new(io::ErrorKind::Interrupted, "загрузка отменена"));
+            }
             if t.timed_out() && st.have <= pos && !st.done {
                 self.cancel();
                 return Err(io::Error::new(io::ErrorKind::TimedOut, "трек перестал загружаться"));
@@ -232,9 +242,15 @@ where
     while *failures < RETRIES {
         *failures += 1;
         if !next_segment || *failures > 1 {
-            std::thread::sleep(Duration::from_secs(1 << (*failures - 1)));
+            let steps = (1u32 << (*failures - 1)) * 10;
+            for _ in 0..steps {
+                if Arc::strong_count(buf) == 1 || buf.cancelled.load(std::sync::atomic::Ordering::Acquire) {
+                    return Err(());
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
         }
-        if Arc::strong_count(buf) == 1 || buf.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+        if Arc::strong_count(buf) == 1 || buf.cancelled.load(std::sync::atomic::Ordering::Acquire) {
             return Err(());
         }
         match reopen(from) {
@@ -252,6 +268,11 @@ fn temp_file() -> io::Result<File> {
     let path = dir.join(format!("{:x}-{:x}", std::process::id(), rand_suffix()));
     let mut opts = std::fs::OpenOptions::new();
     opts.read(true).write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;

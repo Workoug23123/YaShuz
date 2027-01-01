@@ -23,8 +23,16 @@ mod dpapi {
     }
 
     fn take(out: CRYPT_INTEGER_BLOB) -> Vec<u8> {
-        let v = unsafe { std::slice::from_raw_parts(out.pbData, out.cbData as usize) }.to_vec();
-        unsafe { LocalFree(out.pbData as _) };
+        if out.pbData.is_null() {
+            return Vec::new();
+        }
+        let len = out.cbData as usize;
+        let v = unsafe { std::slice::from_raw_parts(out.pbData, len) }.to_vec();
+        unsafe {
+            std::ptr::write_bytes(out.pbData, 0, len);
+            std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+            LocalFree(out.pbData as _);
+        }
         v
     }
 
@@ -119,7 +127,18 @@ mod keyring {
             let Some(item) = found.unlocked.first().or(found.locked.first()) else { return Ok(None) };
             // ensure_unlocked только проверяет. KeePassXC отдаёт записи запертыми до Unlock (#81).
             item.unlock()?;
-            Ok(String::from_utf8(item.get_secret()?).ok())
+            let raw = item.get_secret()?;
+            match String::from_utf8(raw) {
+                Ok(s) => Ok(Some(s)),
+                Err(e) => {
+                    let mut bytes = e.into_bytes();
+                    for b in &mut bytes {
+                        unsafe { std::ptr::write_volatile(b, 0) };
+                    }
+                    std::sync::atomic::compiler_fence(Ordering::SeqCst);
+                    Ok(None)
+                }
+            }
         })??;
         cached(|m| {
             m.insert(name.into(), secret.clone());
@@ -128,17 +147,16 @@ mod keyring {
     }
 
     pub fn remove(name: &str) {
-        let mut known = false;
-        cached(|m| known = m.remove(name).is_some());
-        if known {
-            with(|ss| {
-                let found = ss.search_items(attributes(name))?;
-                found.unlocked.iter().chain(&found.locked).try_for_each(|i| {
-                    i.unlock()?;
-                    i.delete()
-                })
-            });
-        }
+        cached(|m| {
+            m.remove(name);
+        });
+        with(|ss| {
+            let found = ss.search_items(attributes(name))?;
+            found.unlocked.iter().chain(&found.locked).try_for_each(|i| {
+                i.unlock()?;
+                i.delete()
+            })
+        });
     }
 }
 
@@ -182,8 +200,16 @@ mod keychain {
         if same {
             return true;
         }
-        let hex = hex_encode(secret.as_bytes());
-        let cmd_line = format!("add-generic-password -U -s {SERVICE} -a {name} -X {hex}\n");
+        let mut hex = hex_encode(secret.as_bytes());
+        let mut cmd_line = format!("add-generic-password -U -s {SERVICE} -a {name} -X {hex}\n");
+        let zeroize = |s: &mut String| {
+            // SAFETY: затираем буфер нулями перед освобождением (0 — валидный ASCII/UTF-8).
+            let bytes = unsafe { s.as_bytes_mut() };
+            for b in bytes {
+                unsafe { std::ptr::write_volatile(b, 0) };
+            }
+            std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+        };
         let Ok(mut child) = Command::new("/usr/bin/security")
             .arg("-i")
             .stdin(Stdio::piped())
@@ -191,11 +217,15 @@ mod keychain {
             .stderr(Stdio::piped())
             .spawn()
         else {
+            zeroize(&mut hex);
+            zeroize(&mut cmd_line);
             return false;
         };
         if let Some(mut stdin) = child.stdin.take() {
             let _ = stdin.write_all(cmd_line.as_bytes());
         }
+        zeroize(&mut hex);
+        zeroize(&mut cmd_line);
         let ok = child.wait_with_output().is_ok_and(|o| o.status.success() && o.stderr.is_empty());
         if ok {
             cached(|m| {
