@@ -356,6 +356,7 @@ fn parse_stations(body: &Value) -> Vec<Station> {
 fn device_jwt(token: &str, st: &Station) -> Res<String> {
     let resp = http_client()?
         .get(TOKEN_URL)
+        .timeout(HTTP_TIMEOUT)
         .query(&[("device_id", st.id.as_str()), ("platform", st.platform.as_str())])
         .header("Authorization", format!("OAuth {token}"))
         .send()
@@ -401,10 +402,11 @@ impl ServerCertVerifier for StationCertVerifier {
         _ocsp_response: &[u8],
         _now: UnixTime,
     ) -> Result<ServerCertVerified, TlsError> {
-        if let Some(expected) = &self.pinned_der {
-            if end_entity.as_ref() != expected.as_slice() {
-                return Err(TlsError::InvalidCertificate(rustls::CertificateError::UnknownIssuer));
-            }
+        let Some(expected) = &self.pinned_der else {
+            return Err(TlsError::InvalidCertificate(rustls::CertificateError::UnknownIssuer));
+        };
+        if end_entity.as_ref() != expected.as_slice() {
+            return Err(TlsError::InvalidCertificate(rustls::CertificateError::UnknownIssuer));
         }
         Ok(ServerCertVerified::assertion())
     }
@@ -436,12 +438,25 @@ impl ServerCertVerifier for StationCertVerifier {
     }
 }
 
+fn is_lan_ip(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(v4) => v4.is_private() || v4.is_link_local(),
+        std::net::IpAddr::V6(v6) => {
+            let seg0 = v6.segments()[0];
+            (seg0 & 0xfe00) == 0xfc00 || (seg0 & 0xffc0) == 0xfe80
+        }
+    }
+}
+
 fn send_glagol(token: &str, st: &Station, payload: Value) -> Res<()> {
     if st.ips.is_empty() {
         return Err("у Станции нет локального IP".into());
     }
-    let jwt = device_jwt(token, st)?;
     let pinned_der = st.cert_pem.as_deref().and_then(decode_pem_der);
+    if pinned_der.is_none() {
+        return Err("у Станции отсутствует сертификат TLS для безопасного подключения".into());
+    }
+    let jwt = device_jwt(token, st)?;
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let tls_cfg = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -455,6 +470,9 @@ fn send_glagol(token: &str, st: &Station, payload: Value) -> Res<()> {
     for ip in &st.ips {
         let addr_str = if ip.contains(':') { format!("[{ip}]:{}", st.port) } else { format!("{ip}:{}", st.port) };
         let Ok(addr) = addr_str.parse::<SocketAddr>() else { continue };
+        if !is_lan_ip(addr.ip()) {
+            continue;
+        }
         let tcp = match TcpStream::connect_timeout(&addr, WS_TIMEOUT) {
             Ok(t) => t,
             Err(e) => {
@@ -650,6 +668,9 @@ fn open_glagol_ws(
     for ip in &st.ips {
         let addr_str = if ip.contains(':') { format!("[{ip}]:{}", st.port) } else { format!("{ip}:{}", st.port) };
         let Ok(addr) = addr_str.parse::<SocketAddr>() else { continue };
+        if !is_lan_ip(addr.ip()) {
+            continue;
+        }
         let tcp = match TcpStream::connect_timeout(&addr, WS_TIMEOUT) {
             Ok(t) => t,
             Err(e) => {

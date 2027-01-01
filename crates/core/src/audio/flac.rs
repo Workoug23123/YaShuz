@@ -25,9 +25,9 @@ fn children(mut b: &[u8]) -> Vec<([u8; 4], &[u8])> {
         let kind = [b[4], b[5], b[6], b[7]];
         let (head, size) = match size {
             0 => (8, b.len()),
-            1 => match be64(b, 8) {
-                Ok(s) => (16, s as usize),
-                Err(_) => break,
+            1 => match be64(b, 8).ok().and_then(|s| usize::try_from(s).ok()) {
+                Some(s) => (16, s),
+                None => break,
             },
             s => (8, s),
         };
@@ -140,13 +140,15 @@ fn layout(moov: &[u8]) -> Res<Layout> {
     let mut sample = 0;
     for (c, &off) in offsets.iter().enumerate() {
         let per = runs.iter().take_while(|(first, _)| *first <= c + 1).last().map(|r| r.1).unwrap_or(0);
-        let mut len = 0;
+        let mut len = 0u64;
         for _ in 0..per.min(count - sample) {
-            len += size(sample)?;
+            len = len.checked_add(size(sample)?).ok_or("переполнение длины кадра MP4")?;
             sample += 1;
         }
         match parts.last_mut() {
-            Some((o, l)) if *o + *l == off => *l += len,
+            Some((o, l)) if o.checked_add(*l) == Some(off) => {
+                *l = l.checked_add(len).ok_or("переполнение смещения MP4")?;
+            }
             _ => parts.push((off, len)),
         }
     }

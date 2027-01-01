@@ -172,7 +172,7 @@ impl Versions {
             let info = &device["volume_info"];
             let v = &info["version"];
             if !initial && foreign(v, id) && self.volume != *v {
-                if let Some(volume) = info["volume"].as_f64() {
+                if let Some(volume) = info["volume"].as_f64().filter(|x| x.is_finite()) {
                     out.push(Event::Volume(volume.clamp(0.0, 1.0) as f32));
                 }
             }
