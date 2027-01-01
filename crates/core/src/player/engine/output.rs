@@ -25,11 +25,9 @@ fn default_output_name() -> Option<String> {
 
 /// Многоканальные выходы Windows (виртуальные 7.1 у гарнитур) искажают f32, а i32 играют чисто: cpal#892.
 #[cfg(windows)]
-fn open_surround() -> Option<Output> {
-    use rodio::cpal::traits::HostTrait;
+fn open_surround_dev(dev: &rodio::cpal::Device) -> Option<Output> {
     use rodio::cpal::SampleFormat;
     use rodio::DeviceTrait;
-    let dev = rodio::cpal::default_host().default_output_device()?;
     let def = dev.default_output_config().ok()?;
     if def.channels() <= 2 || def.sample_format() == SampleFormat::I32 {
         return None;
@@ -45,7 +43,7 @@ fn open_surround() -> Option<Output> {
                 && rate <= c.max_sample_rate()
         })?
         .with_sample_rate(rate);
-    let out = Output::open_with(&dev, cfg).ok()?;
+    let out = Output::open_with(dev, cfg).ok()?;
     log(format!("аудиовыход: {} каналов, i32", def.channels()));
     Some(out)
 }
@@ -57,16 +55,15 @@ fn open_output() -> Result<Output, rodio::StreamError> {
     let host = rodio::cpal::default_host();
     let mut last = None;
     let wanted = crate::audio::output::preferred_device();
-    #[cfg(windows)]
-    if wanted.is_empty() {
-        if let Some(out) = open_surround() {
-            return Ok(out);
-        }
-    }
     if !wanted.is_empty() {
         if let Ok(devs) = host.output_devices() {
             for dev in devs {
                 if rodio::DeviceTrait::name(&dev).ok().as_deref() == Some(wanted.as_str()) {
+                    #[cfg(windows)]
+                    if let Some(out) = open_surround_dev(&dev) {
+                        log(format!("аудиовыход (выбранный surround): {wanted}"));
+                        return Ok(out);
+                    }
                     match Output::open(&dev) {
                         Ok(out) => {
                             log(format!("аудиовыход (выбранный): {wanted}"));
@@ -79,6 +76,10 @@ fn open_output() -> Result<Output, rodio::StreamError> {
         }
     }
     if let Some(dev) = host.default_output_device() {
+        #[cfg(windows)]
+        if let Some(out) = open_surround_dev(&dev) {
+            return Ok(out);
+        }
         match Output::open(&dev) {
             Ok(out) => return Ok(out),
             Err(e) => last = Some(e),
@@ -175,7 +176,7 @@ impl Engine {
     }
 
     pub(super) fn gain(&self) -> f32 {
-        let v = self.volume;
+        let v = if self.volume.is_finite() { self.volume.clamp(0.0, 1.0) } else { 0.6 };
         let base = match self.loudness {
             Loudness::Square => v * v,
             Loudness::Decibels if v <= 0.0 => 0.0,

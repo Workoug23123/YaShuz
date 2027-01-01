@@ -124,7 +124,13 @@ pub fn check(app: AppInfo<'_>) -> Result<Option<Release>, String> {
                 .or_else(|| assets.iter().find(|a| a.get("name").and_then(|n| n.as_str()) == Some(exe_asset.as_str())))
         }?;
         let url = crate::api::client::browser_url(a.get("browser_download_url")?.as_str()?)?;
-        let size = a.get("size")?.as_u64()?;
+        let trusted_host = reqwest::Url::parse(&url).ok().and_then(|u| u.host_str().map(str::to_ascii_lowercase)).is_some_and(|h| {
+            h == "github.com" || h.ends_with(".githubusercontent.com")
+        });
+        if !trusted_host {
+            return None;
+        }
+        let size = a.get("size")?.as_u64().filter(|&n| n > 0 && n <= 512 * 1024 * 1024)?;
         let sha = a
             .get("digest")
             .and_then(|d| d.as_str())
@@ -133,8 +139,16 @@ pub fn check(app: AppInfo<'_>) -> Result<Option<Release>, String> {
             .unwrap_or_default();
         Some((url, size, sha))
     });
+    let version: String = tag
+        .trim_start_matches('v')
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        .collect();
+    if version.is_empty() || version.contains("..") {
+        return Err(format!("непонятная версия {tag}"));
+    }
     Ok(Some(Release {
-        version: tag.trim_start_matches('v').to_string(),
+        version,
         // Страницу откроет браузер системы: адрес из ответа берём, только если это https.
         page: v.get("html_url").and_then(|u| u.as_str())
             .and_then(crate::api::client::browser_url)

@@ -109,7 +109,12 @@ fn serve_sync(mut stream: TcpStream, player: &Player) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
     let mut buf = [0u8; 512];
-    if stream.read(&mut buf).unwrap_or(0) == 0 {
+    let n = stream.read(&mut buf).unwrap_or(0);
+    if n == 0 {
+        return;
+    }
+    if !buf[..n].starts_with(b"GET ") {
+        let _ = stream.write_all(b"HTTP/1.1 405 Method Not Allowed\r\nAllow: GET\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         return;
     }
     let s = player.state();
@@ -122,7 +127,7 @@ fn serve_sync(mut stream: TcpStream, player: &Player) {
     };
     let body = serde_json::to_string(&snap).unwrap_or_else(|_| "{}".into());
     let resp = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
         body.len(),
         body
     );
@@ -140,11 +145,33 @@ pub fn stop_guest() {
 pub fn start_guest(host_addr: String, player: Player, api: Option<Api>) {
     let gen = GUEST_GEN.fetch_add(1, Ordering::Relaxed) + 1;
     GUEST_ON.store(true, Ordering::Relaxed);
-    let url = if host_addr.starts_with("http://") {
-        format!("{}/sync", host_addr.trim_end_matches('/'))
+    let raw = host_addr.trim();
+    let candidate = if raw.starts_with("http://") {
+        raw.to_string()
     } else {
-        format!("http://{}/sync", host_addr.trim_end_matches('/'))
+        format!("http://{raw}")
     };
+    let Ok(parsed) = reqwest::Url::parse(&candidate) else {
+        log(format!("sync_room: некорректный адрес хоста: {raw}"));
+        GUEST_ON.store(false, Ordering::Relaxed);
+        return;
+    };
+    let valid_path = matches!(parsed.path(), "" | "/" | "/sync");
+    if parsed.scheme() != "http"
+        || parsed.host_str().is_none_or(|h| h.is_empty())
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.query().is_some()
+        || parsed.fragment().is_some()
+        || !valid_path
+    {
+        log(format!("sync_room: отклонён небезопасный адрес хоста: {raw}"));
+        GUEST_ON.store(false, Ordering::Relaxed);
+        return;
+    }
+    let host_str = parsed.host_str().unwrap_or_default();
+    let port = parsed.port().unwrap_or(DEFAULT_PORT);
+    let url = format!("http://{host_str}:{port}/sync");
     let _ = std::thread::Builder::new()
         .name("lan-sync-guest".into())
         .spawn(move || {
@@ -161,6 +188,9 @@ pub fn start_guest(host_addr: String, player: Player, api: Option<Api>) {
                             && snap.track_id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ':' | '-' | '_'));
                         let rtt_half = t0.elapsed().as_secs_f32() * 0.5;
                         let offset = OFFSET_MS.load(Ordering::Relaxed) as f32 / 1000.0;
+                        if !snap.position.is_finite() || snap.position < 0.0 || snap.position > 86_400.0 || !snap.speed.is_finite() {
+                            continue;
+                        }
                         let target_pos = (snap.position + if snap.playing { rtt_half } else { 0.0 } + offset).max(0.0);
                         let local = player.state();
                         let same_track = valid_id

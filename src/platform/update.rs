@@ -21,8 +21,13 @@ fn old_path(exe: &Path) -> PathBuf {
 }
 
 /// Потоковая загрузка обновления прямо на диск (буфер 64 КБ) с проверкой размера и SHA-256 на лету.
+const MAX_UPDATE_BYTES: u64 = 512 * 1024 * 1024;
+
 fn download_verified_to(r: &Release, dest: &Path) -> Result<String, String> {
     let (url, size, sha) = r.exe.as_ref().ok_or("в релизе нет установочного файла")?;
+    if *size == 0 || *size > MAX_UPDATE_BYTES {
+        return Err("некорректный размер файла обновления".into());
+    }
     let mut resp = http_client(APP)?
         .get(url)
         .timeout(Duration::from_secs(600))
@@ -41,12 +46,17 @@ fn download_verified_to(r: &Release, dest: &Path) -> Result<String, String> {
         if n == 0 {
             break;
         }
+        total = total.saturating_add(n as u64);
+        if total > *size {
+            drop(file);
+            let _ = std::fs::remove_file(dest);
+            return Err("размер файла обновления превысил заявленный".into());
+        }
         file.write_all(&buf[..n]).map_err(|e| {
             let _ = std::fs::remove_file(dest);
             format!("запись файла: {e}")
         })?;
         hasher.update(&buf[..n]);
-        total += n as u64;
     }
     let _ = file.flush();
     drop(file);
@@ -85,6 +95,10 @@ pub fn install(r: &Release) -> Result<PathBuf, String> {
     let tmp = std::env::temp_dir().join(format!("yashuz-update-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(|e| format!("временная папка: {e}"))?;
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o700));
+    }
     let dmg = tmp.join("YaShuz.dmg");
     let mnt = tmp.join("mnt");
     std::fs::create_dir_all(&mnt).map_err(|e| format!("точка монтирования: {e}"))?;
