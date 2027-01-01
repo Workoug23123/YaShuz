@@ -10,7 +10,7 @@ use std::time::Duration;
 pub const FREQS: [f32; 10] = [60.0, 170.0, 310.0, 600.0, 1000.0, 3000.0, 6000.0, 12000.0, 14000.0, 16000.0];
 
 /// Пресеты в порядке выпадающего списка. Первый — «Своя настройка».
-pub const PRESETS: [(&str, [f32; 10]); 29] = [
+pub const PRESETS: [(&str, [f32; 10]); 31] = [
     ("Своя настройка", [0.0; 10]),
     ("По умолчанию", [0.0; 10]),
     ("Классическая музыка", [-0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -3.5, -3.5, -3.5, -4.5]),
@@ -41,6 +41,8 @@ pub const PRESETS: [(&str, [f32; 10]); 29] = [
     ("Audio-Technica ATH-M50x (AutoEq)", [-1.0, -1.5, 0.5, 0.5, 0.0, -1.0, -1.5, -0.5, 0.5, 0.5]),
     ("Marshall Major IV (AutoEq)", [-2.0, -1.5, 0.0, 1.0, 1.5, 2.0, 1.0, 0.5, 0.0, 0.0]),
     ("Samsung Galaxy Buds2 Pro (AutoEq)", [-1.5, -1.0, 0.0, 0.5, 0.0, -0.5, -2.0, -1.0, 0.0, 0.5]),
+    ("Harman Target IEM (AutoEq)", [2.0, 0.5, -1.0, -0.5, 0.5, 1.5, 0.5, 0.0, 0.5, 0.5]),
+    ("Koss Porta Pro (AutoEq)", [-1.5, -3.0, -2.0, 0.0, 1.0, 2.5, 3.0, 2.0, 1.5, 1.0]),
 ];
 
 /// Настройки, общие для UI и аудиопотока.
@@ -368,12 +370,16 @@ impl<S: Source<Item = f32>> Iterator for Eq<S> {
                 let out_r = self.process_eq(xr);
                 // Bauer crossfeed: 700 Hz 1-pole LP cross-bleed at ~-4.5 dB, normalized to preserve loudness
                 let a = self.cf_alpha;
-                self.cf_lp[0] += a * (out_l as f64 - self.cf_lp[0]);
-                self.cf_lp[1] += a * (out_r as f64 - self.cf_lp[1]);
+                let ol = if out_l.is_finite() { out_l as f64 } else { 0.0 };
+                let or = if out_r.is_finite() { out_r as f64 } else { 0.0 };
+                self.cf_lp[0] += a * (ol - self.cf_lp[0]);
+                self.cf_lp[1] += a * (or - self.cf_lp[1]);
+                if self.cf_lp[0].abs() < 1e-24 { self.cf_lp[0] = 0.0; }
+                if self.cf_lp[1].abs() < 1e-24 { self.cf_lp[1] = 0.0; }
                 const DIRECT: f64 = 0.78;
                 const CROSS: f64 = 0.22;
-                let l = (out_l as f64 * DIRECT + self.cf_lp[1] * CROSS) as f32;
-                let r = (out_r as f64 * DIRECT + self.cf_lp[0] * CROSS) as f32;
+                let l = (ol * DIRECT + self.cf_lp[1] * CROSS) as f32;
+                let r = (or * DIRECT + self.cf_lp[0] * CROSS) as f32;
                 self.cf_pending_r = Some(r);
                 return Some(l);
             }
