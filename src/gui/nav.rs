@@ -57,9 +57,11 @@ impl Ctx {
         let size = ui.window().size();
         self.images.set_screen(size.width, size.height);
         app.set_menu_open(false);
+        self.st.borrow_mut().menu.image = None;
         app.set_page(page);
         app.set_hint_open(false);
         app.set_cover_open(false);
+        app.set_cover_view(Image::default());
         app.set_overview_open(false);
         if from != page {
             self.release_page(from);
@@ -204,7 +206,12 @@ impl Ctx {
             "artist" => self.navigate(Page::Artist, Some(target.to_string()), true),
             // Подборка — сетка её плейлистов; заголовок, пока грузится, — с карточки.
             "tag" | "post" => {
-                self.st.borrow_mut().browse.grid_titles.insert(target.to_string(), title.to_string());
+                let mut st = self.st.borrow_mut();
+                if st.browse.grid_titles.len() > 64 {
+                    st.browse.grid_titles.clear();
+                }
+                st.browse.grid_titles.insert(target.to_string(), title.to_string());
+                drop(st);
                 self.navigate(Page::Grid, Some(target.to_string()), true);
             }
             "landing" => self.navigate(Page::Landing, Some(arg.to_string()), true),
@@ -279,7 +286,13 @@ impl Ctx {
     pub(super) fn go_forward(self: &Rc<Self>) {
         let Some((next, spot)) = self.st.borrow_mut().nav.forward.pop() else { return };
         let cur = (self.here(), scroll_memory::take(&self.ui().global::<App>()));
-        self.st.borrow_mut().nav.history.push(cur);
+        {
+            let mut st = self.st.borrow_mut();
+            st.nav.history.push(cur);
+            if st.nav.history.len() > 50 {
+                st.nav.history.remove(0);
+            }
+        }
         self.open_page(next.0, next.1, false, Some(spot));
     }
 
@@ -293,6 +306,11 @@ impl Ctx {
         let app = ui.global::<App>();
         let mut st = self.st.borrow_mut();
         match page {
+            Page::Wave => {
+                st.wave.cutout_raw = None;
+                st.wave.blob_src = None;
+                drop(st);
+            }
             Page::List => {
                 st.list.shown = None;
                 st.list.view.clear();
@@ -300,6 +318,8 @@ impl Ctx {
                 drop(st);
                 self.tracks.set_vec(Vec::new());
                 app.set_list_disks(ModelRc::default());
+                app.set_list_about(ModelRc::default());
+                app.set_list_tabs(ModelRc::default());
                 app.set_list_cover(Image::default());
                 app.set_list_artist_cover(Image::default());
             }
@@ -307,8 +327,12 @@ impl Ctx {
                 st.artist.shown = None;
                 st.artist.tracks.clear();
                 st.artist.tracks.shrink_to_fit();
+                for block in ["ar-release", "ar-studio", "ar-albums", "ar-playlists", "ar-compilations", "ar-similar"] {
+                    st.browse.cards.remove(block);
+                }
                 drop(st);
                 app.set_ar_cover(Image::default());
+                app.set_ar_familiar_cover(Image::default());
                 app.set_ar_popular(ModelRc::default());
                 for f in [App::set_ar_release, App::set_ar_studio, App::set_ar_albums, App::set_ar_playlists, App::set_ar_compilations, App::set_ar_similar] {
                     f(&app, ModelRc::default());
@@ -317,8 +341,16 @@ impl Ctx {
             Page::Search => {
                 st.search.shown = None;
                 st.search.results_shown = None;
+                st.search.timer = None;
                 st.search.results.clear();
                 st.search.results.shrink_to_fit();
+                st.search.chart.clear();
+                st.search.chart.shrink_to_fit();
+                st.search.history.clear();
+                st.search.history.shrink_to_fit();
+                for block in ["search-mixes", "search-missed", "search-newpl", "search-history", "sr-artists", "sr-albums", "sr-playlists"] {
+                    st.browse.cards.remove(block);
+                }
                 drop(st);
                 for f in [App::set_search_mixes, App::set_search_missed, App::set_search_newpl, App::set_search_history, App::set_sr_artists, App::set_sr_albums, App::set_sr_playlists] {
                     f(&app, ModelRc::default());

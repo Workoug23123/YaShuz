@@ -59,6 +59,32 @@ fn set_track_liked(tracks: &mut Vec<Track>, track: &Track, liked: bool) -> bool 
 }
 
 type Store = Arc<Mutex<HashMap<String, Slot>>>;
+
+fn evict_store(st: &mut HashMap<String, Slot>, limit: usize, protect: Option<&str>) {
+    if st.len() <= limit {
+        return;
+    }
+    let mut evict: Vec<(String, Instant)> = st
+        .iter()
+        .filter(|(k, s)| {
+            !s.loading
+                && !matches!(k.as_str(), "collection" | "playlists" | "landing:main" | "likes")
+                && protect != Some(k.as_str())
+        })
+        .map(|(k, s)| (k.clone(), s.at))
+        .collect();
+    evict.sort_by_key(|(_, at)| *at);
+    let drop_n = st.len().saturating_sub(limit);
+    let mut removed = false;
+    for (k, _) in evict.into_iter().take(drop_n) {
+        if st.remove(&k).is_some() {
+            removed = true;
+        }
+    }
+    if removed {
+        st.shrink_to_fit();
+    }
+}
 pub type Toast = Arc<Mutex<Option<(String, Instant)>>>;
 pub type Notify = Arc<dyn Fn() + Send + Sync>;
 
@@ -212,12 +238,7 @@ impl Net {
             return s.data.clone();
         }
         st.insert(key.to_string(), Slot { data: None, loading: true, refresh_again: false, at: Instant::now() });
-        if st.len() > 32 {
-            let oldest = st.iter().filter(|(_, s)| !s.loading).min_by_key(|(_, s)| s.at).map(|(k, _)| k.clone());
-            if let Some(k) = oldest {
-                st.remove(&k);
-            }
-        }
+        evict_store(&mut st, 32, Some(key));
         drop(st);
         self.load(key);
         None
@@ -333,23 +354,7 @@ impl Net {
                 (_, res) => slot.data = Some(res),
             }
             slot.loading = false;
-            const MAX_STORE_SLOTS: usize = 48;
-            if st.len() > MAX_STORE_SLOTS {
-                let mut evict: Vec<(String, Instant)> = st
-                    .iter()
-                    .filter(|(k, s)| {
-                        !s.loading
-                            && !matches!(k.as_str(), "collection" | "playlists" | "landing:main" | "likes")
-                            && *k != &key
-                    })
-                    .map(|(k, s)| (k.clone(), s.at))
-                    .collect();
-                evict.sort_by_key(|(_, at)| *at);
-                let drop_n = st.len().saturating_sub(MAX_STORE_SLOTS);
-                for (k, _) in evict.into_iter().take(drop_n) {
-                    st.remove(&k);
-                }
-            }
+            evict_store(&mut st, 32, Some(&key));
             drop(st);
             notify();
             break;

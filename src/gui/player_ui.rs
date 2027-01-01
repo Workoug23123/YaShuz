@@ -461,10 +461,17 @@ impl Ctx {
         let artist = self.current_artist().is_some_and(|(id, _)| playing(ListKind::Artist, &id));
         let ui = self.ui();
         let app = ui.global::<App>();
-        app.set_list_source(list);
-        app.set_ar_source(artist);
-        self.update_chart_current();
-        self.update_history_current();
+        if app.get_list_source() != list {
+            app.set_list_source(list);
+        }
+        if app.get_ar_source() != artist {
+            app.set_ar_source(artist);
+        }
+        match app.get_page() {
+            Page::Chart => self.update_chart_current(),
+            Page::History => self.update_history_current(),
+            _ => {}
+        }
     }
 
     /// Предупредить один раз за сессию, если нет подписки Яндекс Плюс.
