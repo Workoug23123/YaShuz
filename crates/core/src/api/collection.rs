@@ -340,6 +340,39 @@ impl Api {
         .map(|_| ())
     }
 
+    /// Переместить трек в собственном плейлисте (`delta`: -1 выше, +1 ниже, `isize::MIN` в начало).
+    pub fn move_in_playlist(&self, uid: &str, kind: &str, t: &Track, delta: isize) -> Res<()> {
+        let v = self.get(&format!("/users/{uid}/playlists/{kind}"), &[])?;
+        let revision = v.get("revision").and_then(Value::as_u64).ok_or("нет ревизии плейлиста")?.to_string();
+        let len = v.get("tracks").and_then(Value::as_array).map(|a| a.len()).unwrap_or(0);
+        if len < 2 {
+            return Ok(());
+        }
+        let from = playlist_remove_index(&v, t)?;
+        let to = if delta == isize::MIN {
+            0
+        } else {
+            (from as isize + delta).clamp(0, (len - 1) as isize) as usize
+        };
+        if from == to {
+            return Ok(());
+        }
+        let mut item = json!({ "id": t.id });
+        if let Some(a) = s(v.pointer(&format!("/tracks/{from}/albumId"))).or_else(|| t.album_id.clone()) {
+            item["albumId"] = json!(a);
+        }
+        let diff = json!([
+            { "op": "delete", "from": from, "to": from + 1, "tracks": [item.clone()] },
+            { "op": "insert", "at": to, "tracks": [item] }
+        ])
+        .to_string();
+        self.send(
+            self.req(Method::POST, &format!("/users/{uid}/playlists/{kind}/change-relative"))
+                .form(&[("kind", kind), ("revision", revision.as_str()), ("diff", diff.as_str())]),
+        )
+        .map(|_| ())
+    }
+
     /// Индекс и ревизия должны относиться к одному снимку плейлиста.
     pub fn remove_from_playlist(&self, uid: &str, kind: &str, t: &Track) -> Res<()> {
         let v = self.get(&format!("/users/{uid}/playlists/{kind}"), &[])?;

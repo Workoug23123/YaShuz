@@ -111,6 +111,11 @@ impl Ctx {
         if current && !self.st.borrow().lyrics.lines.is_empty() {
             items.push(self.menu_entry("copy-lyrics", "Скопировать текст песни", icons.get_m_lyrics(), false));
         }
+        if below && ui.global::<App>().get_page() == Page::List && self.own_playlist().is_some() && self.st.borrow().list.sort_mode == 0 {
+            items.push(MenuEntry { divider: true, ..self.menu_entry("move-up", "Переместить выше", icons.get_m_queue(), false) });
+            items.push(self.menu_entry("move-down", "Переместить ниже", icons.get_m_queue(), false));
+            items.push(self.menu_entry("move-top", "Переместить в начало", icons.get_m_pin(), false));
+        }
         if !t.is_nonmusic() {
             items.push(self.menu_entry("find-lyrics", "Найти текст на Genius", icons.get_m_lyrics(), false));
         }
@@ -707,6 +712,9 @@ impl Ctx {
                 self.open_picker(vec![t], title);
             }
             "remove" => self.remove_from_list(t),
+            "move-up" => self.move_in_list(t, -1),
+            "move-down" => self.move_in_list(t, 1),
+            "move-top" => self.move_in_list(t, isize::MIN),
             "queue" => self.open_fullscreen(1),
             "stop-after" => {
                 let next = !self.player.state().stop_after_current;

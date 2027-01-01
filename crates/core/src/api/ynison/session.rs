@@ -152,10 +152,12 @@ impl Versions {
         let mut out = Vec::new();
         if !initial {
             if !active.is_empty() && active != id {
+                log("ynison: воспроизведение перешло на другое устройство, пауза");
                 return vec![Event::Lost];
             }
             if change_status || change_queue {
                 let Some(p) = parse(state).filter(|_| active == id) else {
+                    log("ynison: чужое изменение не разобрать или нет активного устройства, пауза");
                     return vec![Event::Lost];
                 };
                 let change = match (change_queue, change_status) {
@@ -189,6 +191,10 @@ enum Leave {
 }
 
 const CLAIM_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// С этой задержки первое подключение считаем затянувшимся: за это время музыку могли включить
+/// на другом устройстве.
+const SLOW_CONNECT: Duration = Duration::from_secs(3);
 
 struct Worker {
     device: String,
@@ -339,8 +345,12 @@ impl Worker {
             foreign(v, &self.device)
                 && num(&v["timestamp_ms"]).is_some_and(|t| t > origin && (server_now == 0 || t <= server_now))
         };
-        // #397: проверяем и на первой медленной попытке подключения, а не только при self.retried.
-        if initial && (newer(status) || newer(queue)) {
+        // Проверяем на первой попытке, только если подключение затянулось (>= 3 с) или было повторным.
+        // В первом ответе timestamp_ms может быть временем старого состояния, из-за чего на быстром
+        // подключении чужой статус ложно отменял Play (#2).
+        let slow = self.retried || self.started_at.elapsed() >= SLOW_CONNECT;
+        if initial && slow && (newer(status) || newer(queue)) {
+            log("ynison: пока подключались, играть начало другое устройство, пауза");
             return Ok(false);
         }
         let active = state["active_device_id_optional"].as_str().unwrap_or_default();
@@ -472,6 +482,7 @@ impl Worker {
             self.pending.status.get_or_insert(pb);
         }
         if self.queue_version.is_some_and(|sent| !self.can_resume(state, sent)) {
+            log("ynison: после обрыва на сервере уже чужая очередь, пауза");
             return Ok(());
         }
         let reconnect = self.queue_version.is_some();

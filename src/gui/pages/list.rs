@@ -584,6 +584,17 @@ impl Ctx {
         self.remove_from_list(t);
     }
 
+    pub(in crate::gui) fn move_in_list(&self, t: Track, delta: isize) {
+        let Some((uid, kind, _)) = self.own_playlist() else { return };
+        let Some(net) = self.st.borrow().net.clone() else { return };
+        std::thread::spawn(move || {
+            match net.api.move_in_playlist(&uid, &kind, &t, delta) {
+                Ok(()) => Self::refresh_playlist(&net, &uid, &kind),
+                Err(e) => net.say(format!("Не удалось переместить трек: {e}")),
+            }
+        });
+    }
+
     pub(in crate::gui) fn remove_from_list(&self, t: Track) {
         let Some((uid, kind, title)) = self.own_playlist() else { return };
         let Some(net) = self.st.borrow().net.clone() else { return };
