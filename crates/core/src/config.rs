@@ -404,8 +404,45 @@ pub fn chain(e: &dyn std::error::Error) -> String {
 }
 
 /// Лог в log.txt папки настроек.
+/// Удаляет OAuth/Bearer токены и ключи сессии из строк перед записью в журнал.
+fn redact_secrets(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let bytes = input.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let rest = &input[i..];
+        let matched = ["OAuth ", "Bearer ", "y0_", "oauth_token=", "access_token="]
+            .iter()
+            .find(|&&p| rest.starts_with(p));
+        if let Some(&prefix) = matched {
+            if prefix == "y0_" {
+                out.push_str("[REDACTED]");
+                i += prefix.len();
+            } else {
+                out.push_str(prefix);
+                out.push_str("[REDACTED]");
+                i += prefix.len();
+            }
+            while i < bytes.len() {
+                let b = bytes[i];
+                if b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.') {
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            continue;
+        }
+        let ch = rest.chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
 pub fn log(msg: impl AsRef<str>) {
-    let msg = msg.as_ref();
+    let clean = redact_secrets(msg.as_ref());
+    let msg = clean.as_str();
     #[cfg(debug_assertions)]
     eprintln!("{msg}");
     // Тесты нарочно вызывают ошибки («Лайк не сохранился: offline»): настоящему журналу они не нужны.
@@ -419,7 +456,12 @@ pub fn log(msg: impl AsRef<str>) {
     if std::fs::metadata(&path).map(|m| m.len() > 512 * 1024).unwrap_or(false) {
         let _ = std::fs::remove_file(&path);
     }
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+        }
         let t = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
@@ -428,7 +470,7 @@ pub fn log(msg: impl AsRef<str>) {
     }
 }
 
-/// Атомарная кроссплатформенная запись JSON (через `.part` + `rename`, безопасно на Windows).
+/// Атомарная кроссплатформенная запись JSON (через `.part` + `rename`, безопасно на Windows, 0600 на Unix).
 pub fn write_json_atomic<T: Serialize>(path: &Path, val: &T) {
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
@@ -436,6 +478,11 @@ pub fn write_json_atomic<T: Serialize>(path: &Path, val: &T) {
     let tmp = path.with_extension("part");
     if let Ok(json) = serde_json::to_string(val) {
         if std::fs::write(&tmp, json).is_ok() {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+            }
             #[cfg(windows)]
             let _ = std::fs::remove_file(path);
             let _ = std::fs::rename(&tmp, path);

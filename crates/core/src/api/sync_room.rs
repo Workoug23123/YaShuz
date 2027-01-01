@@ -153,14 +153,19 @@ pub fn start_guest(host_addr: String, player: Player, api: Option<Api>) {
             while GUEST_ON.load(Ordering::Relaxed) && GUEST_GEN.load(Ordering::Relaxed) == gen {
                 let t0 = Instant::now();
                 if let Ok(resp) = http.get(&url).timeout(Duration::from_secs(2)).send() {
-                    if let Ok(snap) = resp.json::<SyncSnapshot>() {
+                    let mut body = Vec::with_capacity(512);
+                    let ok_read = resp.take(4096).read_to_end(&mut body).is_ok();
+                    if let Some(snap) = ok_read.then(|| serde_json::from_slice::<SyncSnapshot>(&body).ok()).flatten() {
+                        let valid_id = !snap.track_id.is_empty()
+                            && snap.track_id.len() <= 64
+                            && snap.track_id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ':' | '-' | '_'));
                         let rtt_half = t0.elapsed().as_secs_f32() * 0.5;
                         let offset = OFFSET_MS.load(Ordering::Relaxed) as f32 / 1000.0;
                         let target_pos = (snap.position + if snap.playing { rtt_half } else { 0.0 } + offset).max(0.0);
                         let local = player.state();
-                        let same_track = !snap.track_id.is_empty()
+                        let same_track = valid_id
                             && local.track.as_ref().map(|t| t.id.as_str()) == Some(snap.track_id.as_str());
-                        if !snap.track_id.is_empty() && !same_track && last_requested_id != snap.track_id {
+                        if valid_id && !same_track && last_requested_id != snap.track_id {
                             if let Some(ref api) = api {
                                 if let Ok(tracks) = api.tracks(&[snap.track_id.clone()]) {
                                     if let Some(track) = tracks.into_iter().next() {
