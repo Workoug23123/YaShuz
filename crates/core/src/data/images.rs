@@ -174,7 +174,8 @@ fn worker(http: Client, queue: Queue, on_done: OnDone) {
                 .filter(|r| r.content_length().is_none_or(|n| n <= MAX_COVER_BYTES as u64))
                 .and_then(|r| {
                     use std::io::Read as _;
-                    let mut buf = Vec::new();
+                    let cap = r.content_length().map(|n| n as usize).unwrap_or(0).min(MAX_COVER_BYTES);
+                    let mut buf = Vec::with_capacity(cap);
                     r.take(MAX_COVER_BYTES as u64 + 1).read_to_end(&mut buf).ok()?;
                     (buf.len() <= MAX_COVER_BYTES).then_some(buf)
                 })

@@ -280,8 +280,11 @@ impl Discord {
         let mut paused_at: Option<Instant> = None;
         let mut idle_sleep = Duration::from_secs(1);
         loop {
-            thread::sleep(idle_sleep);
-            let cfg = self.cfg.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            let cfg = {
+                let g = self.cfg.lock().unwrap_or_else(|e| e.into_inner());
+                let (g, _) = self.wake.wait_timeout(g, idle_sleep).unwrap_or_else(|e| e.into_inner());
+                g.clone()
+            };
             let app = match cfg.app_id.trim() {
                 "" => APP_ID.to_string(),
                 own => own.to_string(),
@@ -308,7 +311,9 @@ impl Discord {
                 continue;
             }
             if conn.is_none() {
-                if Instant::now() < next_try {
+                let now = Instant::now();
+                if now < next_try {
+                    idle_sleep = next_try.saturating_duration_since(now);
                     continue;
                 }
                 match Conn::connect(&app) {
@@ -321,6 +326,7 @@ impl Discord {
                     Err(e) => {
                         self.set_status(&e);
                         next_try = Instant::now() + Duration::from_secs(15);
+                        idle_sleep = Duration::from_secs(15);
                         continue;
                     }
                 }

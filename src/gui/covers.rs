@@ -14,6 +14,7 @@ const TRIMMED: [usize; 2] = [3 << 20, 1 << 20];
 type Waiter = Box<dyn FnOnce(&Image)>;
 
 struct Entry {
+    url: Rc<str>,
     image: Image,
     bytes: usize,
     tick: u64,
@@ -21,8 +22,8 @@ struct Entry {
 
 #[derive(Default)]
 struct Inner {
-    cache: HashMap<String, HashMap<u32, Entry>>,
-    lru: VecDeque<(String, u32, u64)>,
+    cache: HashMap<Rc<str>, HashMap<u32, Entry>>,
+    lru: VecDeque<(Rc<str>, u32, u64)>,
     count: usize,
     bytes: usize,
     tick: u64,
@@ -62,16 +63,24 @@ impl Images {
     /// Картинка, если она уже в кэше (без аллокаций ключа на каждый кадр).
     pub fn cached(&self, url: &str, px: u32) -> Option<Image> {
         let mut inner = self.inner.borrow_mut();
-        let next_tick = inner.tick + 1;
-        let img = {
+        let cur_tick = inner.tick;
+        let (img, lru_push) = {
             let e = inner.cache.get_mut(url)?.get_mut(&px)?;
-            e.tick = next_tick;
-            e.image.clone()
+            let push = if cur_tick.saturating_sub(e.tick) >= 16 {
+                let next_tick = cur_tick + 1;
+                e.tick = next_tick;
+                Some((Rc::clone(&e.url), next_tick))
+            } else {
+                None
+            };
+            (e.image.clone(), push)
         };
-        inner.tick = next_tick;
-        inner.lru.push_back((url.to_owned(), px, next_tick));
-        if inner.lru.len() > inner.count * 4 + 128 {
-            Self::compact_lru(&mut inner);
+        if let Some((rc_url, next_tick)) = lru_push {
+            inner.tick = next_tick;
+            inner.lru.push_back((rc_url, px, next_tick));
+            if inner.lru.len() > inner.count * 4 + 128 {
+                Self::compact_lru(&mut inner);
+            }
         }
         Some(img)
     }
@@ -97,15 +106,23 @@ impl Images {
         }
         // Один адрес в разных размерах — разные записи: картинка декодируется точно под место.
         let mut inner = self.inner.borrow_mut();
-        let next_tick = inner.tick + 1;
-        if let Some(image) = inner.cache.get_mut(url).and_then(|m| m.get_mut(&px)).map(|e| {
-            e.tick = next_tick;
-            e.image.clone()
+        let cur_tick = inner.tick;
+        if let Some((image, lru_push)) = inner.cache.get_mut(url).and_then(|m| m.get_mut(&px)).map(|e| {
+            let push = if cur_tick.saturating_sub(e.tick) >= 16 {
+                let next_tick = cur_tick + 1;
+                e.tick = next_tick;
+                Some((Rc::clone(&e.url), next_tick))
+            } else {
+                None
+            };
+            (e.image.clone(), push)
         }) {
-            inner.tick = next_tick;
-            inner.lru.push_back((url.to_owned(), px, next_tick));
-            if inner.lru.len() > inner.count * 4 + 128 {
-                Self::compact_lru(&mut inner);
+            if let Some((rc_url, next_tick)) = lru_push {
+                inner.tick = next_tick;
+                inner.lru.push_back((rc_url, px, next_tick));
+                if inner.lru.len() > inner.count * 4 + 128 {
+                    Self::compact_lru(&mut inner);
+                }
             }
             drop(inner);
             f(&image);
@@ -152,6 +169,7 @@ impl Images {
     pub fn clear(&self) {
         let mut inner = self.inner.borrow_mut();
         inner.cache.clear();
+        inner.cache.shrink_to_fit();
         inner.lru.clear();
         inner.lru.shrink_to_fit();
         inner.count = 0;
@@ -179,7 +197,7 @@ impl Images {
 
     fn compact_lru(inner: &mut Inner) {
         inner.lru.retain(|(url, px, tick)| {
-            inner.cache.get(url).and_then(|m| m.get(px)).is_some_and(|e| e.tick == *tick)
+            inner.cache.get(url.as_ref()).and_then(|m| m.get(px)).is_some_and(|e| e.tick == *tick)
         });
     }
 
@@ -214,12 +232,12 @@ impl Images {
         let image = Image::from_rgba8(buf);
         inner.tick += 1;
         let tick = inner.tick;
-        let (url, px) = match key.rsplit_once('#') {
-            Some((u, p)) => (u.to_owned(), p.parse::<u32>().unwrap_or(0)),
-            None => (key, 0),
+        let (url, px): (Rc<str>, u32) = match key.rsplit_once('#') {
+            Some((u, p)) => (Rc::from(u), p.parse::<u32>().unwrap_or(0)),
+            None => (Rc::from(key.as_str()), 0),
         };
-        let sizes = inner.cache.entry(url.clone()).or_default();
-        if let Some(old) = sizes.insert(px, Entry { image: image.clone(), bytes, tick }) {
+        let sizes = inner.cache.entry(Rc::clone(&url)).or_default();
+        if let Some(old) = sizes.insert(px, Entry { url: Rc::clone(&url), image: image.clone(), bytes, tick }) {
             inner.bytes -= old.bytes;
         } else {
             inner.count += 1;

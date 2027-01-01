@@ -3,7 +3,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use slint::{Color, ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, VecModel};
+use slint::{Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, VecModel};
 use yamusic_core::api::wave::{is_activity, station_likable, station_sharable};
 use yamusic_core::config::log;
 use yamusic_core::player::{Cmd, Source};
@@ -179,10 +179,27 @@ impl Ctx {
         for (gi, oi, url) in urls {
             self.images.get(&url, 48, move |img| {
                 with_ctx(|c| {
-                    if let Some(slot) = c.st.borrow_mut().wave.tune.get_mut(gi).and_then(|e| e.2.get_mut(oi)) {
-                        *slot = img.clone();
+                    let updated = {
+                        let mut st = c.st.borrow_mut();
+                        if let Some(slot) = st.wave.tune.get_mut(gi).and_then(|e| e.2.get_mut(oi)) {
+                            *slot = img.clone();
+                            true
+                        } else {
+                            false
+                        }
+                    };
+                    if !updated {
+                        return;
                     }
-                    c.show_wave_settings();
+                    if let Some(ui) = c.ui.upgrade() {
+                        let groups = ui.global::<App>().get_wave_settings();
+                        if let Some(group) = groups.row_data(gi) {
+                            if let Some(mut opt) = group.options.row_data(oi) {
+                                opt.image = img.clone();
+                                group.options.set_row_data(oi, opt);
+                            }
+                        }
+                    }
                 })
             });
         }
