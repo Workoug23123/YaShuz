@@ -16,6 +16,7 @@ export component PlaylistCardActions inherits Rectangle {
     property <PlaylistCardState> state: App.playlist-card-state(target, App.playlist-card-revision);
     property <brush> ink: Theme.controls-color-secondary-on-default-hovered;
     border-radius: Theme.radius-size-l;
+    clip: true;
     background: #00000059;
     opacity: reveal;
 
@@ -83,7 +84,8 @@ export component CardPlay inherits Rectangle {
         height: 48px;
         border-radius: 24px;
         background: play-ta.has-hover ? #ffffff3d : #ffffff29;
-        animate background { duration: App.motion ? 150ms : 0ms; }
+        transform-scale: play-ta.pressed ? 0.94 : play-ta.has-hover ? 1.05 : 1.0;
+        animate background, transform-scale { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
         Icon { source: Icons.play-filled; size: 48px; colorize: #e6e6e6; }
         play-ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { root.clicked(); } }
     }
@@ -186,6 +188,7 @@ export component CardTile inherits Rectangle {
         y: size + (item.subtitle != "" ? 43px : 27px);
         width: size;
         text: item.year;
+        overflow: elide;
         font-size: Theme.font-size-label-s;
         font-weight: 500;
         color: Theme.controls-color-primary-text-enabled;

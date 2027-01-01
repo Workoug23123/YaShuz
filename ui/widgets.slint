@@ -380,8 +380,8 @@ export component TipLayer inherits Rectangle {
     }
     if root.shown != "": Rectangle {
         property <length> w: min(label.preferred-width + 16px, 320px);
-        x: App.tip-above ? clamp(App.tip-x - self.w / 2, 4px, root.width - self.w - 4px) : App.tip-x;
-        y: max(4px, App.tip-above ? App.tip-y - self.height : App.tip-y - self.height / 2);
+        x: max(4px, min(root.width - self.w - 4px, App.tip-above ? App.tip-x - self.w / 2 : App.tip-x));
+        y: max(4px, min(root.height - self.height - 4px, App.tip-above ? App.tip-y - self.height : App.tip-y - self.height / 2));
         width: self.w;
         height: 28px;
         border-radius: App.classic ? 0px : Theme.radius-size-s;
@@ -392,7 +392,8 @@ export component TipLayer inherits Rectangle {
         drop-shadow-color: #00000040;
         label := Text {
             x: 8px;
-            width: parent.width - 16px;
+            width: max(0px, parent.width - 16px);
+            height: parent.height;
             text: root.shown;
             overflow: elide;
             vertical-alignment: center;

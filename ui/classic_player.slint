@@ -36,7 +36,8 @@ export component ClassicBigPlayer inherits Rectangle {
         y: 0;
         width: 48px;
         height: 32px;
-        background: back-ta.has-hover ? #ffffff14 : transparent;
+        background: back-ta.pressed ? #ffffff24 : back-ta.has-hover ? #ffffff14 : transparent;
+        animate background { duration: App.motion ? 120ms : 0ms; easing: ease-out; }
         Icon { size: 12px; source: CIcons.back; colorize: #ffffff; }
         back-ta := TouchArea {
             mouse-cursor: MouseCursor.pointer;
@@ -76,14 +77,23 @@ export component ClassicBigPlayer inherits Rectangle {
         color: #ffffff;
     }
 
-    Cover {
+    Rectangle {
         x: (root.width - root.side) / 2;
         y: root.top;
         width: root.side;
         height: root.side;
-        radius: 8px;
+        border-radius: 8px;
         background: #323232;
-        source: App.cover-big.width > 0 ? App.cover-big : App.cover;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #00000066;
+        Cover {
+            width: parent.width;
+            height: parent.height;
+            radius: 8px;
+            background: #323232;
+            source: App.cover-big.width > 0 ? App.cover-big : App.cover;
+        }
     }
     Rectangle {
         x: (root.width - self.width) / 2;
@@ -93,7 +103,7 @@ export component ClassicBigPlayer inherits Rectangle {
         ClassicLabel {
             x: 0;
             y: 0;
-            width: min(self.preferred-width, parent.width - 52px);
+            width: max(0px, min(self.preferred-width, parent.width - 52px));
             text: App.title + (App.track-version != "" ? " (" + App.track-version + ")" : "");
             overflow: elide;
             font-family: Classic.font;
@@ -108,7 +118,7 @@ export component ClassicBigPlayer inherits Rectangle {
         HorizontalLayout {
             x: 0;
             y: 27.2px;
-            width: parent.width - 52px;
+            width: max(0px, parent.width - 52px);
             height: 20px;
             alignment: start;
             if App.artist-list.length > 0: ArtistLinks {
@@ -163,6 +173,8 @@ export component ClassicBigPlayer inherits Rectangle {
             border-radius: 20px;
             border-width: 1px;
             border-color: more-ta.has-hover ? #e5e5e582 : #e5e5e533;
+            background: more-ta.pressed ? #ffffff24 : more-ta.has-hover ? #ffffff14 : transparent;
+            animate border-color, background { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
             Icon { size: 24px; source: CIcons.more; colorize: #ffffff; }
             more-ta := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
@@ -190,6 +202,7 @@ component MenuItem inherits Rectangle {
     callback hovered;
     callback clicked;
     background: ta.has-hover || active ? Classic.popup-hover : transparent;
+    animate background { duration: App.motion ? 120ms : 0ms; easing: ease-out; }
     if has-icon: Icon {
         x: 11px;
         size: 20px;
@@ -198,7 +211,7 @@ component MenuItem inherits Rectangle {
     }
     ClassicLabel {
         x: root.has-icon ? 40px : 12px;
-        width: parent.width - self.x - (root.submenu ? 48px : root.checked ? 32px : 12px);
+        width: max(0px, parent.width - self.x - (root.submenu ? 48px : root.checked ? 32px : 12px));
         text: root.text;
         overflow: elide;
         vertical-alignment: center;
@@ -213,6 +226,7 @@ component MenuItem inherits Rectangle {
         colorize: Classic.fg;
     }
     ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
         changed has-hover => { if self.has-hover { root.hovered(); } }
         clicked => { root.clicked(); }
     }

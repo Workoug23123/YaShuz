@@ -36,7 +36,7 @@ component GlassButton inherits Rectangle {
         x: root.ripple-x - self.width / 2;
         y: root.ripple-y - self.height / 2;
         border-radius: self.width / 2;
-        background: #ffffff.with-alpha(0.09 * (1 - root.spread));
+        background: (Theme.dark ? #ffffff : #000000).with-alpha(0.09 * (1 - root.spread));
     }
     reaction := LikePop { width: 0px; height: 0px; liked: root.animate-like && App.liked; }
     Icon {
