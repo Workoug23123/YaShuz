@@ -25,21 +25,31 @@ const ICONS: [(&str, &str); 10] = [
     ("logo", "M17.2116 8.40037"),
 ];
 
-/// Готовые SVG по именам: значки (одноцветные, цвет задаёт `colorize` в Slint),
-/// `logo` и `logo-dark` — логотип «Я ID» для светлой и тёмной темы.
+/// Готовые SVG по именам: значки и `logo` (цвет задаёт `colorize` в Slint).
 pub type Svgs = HashMap<String, String>;
+
+const REQUIRED: [&str; 7] = ["check", "close", "id", "settings", "support", "language", "logo"];
+const OPTIONAL: [&str; 3] = ["appearance", "dark", "system"];
 
 fn dir() -> PathBuf {
     yamusic_core::config::cache_dir().join("assets").join("id")
 }
 
-fn names() -> impl Iterator<Item = String> {
-    ICONS.iter().filter(|(n, _)| *n != "logo").map(|(n, _)| n.to_string()).chain(["logo".into(), "logo-dark".into()])
-}
-
-/// Иконки из кэша. `None`, если хотя бы одной нет — тогда нужен `download`.
+/// Иконки из кэша. `None`, если не хватает обязательных — тогда нужен `download`.
+/// Опциональные иконки темы (`appearance`, `dark`, `system`) имеют встроенный SVG-фолбэк
+/// и не должны провоцировать повторную скачку 1,5 МБ при каждом запуске.
 pub fn cached() -> Option<Svgs> {
-    names().map(|n| std::fs::read_to_string(dir().join(format!("{n}.svg"))).ok().map(|s| (n, s))).collect()
+    let base = dir();
+    let mut out: Svgs = REQUIRED
+        .iter()
+        .map(|&n| std::fs::read_to_string(base.join(format!("{n}.svg"))).ok().map(|s| (n.to_string(), s)))
+        .collect::<Option<_>>()?;
+    for &n in &OPTIONAL {
+        if let Ok(s) = std::fs::read_to_string(base.join(format!("{n}.svg"))) {
+            out.insert(n.to_string(), s);
+        }
+    }
+    Some(out)
 }
 
 /// Скачать код Яндекс ID и собрать иконки. Долго: звать из фонового потока.
@@ -122,10 +132,8 @@ pub fn download() -> Result<Svgs, String> {
             continue;
         };
         if name == "logo" {
-            for (file, scheme) in [("logo", "light"), ("logo-dark", "dark")] {
-                if let Some(svg) = to_svg(el, &logo_vars(&css, &vars, scheme)) {
-                    out.insert(file.into(), svg);
-                }
+            if let Some(svg) = to_svg(el, &logo_vars(&css, &vars, "light")) {
+                out.insert("logo".into(), svg);
             }
         } else if let Some(svg) = to_svg(el, &HashMap::new()) {
             out.insert(name.into(), svg);
@@ -307,6 +315,6 @@ mod tests {
     #[ignore]
     fn live() {
         let svgs = download().unwrap();
-        assert_eq!(svgs.len(), 11, "{:?}", svgs.keys());
+        assert!(REQUIRED.iter().all(|k| svgs.contains_key(*k)), "{:?}", svgs.keys());
     }
 }
