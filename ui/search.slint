@@ -57,7 +57,7 @@ component HistoryEntityRow inherits TouchArea {
         x: 60px;
         y: item.subtitle != "" ? 9px : 20px;
         height: 16px;
-        width: text-end - self.x - 8px;
+        width: max(0px, text-end - self.x - 8px);
         spacing: 4px;
         Label {
             text: item.track.title;
@@ -74,7 +74,7 @@ component HistoryEntityRow inherits TouchArea {
     if item.subtitle != "": Label {
         x: 60px;
         y: 30px;
-        width: min(self.preferred-width, text-end - self.x - 8px);
+        width: max(0px, min(self.preferred-width, text-end - self.x - 8px));
         text: item.subtitle;
         overflow: elide;
         font-size: Theme.font-size-label-m;
@@ -131,7 +131,7 @@ export component SearchPage inherits Rectangle {
     property <length> pad: 25px;
     property <bool> typing: App.search-text != "";
     property <length> header-h: typing ? 92px : 172px;
-    property <length> col-w: (self.width - 2 * pad - 24px) / 2;
+    property <length> col-w: max(0px, (self.width - 2 * pad - 24px) / 2);
     property <bool> tracks-only: App.search-tracks-only;
     changed tracks-only => {
         if !App.scroll-hold {
@@ -190,12 +190,32 @@ export component SearchPage inherits Rectangle {
                 spacing: 0;
                 if App.search-loading && App.search-history-rows.length == 0: Rectangle {
                     height: 5 * 56px;
-                    for i in 10: Shimmer {
+                    for i in 10: Rectangle {
                         x: floor(i / 5) * (col-w + 24px);
-                        y: mod(i, 5) * 56px + 8px;
-                        width: 40px;
-                        height: 40px;
-                        border-radius: Theme.radius-size-s;
+                        y: mod(i, 5) * 56px;
+                        width: col-w;
+                        height: 56px;
+                        Shimmer {
+                            x: 8px;
+                            y: 8px;
+                            width: 40px;
+                            height: 40px;
+                            border-radius: Theme.radius-size-s;
+                        }
+                        Shimmer {
+                            x: 60px;
+                            y: 11px;
+                            width: min(max(0px, col-w - 84px), 130px + mod(i * 37, 70) * 1px);
+                            height: 14px;
+                            border-radius: 4px;
+                        }
+                        Shimmer {
+                            x: 60px;
+                            y: 32px;
+                            width: min(max(0px, col-w - 110px), 84px + mod(i * 23, 52) * 1px);
+                            height: 12px;
+                            border-radius: 4px;
+                        }
                     }
                 }
                 if !App.search-loading && App.search-history-rows.length == 0: Rectangle {

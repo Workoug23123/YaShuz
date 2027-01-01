@@ -21,6 +21,9 @@ export component VolumePopup inherits Rectangle {
     background: glass ? #ffffff14 : fill;
     border-width: glass ? 0 : 1px;
     border-color: stroke;
+    drop-shadow-blur: glass ? 0px : 16px;
+    drop-shadow-offset-y: glass ? 0px : 4px;
+    drop-shadow-color: glass ? transparent : (Theme.dark ? #00000066 : #00000024);
 
     property <length> rail-y: 12px;
     property <length> rail-h: self.height - 2 * rail-y;
@@ -55,6 +58,7 @@ export component VolumePopup inherits Rectangle {
         height: thumb;
         border-radius: thumb / 2;
         background: root.thumb-color;
+        animate y { duration: App.motion && !ta.pressed ? 100ms : 0ms; easing: ease-out; }
     }
     ta := TouchArea {
         enabled: root.open;
@@ -112,7 +116,7 @@ export component MenuRow inherits Rectangle {
     }
     Label {
         x: has-icon || has-avatar ? 44px : 12px;
-        width: parent.width - self.x - (toggle ? 52px : submenu || checked ? 36px : 12px);
+        width: max(0px, parent.width - self.x - (toggle ? 52px : submenu || checked ? 36px : 12px));
         text: root.text;
         overflow: elide;
         font-size: Theme.font-size-label-m;
@@ -147,7 +151,7 @@ export component MenuRow inherits Rectangle {
             width: 16px;
             height: 16px;
             border-radius: 8px;
-            background: checked ? #000000 : (Theme.dark ? #e6e6e6 : #ffffff);
+            background: checked ? Theme.controls-color-primary-on-default-enabled : (Theme.dark ? #e6e6e6 : #ffffff);
             animate x { duration: App.motion ? 150ms : 0ms; }
         }
     }
@@ -226,9 +230,9 @@ export component TrackMenu inherits Rectangle {
     property <length> w: App.menu-width;
     property <length> h: App.menu-height + 16px;
     property <length> mx: max(8px, min(App.menu-x - w / 2, root.width - w - 8px));
-    property <length> my: App.menu-below
-        ? (App.menu-y + 8px + h > root.height - 8px ? max(8px, App.menu-y - 48px - h) : App.menu-y + 8px)
-        : App.menu-y - h - 8px < 8px ? min(App.menu-y + 28px, root.height - h - 8px) : App.menu-y - h - 8px;
+    property <length> my: max(8px, min(root.height - h - 8px, App.menu-below
+        ? (App.menu-y + 8px + h > root.height - 8px ? App.menu-y - 48px - h : App.menu-y + 8px)
+        : (App.menu-y - h - 8px < 8px ? App.menu-y + 28px : App.menu-y - h - 8px)));
     property <brush> fill: Theme.background-color-primary-enabled-popover;
     property <color> shadow: !Theme.dark ? #00000026 : #0000007a;
     property <string> sid: App.submenu-open >= 0 && App.submenu-open < App.menu-items.length ? App.menu-items[App.submenu-open].id : "";

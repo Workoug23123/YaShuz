@@ -20,7 +20,9 @@ component IdRow inherits Rectangle {
     Image { x: 16px; width: 24px; height: 24px; source: icon; colorize: ink; }
     Label {
         x: 56px;
+        width: max(0px, parent.width - self.x - 16px);
         text: root.text;
+        overflow: elide;
         vertical-alignment: center;
         font-size: 16px;
         font-weight: 400;
@@ -71,15 +73,16 @@ component Toggle inherits Rectangle {
     width: 32px;
     height: 20px;
     border-radius: 10px;
-    background: on ? #ffee00 : Theme.dark ? #ffffff1f : #00000012;
+    background: on ? Theme.controls-color-primary-default-enabled : Theme.dark ? #ffffff1f : #00000012;
+    animate background { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
     Rectangle {
         x: on ? 14px : 2px;
         y: 2px;
         width: 16px;
         height: 16px;
         border-radius: 8px;
-        background: on ? #000000 : Theme.dark ? #ffffff66 : #ffffffa3;
-        animate x { duration: App.motion ? 150ms : 0ms; }
+        background: on ? Theme.controls-color-primary-on-default-enabled : Theme.dark ? #e6e6e6 : #ffffff;
+        animate x { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
     }
 }
 
@@ -104,7 +107,7 @@ export component AccountMenu inherits Rectangle {
 
     box := Rectangle {
         x: 28px;
-        y: root.height - 90px - self.height;
+        y: max(12px, root.height - 90px - self.height);
         width: 320px;
         height: 443px;
         border-radius: 24px;
@@ -120,12 +123,15 @@ export component AccountMenu inherits Rectangle {
 
         Image { x: 24px; y: 24px; width: 41px; height: 20px; source: Icons.id-logo; colorize: ink; }
         Rectangle {
-            x: 264px;
-            y: 24px;
-            width: 24px;
-            height: 24px;
-            Image { width: 24px; height: 24px; source: Icons.id-close; colorize: ink; }
-            TouchArea {
+            x: parent.width - 20px - 32px;
+            y: 18px;
+            width: 32px;
+            height: 32px;
+            border-radius: 16px;
+            background: acc-close-ta.has-hover ? Theme.controls-color-secondary-default-hovered : transparent;
+            animate background { duration: App.motion ? 150ms : 0ms; easing: ease-out; }
+            Image { width: 20px; height: 20px; source: Icons.id-close; colorize: ink; }
+            acc-close-ta := TouchArea {
                 mouse-cursor: MouseCursor.pointer;
                 clicked => {
                     App.account-open = false;
@@ -156,24 +162,24 @@ export component AccountMenu inherits Rectangle {
             color: Theme.controls-color-primary-text-enabled;
         }
 
-        IdRow { x: 8px; y: 144px; width: 296px; ink: ink; icon: Icons.id-account; text: T.t("Управление аккаунтом"); clicked => { root.act("account"); } }
-        IdRow { x: 8px; y: 188px; width: 296px; ink: ink; icon: Icons.id-settings; text: T.t("Настройки"); clicked => { root.act("settings"); } }
-        IdRow { x: 8px; y: 232px; width: 296px; ink: ink; icon: Icons.id-support; text: T.t("Чат с поддержкой"); clicked => { root.act("support"); } }
+        IdRow { x: 8px; y: 144px; width: 304px; ink: ink; icon: Icons.id-account; text: T.t("Управление аккаунтом"); clicked => { root.act("account"); } }
+        IdRow { x: 8px; y: 188px; width: 304px; ink: ink; icon: Icons.id-settings; text: T.t("Настройки"); clicked => { root.act("settings"); } }
+        IdRow { x: 8px; y: 232px; width: 304px; ink: ink; icon: Icons.id-support; text: T.t("Чат с поддержкой"); clicked => { root.act("support"); } }
         IdRow {
             x: 8px;
             y: 276px;
-            width: 296px;
+            width: 304px;
             ink: ink;
             icon: Icons.id-language;
             text: lang-name;
             active: App.account-sub == 0;
             clicked => { App.account-sub = App.account-sub == 0 ? -1 : 0; }
         }
-        Rectangle { x: 24px; y: 329px; width: 264px; height: 1px; background: Theme.outline-color-primary-disabled; }
+        Rectangle { x: 20px; y: 329px; width: 280px; height: 1px; background: Theme.outline-color-primary-disabled; }
         IdRow {
             x: 8px;
             y: 339px;
-            width: 296px;
+            width: 304px;
             ink: ink;
             icon: Icons.theme-palette;
             text: T.t("Внешний вид");
@@ -184,7 +190,7 @@ export component AccountMenu inherits Rectangle {
         IdRow {
             x: 8px;
             y: 383px;
-            width: 296px;
+            width: 304px;
             ink: ink;
             icon: Icons.explicit;
             text: T.t("Треки 18+");
@@ -245,9 +251,10 @@ component SettingItem inherits Rectangle {
     Label {
         x: 0;
         y: ty;
-        width: parent.width - 60px;
+        width: max(0px, parent.width - 60px);
         height: 24px;
         text: title;
+        overflow: elide;
         vertical-alignment: center;
         font-size: 16px;
         font-weight: 700;
@@ -256,7 +263,7 @@ component SettingItem inherits Rectangle {
     if desc != "": Label {
         x: 0;
         y: ty + (toggle ? 24px : 28px);
-        width: parent.width - 40px;
+        width: max(0px, parent.width - 44px);
         height: 18px;
         text: desc;
         overflow: elide;
@@ -265,8 +272,14 @@ component SettingItem inherits Rectangle {
         color: Theme.controls-color-primary-text-enabled;
     }
     if toggle: Toggle { x: parent.width - 32px; on: on; }
-    if !toggle: Icon { x: parent.width - 24px; source: Icons.arrow-right; size: 24px; colorize: Theme.controls-color-primary-text-enabled; }
-    TouchArea {
+    if !toggle: Icon {
+        x: parent.width - 24px;
+        source: Icons.arrow-right;
+        size: 24px;
+        colorize: item-ta.has-hover ? Theme.controls-color-primary-text-enabled-variant : Theme.controls-color-primary-text-enabled;
+        animate colorize { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
+    }
+    item-ta := TouchArea {
         mouse-cursor: MouseCursor.pointer;
         clicked => { root.clicked(); }
     }

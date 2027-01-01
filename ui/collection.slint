@@ -96,6 +96,8 @@ component VibeRoomCard inherits Rectangle {
         visible: root.hot || root.current;
         border-radius: 24px;
         background: play-ta.has-hover ? #ffffff3d : #ffffff29;
+        transform-scale: play-ta.pressed ? 0.94 : play-ta.has-hover ? 1.05 : 1.0;
+        animate background, transform-scale { duration: App.motion ? 140ms : 0ms; easing: ease-out; }
         Icon { source: root.current && App.playing ? Icons.pause-filled : Icons.play-filled; size: 48px; colorize: #e6e6e6; }
         play-ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { root.clicked(); } }
     }
@@ -117,7 +119,7 @@ component VibeRoomCard inherits Rectangle {
 
 component CollectionContent inherits TouchArea {
     property <length> pad: 25px;
-    property <length> col-w: (self.width - 2 * pad - 24px) / 2;
+    property <length> col-w: max(0px, (self.width - 2 * pad - 24px) / 2);
     // Карточки от 170 px через 16 px делят всю ширину поровну, как в каруселях оригинала:
     // последняя видна целиком в окне любой ширины.
     property <int> card-count: max(1, floor((self.width - 2 * pad + 16px) / 186px));
@@ -189,12 +191,32 @@ component CollectionContent inherits TouchArea {
                     }
                     if App.coll-loading: Rectangle {
                         y: 82px;
-                        for i in 8: Shimmer {
+                        for i in 8: Rectangle {
                             x: mod(i, 2) * (col-w + 24px);
-                            y: floor(i / 2) * 56px + 8px;
-                            width: 40px;
-                            height: 40px;
-                            border-radius: Theme.radius-size-s;
+                            y: floor(i / 2) * 56px;
+                            width: col-w;
+                            height: 56px;
+                            Shimmer {
+                                x: 8px;
+                                y: 8px;
+                                width: 40px;
+                                height: 40px;
+                                border-radius: Theme.radius-size-s;
+                            }
+                            Shimmer {
+                                x: 60px;
+                                y: 11px;
+                                width: min(max(0px, col-w - 84px), 130px + mod(i * 41, 70) * 1px);
+                                height: 14px;
+                                border-radius: 4px;
+                            }
+                            Shimmer {
+                                x: 60px;
+                                y: 32px;
+                                width: min(max(0px, col-w - 110px), 84px + mod(i * 29, 52) * 1px);
+                                height: 12px;
+                                border-radius: 4px;
+                            }
                         }
                     }
                     for t[i] in App.likes-preview: TrackRow {
