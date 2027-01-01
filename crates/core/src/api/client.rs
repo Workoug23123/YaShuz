@@ -28,7 +28,7 @@ pub const SIGN_KEY: &str = "p93jhgh689SBReK6ghtw62";
 /// Заголовок клиента для старых методов (стрим, лайки, очередь).
 pub const ANDROID_CLIENT: &str = "YandexMusicAndroid/24023621";
 /// Версия десктопного клиента, если официальное приложение не установлено.
-const DESKTOP_VERSION_FALLBACK: &str = "5.126.1";
+const DESKTOP_VERSION_FALLBACK: &str = "5.133.2";
 
 /// Ошибка `download_to`, когда загрузку остановили.
 pub const STOPPED: &str = "остановлено";
