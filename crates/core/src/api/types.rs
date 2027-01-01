@@ -121,13 +121,19 @@ impl Track {
     /// Линейный множитель выравнивания громкости (EBU R128 -> -14 LUFS) с защитой от клиппинга по True Peak.
     pub fn replay_gain(&self) -> f32 {
         let Some((i, tp)) = self.r128 else { return 1.0 };
+        if !i.is_finite() || !tp.is_finite() {
+            return 1.0;
+        }
         let db = (-14.0 - i).min(-1.0 - tp).clamp(-12.0, 6.0);
         10f32.powf(db / 20.0)
     }
 
-    /// Проверить трек фильтром списка; `query` уже в нижнем регистре.
+    /// Проверить трек фильтром списка (по названию, исполнителю и альбому); `query` уже в нижнем регистре.
     pub fn matches(&self, query: &str) -> bool {
-        query.is_empty() || self.title.to_lowercase().contains(query) || self.artists.to_lowercase().contains(query)
+        query.is_empty()
+            || self.title.to_lowercase().contains(query)
+            || self.artists.to_lowercase().contains(query)
+            || (!self.album_title.is_empty() && self.album_title.to_lowercase().contains(query))
     }
 
     /// Тот же трек, но не привязанный к строке показанного плейлиста.
