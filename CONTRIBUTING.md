@@ -6,9 +6,9 @@
 
 Используйте готовые формы в разделе [Issues → New Issue](https://github.com/Workoug23123/YaShuz/issues/new/choose).  
 Если пишете про баг, укажите систему (`macOS arm64 / x86_64`, `Windows`, `Linux`), версию YaShuz и, если есть, последние строки лога **без вашего OAuth-токена**:
-- **macOS:** `~/Library/Application Support/YaShuz/yashuz.log`
-- **Windows:** `%APPDATA%\YaShuz\yashuz.log`
-- **Linux:** `~/.config/YaShuz/yashuz.log`
+- **macOS:** `~/Library/Application Support/YaShuz/log.txt`
+- **Windows:** `%APPDATA%\YaShuz\log.txt`
+- **Linux:** `~/.config/YaShuz/log.txt`
 
 ## Локальная сборка и разработка
 
