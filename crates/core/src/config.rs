@@ -477,12 +477,7 @@ pub fn write_json_atomic<T: Serialize>(path: &Path, val: &T) {
     }
     let tmp = path.with_extension("part");
     if let Ok(json) = serde_json::to_string(val) {
-        if std::fs::write(&tmp, json).is_ok() {
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
-            }
+        if write_private(&tmp, json.as_bytes()).is_ok() {
             #[cfg(windows)]
             let _ = std::fs::remove_file(path);
             let _ = std::fs::rename(&tmp, path);

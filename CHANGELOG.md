@@ -13,6 +13,11 @@
   - В `yashuz.log` теперь пишется точная причина каждой потери сессии Ynison; добавлены 3 юнит-теста.
 - **Исправлен юнит-тест метки формата `FLAC`** в `yamusic-core` (`excellent_quality_opens_flac_and_falls_back_to_playable_mp3`).
 
+### Безопасность
+- **Автоматическая очистка секретов в `log.txt` (`config.rs`):** `redact_secrets()` автоматически вырезает любые `y0_…`, `OAuth …`, `Bearer …`, `oauth_token=…` и `access_token=…` перед записью в журнал.
+- **Права `0600` на Unix** для `log.txt` и всех локальных JSON-хранилищ (`stats.json`, `relink.json`, `ai_filter.json`).
+- **Защита LAN-мультирума и OBS-виджета:** жёсткий лимит 4 КБ на ответ `GET /sync`, валидация `track_id`, а также заголовки `X-Content-Type-Options: nosniff` и `Content-Security-Policy` в OBS-виджете.
+
 ### Улучшение звука и оптимизация
 - **Приоритет 32-bit float / 32-bit int на десктопе (`audio/output.rs`):** при выборе формата аудиовыхода на macOS, Windows и Linux теперь приоритет у `F32 → I32 → I16`, чтобы 24-bit FLAC Lossless доходил до ЦАП без усечения до 16 бит.
 - **Умный TPDF-дитеринг (`audio/output.rs`):** в полной цифровой тишине (`|s| <= 1e-7`) выводится строго битовый `0` без лишнего шума квантования.
