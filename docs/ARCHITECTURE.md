@@ -28,11 +28,11 @@ api/            клиент, модели Яндекса и внешние пр
   links.rs      ссылки на music.yandex.ru и код плеера для вставки
   target.rs     ключи страниц: album:ID, artist:ID, playlist:UID:KIND
 audio/          звуковой тракт, про API ничего не знает
-  stream.rs     скачивание с докачкой, decode.rs и flac.rs — декодеры
-  ahead.rs      чтение наперёд и 256-tap sinc-ресемплер rubato
-  eq.rs         10-полосный f64 TDF-II эквалайзер, AutoEq и Bauer Crossfeed
-  fade.rs       покадровые equal-power затухания и кроссфейд
-  output.rs     вывод на устройство, TPDF ±1 LSB дитеринг и TAP для визуализации
+  stream.rs     скачивание с докачкой, decode.rs (FLAC CRC) и flac.rs — декодеры/ремуксер
+  ahead.rs      чтение наперёд, мгновенный сброс при перемотке и 256-tap sinc-ресемплер rubato
+  eq.rs         10-полосный f64 TDF-II эквалайзер (10-битная маска полос), 12 AutoEq и Bauer Crossfeed
+  fade.rs       покадровые equal-power кроссфейд и 5 мс микрофейд перемотки
+  output.rs     вывод на устройство (авто-32-bit на ЦАП), High-Pass TPDF ±1 LSB и TAP для визуализации
 player/         движок воспроизведения
   mod.rs        Player, Cmd, Shared (Arc<Vec<Track>> zero-copy очередь)
   queue.rs      очередь, перемешивание, повтор, фильтр 18+, история (до 200)
@@ -67,7 +67,7 @@ platform/       всё, что зависит от ОС, за PlatformHandles
   now_playing.rs  медиапанель macOS
   smtc.rs, thumbbar.rs, tray.rs   медиапанель, кнопки на миниатюре и трей
   mpris.rs      медиаклавиши Linux
-  discord.rs    Rich Presence (Condvar при выключении — 0 пробуждений)
+  discord.rs    Rich Presence (Condvar::wait_timeout — 0 пробуждений при выкл. и 15 с бэкофф)
   update.rs     обновление .dmg / .exe на лету с проверкой SHA-256
 gui/            связь Slint с ядром
   mod.rs        Ctx (общий контекст окна) и run()
@@ -81,7 +81,7 @@ gui/            связь Slint с ядром
 vibe.rs         CPU-шейдер пятна «Моей волны» (предвычисленные Blackman + DFT LUT)
 i18n.rs         переводы интерфейса (RU / EN)
 sprites.rs      спрайт иконок и шрифты для Slint поверх data::assets
-yandex_id.rs    окно входа через Яндекс ID
+yandex_id.rs    кэш SVG-иконок меню профиля Яндекс ID (7 обязательных + опциональные фолбэки)
 ui/             разметка Slint; state.slint — глобал App, theme.slint — 12 тем, models.slint — структуры
 ```
 
