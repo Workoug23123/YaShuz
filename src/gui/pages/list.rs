@@ -662,14 +662,15 @@ impl Ctx {
 /// Привязать колбэки страницы списка треков.
 pub(super) fn bind(app: &App) {
     app.on_play_header(|| with_ctx(|c| c.play_header()));
-    app.on_play_list(|i| with_ctx(|c| c.play_list(i as usize)));
+    app.on_play_list(|i| if let Ok(idx) = usize::try_from(i) { with_ctx(|c| c.play_list(idx)); });
     app.on_like_track(|i| {
+        let Ok(idx) = usize::try_from(i) else { return };
         with_ctx(|c| {
-            let Some(t) = c.view_track(i as usize) else { return };
+            let Some(t) = c.view_track(idx) else { return };
             c.like(t);
         })
     });
-    app.on_request_cover(|i| with_ctx(|c| c.request_cover(i as usize)));
+    app.on_request_cover(|i| if let Ok(idx) = usize::try_from(i) { with_ctx(|c| c.request_cover(idx)); });
     app.on_filter_changed(|_| with_ctx(|c| c.apply_filter()));
     app.on_list_pin(|| {
         with_ctx(|c| {

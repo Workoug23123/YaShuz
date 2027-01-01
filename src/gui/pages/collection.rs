@@ -429,7 +429,7 @@ impl Ctx {
 
 /// Привязать колбэки коллекции и закрепов.
 pub(super) fn bind(app: &App) {
-    app.on_open_pin(|i| with_ctx(|c| c.open_pin(i as usize)));
+    app.on_open_pin(|i| if let Ok(idx) = usize::try_from(i) { with_ctx(|c| c.open_pin(idx)); });
     app.on_open_pin_menu(|i, x, y| {
         with_ctx(|c| {
             if let Some(pin) = c.st.borrow().collection.pins.get(i as usize) {
@@ -520,7 +520,9 @@ pub(super) fn bind(app: &App) {
             let Data::Collection(col) = &*data else { return };
             let Some(b) = col.stash.as_ref() else { return };
             let id = b.target.as_deref().unwrap_or_default().trim_start_matches("playlist:").to_string();
-            c.play_tracks(b.tracks.clone(), i as usize, ListKind::Playlist, &id, &crate::i18n::tr("Тайник"));
+            if let Ok(idx) = usize::try_from(i) {
+                c.play_tracks(b.tracks.clone(), idx, ListKind::Playlist, &id, &crate::i18n::tr("Тайник"));
+            }
         })
     });
     app.on_like_stash(|i| {

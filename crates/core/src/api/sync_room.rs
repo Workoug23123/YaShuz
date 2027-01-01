@@ -47,10 +47,6 @@ pub fn set_offset_ms(ms: i32) {
     OFFSET_MS.store(ms.clamp(-500, 500), Ordering::Relaxed);
 }
 
-pub fn offset_ms() -> i32 {
-    OFFSET_MS.load(Ordering::Relaxed)
-}
-
 /// Запустить или остановить локальный хост «Слушать вместе» на `port`.
 pub fn set_host(on: bool, port: u16, player: Player) {
     HOST_ON.store(on, Ordering::Relaxed);

@@ -604,7 +604,7 @@ impl Ctx {
 
 /// Привязать колбэки страницы волны.
 pub(super) fn bind(app: &App) {
-    app.on_play_wheel(|i| with_ctx(|c| c.play_wheel(i as usize)));
+    app.on_play_wheel(|i| if let Ok(idx) = usize::try_from(i) { with_ctx(|c| c.play_wheel(idx)); });
     app.on_cutout_fade(|from| {
         with_ctx(|c| {
             let old = c.st.borrow().wave.cutout_from;

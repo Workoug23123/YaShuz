@@ -80,11 +80,6 @@ fn today_epoch_days() -> i64 {
     (config::now_secs() / 86_400) as i64
 }
 
-/// Добавить `secs` секунд чистого прослушивания к сегодняшнему дню.
-pub fn record_seconds(secs: u64) {
-    record_play("", secs);
-}
-
 /// Записать прослушивание: время дня, счётчик треков (>= 30 с) и локальный топ исполнителей.
 pub fn record_play(artist: &str, secs: u64) {
     if secs == 0 || cfg!(test) {
