@@ -749,13 +749,16 @@ impl Renderer {
         let circles = circles.min(3);
         let [x0, y0, x1, y1] = crop.map(|v| v.min(res));
 
+        const INV_LUT_SUB: f32 = 1.0 / LUT_SUB as f32;
         for row in y0..y1 {
             let uy = self.axis[res - 1 - row];
+            let uy2 = uy * uy;
+            let row_off = row * res;
             for col in x0..x1 {
                 let ux = self.axis[col];
-                let len = (ux * ux + uy * uy).sqrt();
-                let pos = self.angle[row * res + col] as usize;
-                let (k, f) = (pos / LUT_SUB, (pos % LUT_SUB) as f32 / LUT_SUB as f32);
+                let len = (ux * ux + uy2).sqrt();
+                let pos = self.angle[row_off + col] as usize;
+                let (k, f) = (pos / LUT_SUB, (pos % LUT_SUB) as f32 * INV_LUT_SUB);
                 let spark = self.lut[k] + (self.lut[k + 1] - self.lut[k]) * f;
 
                 // Край круга без общего шума: шум добавит не больше 0,3.
@@ -808,7 +811,7 @@ impl Renderer {
                 if alpha8 < MIN_ALPHA {
                     continue;
                 }
-                self.canvas[row * res + col] = Rgba8Pixel { r: px(rgb[0]), g: px(rgb[1]), b: px(rgb[2]), a: alpha8 };
+                self.canvas[row_off + col] = Rgba8Pixel { r: px(rgb[0]), g: px(rgb[1]), b: px(rgb[2]), a: alpha8 };
                 painted = [painted[0].min(col), painted[1].min(row), painted[2].max(col + 1), painted[3].max(row + 1)];
             }
         }
@@ -980,6 +983,10 @@ fn run(rx: Receiver<Msg>, busy: Arc<AtomicBool>, emit: impl Fn(Event)) {
         // На паузе пятно доходит до покоя и замирает: у оригинала оно и дальше медленно
         // плывёт, но ради этого окно пришлось бы перерисовывать без конца.
         rested = !playing && fade >= 1.0 && state.resting();
+        if rested {
+            // На паузе в покое таблицы и холст (~1 МБ) больше не нужны до возобновления.
+            renderer = None;
+        }
 
         spent += now.elapsed();
         frames += 1;

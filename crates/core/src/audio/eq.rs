@@ -197,6 +197,10 @@ pub struct Eq<S> {
     version: u64,
     on: bool,
     preamp: Ramp,
+    cur_preamp: f32,
+    ramps_active: bool,
+    /// Битовая маска ненулевых полос (10 бит): в горячем цикле пропускаем плоские полосы.
+    active_bands: u16,
     /// Кадров с начала трека: часы для рамп, перемотка их не двигает.
     frame: u64,
     bands: [Band; 10],
@@ -224,6 +228,9 @@ impl<S: Source<Item = f32>> Eq<S> {
             version: 0,
             on: false,
             preamp: Ramp::new(1.0),
+            cur_preamp: 1.0,
+            ramps_active: false,
+            active_bands: 0,
             frame: 0,
             bands: std::array::from_fn(|_| Band::new()),
             state: Vec::new(),
@@ -245,7 +252,9 @@ impl<S: Source<Item = f32>> Eq<S> {
         let channels = eq.inner.channels().max(1) as usize;
         eq.state = vec![[[0.0; 2]; 10]; channels];
         // Новый трек начинает с уже установленного значения, без рампы.
-        eq.preamp = Ramp::new(f32::from_bits(eq.params.preamp.load(Ordering::Relaxed)));
+        let preamp_val = f32::from_bits(eq.params.preamp.load(Ordering::Relaxed));
+        eq.preamp = Ramp::new(preamp_val);
+        eq.cur_preamp = preamp_val;
         eq.snap_bands();
         eq
     }
@@ -288,6 +297,7 @@ impl<S: Source<Item = f32>> Eq<S> {
                 let gain = f32::from_bits(self.params.gains[i].load(Ordering::Relaxed));
                 push_target(&mut band.gain.to, gain);
             }
+            self.ramps_active = true;
         }
         let channels = self.inner.channels().max(1) as usize;
         if self.state.len() != channels {
@@ -299,11 +309,15 @@ impl<S: Source<Item = f32>> Eq<S> {
     /// следующая правка ползунка едет 0,3 с, а не начинается «давним» скачком.
     fn snap_bands(&mut self) {
         let rate = self.rate();
+        self.active_bands = 0;
         for (i, band) in self.bands.iter_mut().enumerate() {
             let gain = f32::from_bits(self.params.gains[i].load(Ordering::Relaxed));
             band.gain = Ramp { from: (Some(self.frame), gain), to: VecDeque::new() };
             band.filter = Biquad::peaking(FREQS[i], gain, rate);
             band.built = gain;
+            if gain.abs() >= 1e-3 {
+                self.active_bands |= 1u16 << i;
+            }
         }
     }
 
@@ -316,6 +330,11 @@ impl<S: Source<Item = f32>> Eq<S> {
             }
             band.filter = Biquad::peaking(FREQS[i], gain, rate);
             band.built = gain;
+            if gain.abs() >= 1e-3 {
+                self.active_bands |= 1u16 << i;
+            } else {
+                self.active_bands &= !(1u16 << i);
+            }
         }
     }
 }
@@ -343,25 +362,31 @@ impl<S: Source<Item = f32>> Eq<S> {
         if !self.on && self.wet <= 0.0 {
             return x;
         }
-        if ch == 0 {
+        if ch == 0 && self.ramps_active {
+            self.cur_preamp = self.preamp.at(self.frame);
             self.update_bands();
-        }
-        let mut y = (x * self.preamp.at(self.frame)) as f64;
-        let st = &mut self.state[ch];
-        for (i, band) in self.bands.iter().enumerate() {
-            if band.built.abs() < 1e-3 {
-                continue;
+            if self.preamp.to.is_empty() && self.bands.iter().all(|b| b.gain.to.is_empty()) {
+                self.ramps_active = false;
             }
-            let f = band.filter;
-            let s = &mut st[i];
-            let out = f.b0 * y + s[0];
-            let mut z1 = f.b1 * y - f.a1 * out + s[1];
-            let mut z2 = f.b2 * y - f.a2 * out;
-            if z1.abs() < 1e-24 { z1 = 0.0; }
-            if z2.abs() < 1e-24 { z2 = 0.0; }
-            s[0] = z1;
-            s[1] = z2;
-            y = out;
+        }
+        let mut y = (x * self.cur_preamp) as f64;
+        if self.active_bands != 0 {
+            let st = &mut self.state[ch];
+            let mut mask = self.active_bands;
+            while mask != 0 {
+                let i = mask.trailing_zeros() as usize;
+                mask &= mask - 1;
+                let f = self.bands[i].filter;
+                let s = &mut st[i];
+                let out = f.b0 * y + s[0];
+                let mut z1 = f.b1 * y - f.a1 * out + s[1];
+                let mut z2 = f.b2 * y - f.a2 * out;
+                if z1.abs() < 1e-24 { z1 = 0.0; }
+                if z2.abs() < 1e-24 { z2 = 0.0; }
+                s[0] = z1;
+                s[1] = z2;
+                y = out;
+            }
         }
         let wet_out = soft_limit(y as f32);
         if self.wet >= 1.0 {

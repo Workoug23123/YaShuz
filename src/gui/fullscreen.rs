@@ -115,6 +115,9 @@ impl Ctx {
     pub(super) fn update_lyric_current(&self, pos: f32) {
         let ui = self.ui();
         let app = ui.global::<App>();
+        if !app.get_fullscreen() || app.get_fs_mode() != 2 {
+            return;
+        }
         let mut st = self.st.borrow_mut();
         if st.lyrics.is_static || st.lyrics.lines.is_empty() {
             if app.get_lyric_state() != 2 { app.set_lyric_state(2); }
