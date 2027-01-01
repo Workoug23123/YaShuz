@@ -247,8 +247,12 @@ fn build_i16_dithered(
             if !tap_on {
                 for d in data.iter_mut() {
                     let s = hold_peak(mixer.next().unwrap_or(0.0));
-                    let dither = (next_u() - next_u()) * (1.0 / 32768.0);
-                    *d = ((s + dither).clamp(-1.0, 1.0) * 32767.0).round() as i16;
+                    if s.abs() <= 1e-7 {
+                        *d = 0;
+                    } else {
+                        let dither = (next_u() - next_u()) * (1.0 / 32768.0);
+                        *d = ((s + dither).clamp(-1.0, 1.0) * 32767.0).round() as i16;
+                    }
                 }
                 return;
             }
@@ -259,8 +263,12 @@ fn build_i16_dithered(
                 for d in frame {
                     let s = hold_peak(mixer.next().unwrap_or(0.0));
                     sum += s;
-                    let dither = (next_u() - next_u()) * (1.0 / 32768.0);
-                    *d = ((s + dither).clamp(-1.0, 1.0) * 32767.0).round() as i16;
+                    if s.abs() <= 1e-7 {
+                        *d = 0;
+                    } else {
+                        let dither = (next_u() - next_u()) * (1.0 / 32768.0);
+                        *d = ((s + dither).clamp(-1.0, 1.0) * 32767.0).round() as i16;
+                    }
                 }
                 if i >= from {
                     TAP.ring[pos].store((sum / channels as f32).to_bits(), Ordering::Relaxed);
@@ -312,6 +320,20 @@ fn pick_output_config(
         if config.min_sample_rate() > wanted || wanted > config.max_sample_rate() {
             continue;
         }
+        // На десктопе (macOS / Windows / Linux) отдаём приоритет 32-bit float и 32-bit int,
+        // чтобы 24-bit FLAC Lossless доходил до ЦАП без усечения до 16 бит.
+        #[cfg(not(target_os = "android"))]
+        let rank = match (config.channels() >= 2, config.sample_format()) {
+            (true, SampleFormat::F32) => 0,
+            (true, SampleFormat::I32) => 1,
+            (true, SampleFormat::I16) => 2,
+            (false, SampleFormat::F32) => 3,
+            (false, SampleFormat::I32) => 4,
+            (false, SampleFormat::I16) => 5,
+            (true, _) => 6,
+            (false, _) => 7,
+        };
+        #[cfg(target_os = "android")]
         let rank = match (config.channels() >= 2, config.sample_format()) {
             (true, SampleFormat::I16) => 0,
             (true, SampleFormat::F32) => 1,

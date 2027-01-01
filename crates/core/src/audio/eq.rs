@@ -10,7 +10,7 @@ use std::time::Duration;
 pub const FREQS: [f32; 10] = [60.0, 170.0, 310.0, 600.0, 1000.0, 3000.0, 6000.0, 12000.0, 14000.0, 16000.0];
 
 /// Пресеты в порядке выпадающего списка. Первый — «Своя настройка».
-pub const PRESETS: [(&str, [f32; 10]); 25] = [
+pub const PRESETS: [(&str, [f32; 10]); 29] = [
     ("Своя настройка", [0.0; 10]),
     ("По умолчанию", [0.0; 10]),
     ("Классическая музыка", [-0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -3.5, -3.5, -3.5, -4.5]),
@@ -37,6 +37,10 @@ pub const PRESETS: [(&str, [f32; 10]); 25] = [
     ("Sony WH-1000XM5 (AutoEq)", [-2.5, -3.0, -1.5, 0.5, 1.0, 2.0, 1.0, 0.5, 0.0, 0.0]),
     ("Sennheiser HD 650 (AutoEq)", [3.5, 1.0, -1.0, -0.5, 0.0, -0.5, 1.0, 1.5, 1.0, 0.5]),
     ("Beyerdynamic DT 770 Pro (AutoEq)", [1.5, 0.5, 1.0, 0.5, 0.0, -1.0, -3.5, -2.0, -1.0, 0.0]),
+    ("Sony WH-1000XM4 (AutoEq)", [-3.5, -3.0, -1.5, 0.5, 1.5, 2.0, 1.5, 1.0, 0.5, 0.0]),
+    ("Audio-Technica ATH-M50x (AutoEq)", [-1.0, -1.5, 0.5, 0.5, 0.0, -1.0, -1.5, -0.5, 0.5, 0.5]),
+    ("Marshall Major IV (AutoEq)", [-2.0, -1.5, 0.0, 1.0, 1.5, 2.0, 1.0, 0.5, 0.0, 0.0]),
+    ("Samsung Galaxy Buds2 Pro (AutoEq)", [-1.5, -1.0, 0.0, 0.5, 0.0, -0.5, -2.0, -1.0, 0.0, 0.5]),
 ];
 
 /// Настройки, общие для UI и аудиопотока.
@@ -327,11 +331,18 @@ impl<S: Source<Item = f32>> Eq<S> {
         let mut y = (x * self.preamp.at(self.frame)) as f64;
         let st = &mut self.state[ch];
         for (i, band) in self.bands.iter().enumerate() {
+            if band.built.abs() < 1e-3 {
+                continue;
+            }
             let f = band.filter;
             let s = &mut st[i];
             let out = f.b0 * y + s[0];
-            s[0] = f.b1 * y - f.a1 * out + s[1];
-            s[1] = f.b2 * y - f.a2 * out;
+            let mut z1 = f.b1 * y - f.a1 * out + s[1];
+            let mut z2 = f.b2 * y - f.a2 * out;
+            if z1.abs() < 1e-24 { z1 = 0.0; }
+            if z2.abs() < 1e-24 { z2 = 0.0; }
+            s[0] = z1;
+            s[1] = z2;
             y = out;
         }
         let wet_out = soft_limit(y as f32);
