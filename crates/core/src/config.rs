@@ -376,7 +376,7 @@ impl Config {
 
 /// На Linux без связки ключей токен лежит открытым текстом, поэтому файл сразу создаётся
 /// только для владельца, а не получает права после записи.
-fn write_private(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+pub fn write_private(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let mut o = std::fs::OpenOptions::new();
     o.write(true).create(true).truncate(true);
@@ -480,7 +480,9 @@ pub fn write_json_atomic<T: Serialize>(path: &Path, val: &T) {
         if write_private(&tmp, json.as_bytes()).is_ok() {
             #[cfg(windows)]
             let _ = std::fs::remove_file(path);
-            let _ = std::fs::rename(&tmp, path);
+            if std::fs::rename(&tmp, path).is_err() {
+                let _ = std::fs::remove_file(&tmp);
+            }
         }
     }
 }
